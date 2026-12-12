@@ -18,8 +18,24 @@ a built-in example or paste a netlist, adjust layout and spacing from the gear
 menu, then generate and export the schematic. Presets generate automatically.
 
 The demo is published with GitHub Pages from `.github/workflows/deploy-pages.yml`.
-After creating the repository, enable **Settings → Pages → Build and deployment
-→ GitHub Actions**. Each push to `main` deploys the static app.
+Each push to `main` deploys the static app.
+
+## Continue editing in Analog Canvas
+
+NetlistDraw can export a generated schematic as an **Analog Canvas project**.
+Choose **Analog Canvas project** in the export selector and download the
+`.icproj.json` file, then import it at
+[analog-canvas.tokenzhang.com](https://analog-canvas.tokenzhang.com/). You can
+continue editing the schematic there as a full project, rather than only viewing
+the SVG.
+
+Analog Canvas is also experimenting with exports to commercial EDA tools such
+as Virtuoso. Those downstream EDA export paths are experimental features of
+Analog Canvas; NetlistDraw exports the editable Analog Canvas project format.
+
+Many thanks and respect to the Analog Canvas authors for building the project
+format and editor that make this handoff possible:
+[Analog Canvas](https://analog-canvas.tokenzhang.com/).
 
 ## Run locally
 
@@ -54,6 +70,7 @@ the license note are in [`examples/amschem/README.md`](examples/amschem/README.m
 
 - **Project:** [NetlistDraw on GitHub](https://github.com/flxkrlv/NetlistDraw)
 - **Online app:** [flxkrlv.github.io/NetlistDraw](https://flxkrlv.github.io/NetlistDraw/)
+- **Related tool:** [Analog Canvas](https://analog-canvas.tokenzhang.com/)
 - **Related:** [mmo-chip-a](https://github.com/flxkrlv/mmo-chip-a)
 
 ## License and attribution
