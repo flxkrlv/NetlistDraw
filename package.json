@@ -1,0 +1,29 @@
+{
+  "name": "netlistdraw-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "npm run build -w netlistdraw && npm run build -w @netlistdraw/cli && npm run build -w @netlistdraw/web",
+    "build:core": "npm run build -w netlistdraw",
+    "typecheck": "npm run typecheck -w netlistdraw && npm run typecheck -w @netlistdraw/cli && npm run typecheck -w @netlistdraw/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:web": "npm run dev -w @netlistdraw/web",
+    "gallery": "node scripts/generate-gallery.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.14.0",
+    "tsup": "8.5.0",
+    "typescript": "5.8.3",
+    "vitest": "4.1.10"
+  }
+}

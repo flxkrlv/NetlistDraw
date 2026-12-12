@@ -1,0 +1,65 @@
+{
+  "name": "netlistdraw",
+  "version": "0.1.0",
+  "description": "Automatic schematic generation from SPICE netlists: parser, ELK layout, SVG/PNG/Analog Canvas/RNL export.",
+  "license": "MIT",
+  "author": "NetlistDraw contributors",
+  "homepage": "https://flxkrlv.github.io/NetlistDraw/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flxkrlv/NetlistDraw.git"
+  },
+  "keywords": [
+    "eda",
+    "spice",
+    "netlist",
+    "schematic",
+    "schematic-generation",
+    "automatic-schematic-generation",
+    "analog-ic",
+    "layout",
+    "elk"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "THIRD_PARTY.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "elkjs": "0.11.1"
+  },
+  "peerDependencies": {
+    "sharp": "^0.34.0"
+  },
+  "peerDependenciesMeta": {
+    "sharp": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "sharp": "0.34.2"
+  }
+}

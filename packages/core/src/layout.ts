@@ -1,0 +1,111 @@
+/**
+ * layout.ts — run the ELK-based schematic layout on a circuit model.
+ *
+ * A thin, deterministic wrapper around `layout/engine.ts`: it parses the
+ * symbol skin once, derives the power/io pseudo-nodes the canvas needs and
+ * returns everything the scene builder and the exporters use.
+ */
+
+import type { AnalogDevice } from "./model/types";
+import type { CircuitModel } from "./circuit";
+import {
+  runInteractiveLayout,
+  powerDevices,
+  ioNetList,
+  blockDevices,
+  type AnalogLayoutOptions,
+  type InteractiveLayoutResult,
+} from "./layout/engine";
+import { parseSymbolSkin, type SymbolTable } from "./symbols/templates";
+import type { CompactionLevel, LayoutDirection, LayoutStrategy } from "./symbols/skin";
+
+export interface LayoutOptions {
+  vdd?: string;
+  gnd?: string;
+  strategy?: LayoutStrategy;
+  direction?: LayoutDirection;
+  compaction?: CompactionLevel;
+  nodeNode?: number;
+  betweenLayers?: number;
+  edgeEdge?: number;
+  edgeNode?: number;
+  favorStraightEdges?: boolean;
+  /** Node keys kept at their stored position (used by the interactive canvas). */
+  excludeKeys?: Set<string>;
+  /** Reuse a parsed symbol table (the GUI parses it once). */
+  tableOverride?: SymbolTable;
+}
+
+export interface LayoutResult extends InteractiveLayoutResult {
+  table: SymbolTable;
+  /** Supply symbols the layout emitted (VDD/GND pseudo-devices). */
+  powers: AnalogDevice[];
+  /** I/O pseudo-nodes emitted for the circuit's ports. */
+  ioNets: Array<{ netId: number; name: string }>;
+  /** Synthetic devices that stand for hierarchy blocks. */
+  blockDevices: AnalogDevice[];
+  /** Options that were actually used (defaults resolved). */
+  options: {
+    vdd: string;
+    gnd: string;
+    strategy: LayoutStrategy;
+    direction: LayoutDirection;
+    compaction: CompactionLevel;
+    nodeNode: number;
+    betweenLayers: number;
+    edgeEdge: number;
+    edgeNode: number;
+    favorStraightEdges: boolean;
+  };
+}
+
+export async function layoutCircuit(circuit: CircuitModel, options: LayoutOptions = {}): Promise<LayoutResult> {
+  const table = options.tableOverride ?? parseSymbolSkin();
+  const vdd = options.vdd ?? circuit.power.vdd;
+  const gnd = options.gnd ?? circuit.power.gnd;
+  const ioNetIds = new Set(circuit.ports.map((port) => port.netId));
+
+  const resolved = {
+    vdd,
+    gnd,
+    strategy: options.strategy ?? "BRANDES_KOEPF",
+    direction: options.direction ?? "DOWN",
+    compaction: options.compaction ?? 2,
+    nodeNode: options.nodeNode ?? 35,
+    betweenLayers: options.betweenLayers ?? 5,
+    edgeEdge: options.edgeEdge ?? 10,
+    edgeNode: options.edgeNode ?? 12,
+    favorStraightEdges: options.favorStraightEdges ?? true,
+  };
+
+  const elkOptions: AnalogLayoutOptions = {
+    vdd,
+    gnd,
+    ioNetIds,
+    showIo: ioNetIds.size > 0,
+    strategy: resolved.strategy,
+    direction: resolved.direction,
+    compaction: resolved.compaction,
+    nodeNode: resolved.nodeNode,
+    betweenLayers: resolved.betweenLayers,
+    edgeEdge: resolved.edgeEdge,
+    edgeNode: resolved.edgeNode,
+    favorStraightEdges: resolved.favorStraightEdges,
+    blocks: circuit.blocks,
+    excludeKeys: options.excludeKeys,
+  };
+
+  const result = await runInteractiveLayout(circuit.devices, circuit.namedNets, table, elkOptions);
+  const powers = powerDevices(circuit.devices, circuit.namedNets, elkOptions);
+  const ioNets = ioNetList(circuit.devices, circuit.namedNets, elkOptions);
+  const blocks = blockDevices(circuit.blocks);
+
+  return {
+    ...result,
+    table,
+    powers,
+    ioNets,
+    blockDevices: blocks,
+    options: resolved,
+  };
+}

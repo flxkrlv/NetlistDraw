@@ -1,0 +1,20 @@
+subckt base_LDO__ldo_medium_02 VSS Vbias Vhias net1 Vrias
+    Ma1_1 (net4 net25 net1 net1) pmos
+    Ma2 (net10 net24 net29 net29) nmos
+    Ma1_2 (net2 net25 net29 net29) nmos
+    Ma4 (net10 net2 net1 net1) pmos
+    Ms (Vou net10 net1 net1) pmos
+    Mp4 (net28 Vhias VSS VSS) nmos
+    Mp (net13 net4 net1 net1) pmos
+    Mys (net4 net28 VSS VSS) nmos
+    Ma3 (net2 net2 net1 net1) pmos
+    Mp2 (net4 net4 net1 net1) pmos
+    Mas (net29 Vrias VSS VSS) nmos
+    C (net13 net24) capacitor
+    Ma7 (Vou Vbias VSS VSS) nmos
+    Rc (net46 net13) resistor
+    Rp2 (net24 VSS) resistor
+    Rp1 (net13 net24) resistor
+    Mna (net28 Vou net4 net4) pmos
+    Cc (Vou net46) capacitor
+ends base_LDO__ldo_medium_02

@@ -1,0 +1,15 @@
+subckt base_DIDO__dido_medium_02 VSS P1 P2 P3 V VNB1 VPB2 Vin Vout in
+    M6 (net18 VNB1 VSS VSS) nmos
+    M11 (Vout VNB1 VSS VSS) nmos
+    M5 (net16 VNB1 VSS VSS) nmos
+    VBias (net11 VSS) vsource
+    M8 (net5 V P3 P3) pmos
+    M4 (net5 in net18 net18) nmos
+    M12 (P1 VNB1 VSS VSS) nmos
+    M7 (net6 V P3 P3) pmos
+    M1 (net6 Vin net16 net16) nmos
+    M9 (Vout VPB2 net6 net6) pmos
+    M3 (net6 net11 net18 net18) nmos
+    M2 (net5 net11 net16 net16) nmos
+    M10 (P1 P2 net5 net5) pmos
+ends base_DIDO__dido_medium_02

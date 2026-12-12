@@ -1,0 +1,25 @@
+{
+  "name": "@netlistdraw/cli",
+  "version": "0.1.0",
+  "description": "Headless command-line interface for NetlistDraw.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "netlistdraw": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "netlistdraw": "0.1.0",
+    "sharp": "0.34.2"
+  }
+}

@@ -1,0 +1,415 @@
+import { useMemo, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import {
+  exportAnalogCanvas,
+  generateSchematic,
+  renderSchematicSvg,
+  type GenerateResult,
+  type LayoutDirection,
+  type LayoutStrategy,
+  type CompactionLevel,
+} from "netlistdraw";
+import { InteractiveAnalogSchematic } from "./components/InteractiveSchematic";
+
+const STARTER = `* CMOS inverter
+.param wn=2u wp=4u lch=0.18u
+VDD vdd 0 1.8
+VIN in 0 0
+MP out in vdd vdd pch w={wp} l={lch}
+MN out in 0 0 nch w={wn} l={lch}
+CL out 0 10f
+`;
+
+import amsBandgap06 from "../../../examples/amschem/AMSchem-Bandgap-06.scs?raw";
+import amsBandgap14 from "../../../examples/amschem/AMSchem-Bandgap-14.scs?raw";
+import amsBandgap15 from "../../../examples/amschem/AMSchem-Bandgap-15.scs?raw";
+import amsComparatorEasy03 from "../../../examples/amschem/AMSchem-Comparator-easy-03.scs?raw";
+import amsComparatorMedium01 from "../../../examples/amschem/AMSchem-Comparator-medium-01.scs?raw";
+import amsDidoMedium02 from "../../../examples/amschem/AMSchem-DIDO-medium-02.scs?raw";
+import amsDisoEasy01 from "../../../examples/amschem/AMSchem-DISO-easy-01.scs?raw";
+import amsLdoMedium02 from "../../../examples/amschem/AMSchem-LDO-medium-02.scs?raw";
+import amsSiso01 from "../../../examples/amschem/AMSchem-SISO-01.scs?raw";
+
+const EXAMPLES: Record<string, string> = {
+  "CMOS inverter": STARTER,
+  "Current mirror": `* NMOS current mirror
+VDD vdd 0 1.8
+IREF vdd d1 10u
+M1 d1 d1 0 nch w=2u l=0.18u
+M2 out d1 0 nch w=2u l=0.18u
+RLOAD vdd out 10k
+`,
+  "Differential pair": `VDD vdd 0 1.8
+VINP inp 0 0.9
+VINN inn 0 0.9
+M1 d1 inp tail nch w=4u l=0.5u
+M2 d2 inn tail nch w=4u l=0.5u
+M3 tail nbias 0 nch w=8u l=1u
+R1 vdd d1 5k
+R2 vdd d2 5k
+`,
+  "Hierarchical inverter": `.subckt inv a y vdd vss
+MP y a vdd vdd pch w=4u l=0.18u
+MN y a vss vss nch w=2u l=0.18u
+.ends inv
+X1 in out VDD 0 inv
+CL out 0 10f
+`,
+  "AMSchem · Bandgap (06)": amsBandgap06,
+  "AMSchem · Bandgap (14)": amsBandgap14,
+  "AMSchem · Bandgap (15)": amsBandgap15,
+  "AMSchem · Comparator (easy 03)": amsComparatorEasy03,
+  "AMSchem · Comparator (medium 01)": amsComparatorMedium01,
+  "AMSchem · Differential input (medium 02)": amsDidoMedium02,
+  "AMSchem · Differential output (easy 01)": amsDisoEasy01,
+  "AMSchem · LDO (medium 02)": amsLdoMedium02,
+  "AMSchem · Single input/output (01)": amsSiso01,
+};
+
+type ExportFormat = "svg" | "analog-canvas";
+type Theme = "light" | "dark";
+
+export function App() {
+  const [source, setSource] = useState(STARTER);
+  const [example, setExample] = useState("CMOS inverter");
+  const [strategy, setStrategy] = usePersistentState<LayoutStrategy>("strategy", "BRANDES_KOEPF");
+  const [direction, setDirection] = usePersistentState<LayoutDirection>("direction", "DOWN");
+  const [compaction, setCompaction] = usePersistentState<CompactionLevel>("compaction", 2);
+  const [nodeNode, setNodeNode] = usePersistentState<number | undefined>("node-node", 50);
+  const [betweenLayers, setBetweenLayers] = usePersistentState<number | undefined>("between-layers", 50);
+  const [edgeEdge, setEdgeEdge] = usePersistentState<number | undefined>("edge-edge", 50);
+  const [edgeNode, setEdgeNode] = usePersistentState<number | undefined>("edge-node", 50);
+  const [favorStraightEdges, setFavorStraightEdges] = usePersistentState("favor-straight", true);
+  const [dragMode, setDragMode] = usePersistentState<"surgical" | "full">("drag-mode", "surgical");
+  const [showIoPins, setShowIoPins] = usePersistentState("show-io", true);
+  const [showHierarchy, setShowHierarchy] = usePersistentState("show-hierarchy", true);
+  const [labelFontSize, setLabelFontSize] = usePersistentState("label-font-size", 10);
+  const [valueFontSize, setValueFontSize] = usePersistentState("value-font-size", 9);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeCellId, setActiveCellId] = useState<string | null>(null);
+  const [result, setResult] = useState<GenerateResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [format, setFormat] = useState<ExportFormat>("svg");
+  const [theme, setTheme] = usePersistentState<Theme>("theme", "dark");
+
+  const scopeKey = useMemo(() => `netlist:${hash(source)}`, [source]);
+  const activeCell = activeCellId ? result?.cells?.find((cell) => cell.id === activeCellId) : undefined;
+  const canvasCircuit = activeCell?.scene.circuit ?? result?.circuit;
+  const canvasIoNetIds = useMemo(
+    () => showIoPins && canvasCircuit ? new Set(canvasCircuit.ports.map((port) => port.netId)) : undefined,
+    [showIoPins, canvasCircuit],
+  );
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSettingsOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [settingsOpen]);
+
+  async function generate(sourceText = source, showHierarchyOverride = showHierarchy) {
+    setBusy(true);
+    setError("");
+    try {
+      const generated = await generateSchematic(sourceText, {
+        flatten: !showHierarchyOverride,
+        layout: {
+          strategy,
+          direction,
+          compaction,
+          nodeNode,
+          betweenLayers,
+          edgeEdge,
+          edgeNode,
+          favorStraightEdges,
+        },
+        output: { format: "svg", render: { theme, labelFontSize, valueFontSize } },
+        cells: true,
+      });
+      setResult(generated);
+      setActiveCellId(null);
+      if (!generated.ok) setError(generated.diagnostics.filter((d) => d.severity === "error").map((d) => d.message).join("\n"));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+      setResult(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function download() {
+    if (!result) return;
+    let data: string;
+    let filename: string;
+    let mime: string;
+    if (format === "svg") {
+      data = renderSchematicSvg(result.scene, { theme, labelFontSize, valueFontSize }).svg;
+      filename = `${safeName(result.moduleName)}.svg`;
+      mime = "image/svg+xml";
+    } else {
+      const project =
+        result.project ??
+        exportAnalogCanvas(result.scene, { cells: result.cells }).project;
+      data = JSON.stringify(project, null, 2);
+      filename = `${safeName(result.moduleName)}.icproj.json`;
+      mime = "application/json";
+    }
+    const url = URL.createObjectURL(new Blob([data], { type: mime }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <main className={`app-shell theme-${theme}`}>
+      <header className="topbar">
+        <div className="brand"><span className="brand-mark">N</span><div><strong>NetlistDraw</strong><small>Automatic schematic generation from SPICE · <a href="https://github.com/flxkrlv/NetlistDraw" target="_blank" rel="noreferrer">GitHub</a> · <a href="https://github.com/flxkrlv/mmo-chip-a" target="_blank" rel="noreferrer">mmo-chip-a</a></small></div></div>
+        <div className="top-actions">
+          <button className="button" onClick={() => setTheme((current) => current === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>{theme === "light" ? "Dark theme" : "Light theme"}</button>
+          <label className="select-wrap"><span>Export</span><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="svg">SVG</option><option value="analog-canvas">Analog Canvas project</option></select></label>
+          <button className="button primary" onClick={() => void generate()} disabled={busy}>{busy ? "Generating…" : "Generate schematic"}</button>
+          <button className="button" onClick={download} disabled={!result}>Download</button>
+        </div>
+      </header>
+
+      <section className="workspace">
+        <aside className="sidebar">
+          <section className="panel editor-panel">
+            <div className="panel-heading"><div><h2>Netlist</h2><p>SPICE, CDL or Spectre</p></div><select aria-label="Example netlist" value={example} onChange={(event) => {
+              const name = event.target.value;
+              setExample(name);
+              const preset = EXAMPLES[name];
+              if (preset !== undefined) {
+                setSource(preset);
+                void generate(preset);
+              }
+            }}><option value="custom">Custom</option>{Object.keys(EXAMPLES).map((name) => <option key={name}>{name}</option>)}</select></div>
+            <textarea spellCheck={false} aria-label="Netlist source" value={source} onChange={(event) => { setSource(event.target.value); setExample("custom"); }} />
+          </section>
+
+          <section className="panel settings">
+            <div className="panel-heading">
+              <div><h2>Layout</h2><p>ELK automatic placement</p></div>
+              <button
+                type="button"
+                className={`icon-button ${settingsOpen ? "active" : ""}`}
+                title="Canvas settings"
+                aria-label="Canvas settings"
+                aria-expanded={settingsOpen}
+                onClick={() => setSettingsOpen((open) => !open)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m10.4 2.8 1.6-.3 1.6.3.5 2a7.8 7.8 0 0 1 1.6.7l1.8-1 1.3 1.3-.9 1.8c.3.5.6 1 .7 1.6l2 .5.3 1.6-.3 1.6-2 .5a7.8 7.8 0 0 1-.7 1.6l.9 1.8-1.3 1.3-1.8-.9a7.8 7.8 0 0 1-1.6.7l-.5 2-1.6.3-1.6-.3-.5-2a7.8 7.8 0 0 1-1.6-.7l-1.8.9-1.3-1.3.9-1.8a7.8 7.8 0 0 1-.7-1.6l-2-.5-.3-1.6.3-1.6 2-.5a7.8 7.8 0 0 1 .7-1.6l-.9-1.8 1.3-1.3 1.8 1a7.8 7.8 0 0 1 1.6-.7l.5-2Z"/>
+                  <circle cx="12" cy="12" r="3.1"/>
+                </svg>
+              </button>
+            </div>
+            {settingsOpen && createPortal(
+              <div className={`settings-backdrop theme-${theme}`} onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setSettingsOpen(false);
+              }}>
+              <section className="settings-popover" role="dialog" aria-modal="true" aria-labelledby="canvas-settings-title">
+                <div className="settings-popover-title">
+                  <div><strong id="canvas-settings-title">Canvas settings</strong><small>ELK layout and wire routing</small></div>
+                  <button type="button" className="icon-button close-settings" onClick={() => setSettingsOpen(false)} aria-label="Close settings">×</button>
+                </div>
+                <div className="settings-group">
+                  <span className="settings-caption">Layout</span>
+                  <label>Placement strategy<select value={strategy} onChange={(event) => setStrategy(event.target.value as LayoutStrategy)}><option value="BRANDES_KOEPF">Brandes–Köpf</option><option value="INTERACTIVE">Interactive</option><option value="SIMPLE">Simple</option></select></label>
+                  <div className="settings-row">
+                    <label>Flow direction<select value={direction} onChange={(event) => setDirection(event.target.value as LayoutDirection)}><option value="DOWN">Top to bottom</option><option value="RIGHT">Left to right</option><option value="LEFT">Right to left</option><option value="UP">Bottom to top</option></select></label>
+                    <label>Post-compaction<select value={compaction} onChange={(event) => setCompaction(Number(event.target.value) as CompactionLevel)}>{[0,1,2,3,4].map((n) => <option key={n} value={n}>{n} {n === 2 ? "(default)" : ""}</option>)}</select></label>
+                  </div>
+                </div>
+                <div className="settings-group">
+                  <span className="settings-caption">Fine spacing · Interactive</span>
+                  <NumberSetting label="Device ↔ device gap" value={nodeNode} onChange={setNodeNode} step={5} hint="ELK node spacing · default 50" />
+                  <NumberSetting label="Layer ↔ layer gap" value={betweenLayers} onChange={setBetweenLayers} step={1} hint="Spacing between layout layers · default 50" />
+                  <NumberSetting label="Wire ↔ wire gap" value={edgeEdge} onChange={setEdgeEdge} step={2} hint="Separates parallel wires · default 50" />
+                  <NumberSetting label="Wire ↔ device gap" value={edgeNode} onChange={setEdgeNode} step={2} hint="Clearance around symbols · default 50" />
+                  <CheckSetting label="Prefer straight edges" checked={favorStraightEdges} onChange={setFavorStraightEdges} />
+                  <div className="setting-choice">
+                    <span>Drag re-route <small>(Shift forces full)</small></span>
+                    <div className="segmented-control">
+                      <button className={dragMode === "surgical" ? "selected" : ""} onClick={() => setDragMode("surgical")}>Surgical</button>
+                      <button className={dragMode === "full" ? "selected" : ""} onClick={() => setDragMode("full")}>Full</button>
+                    </div>
+                  </div>
+                </div>
+                <div className="settings-group settings-toggles text-settings">
+                  <span className="settings-caption">Text size</span>
+                  <RangeSetting label="Device labels" value={labelFontSize} onChange={setLabelFontSize} />
+                  <RangeSetting label="Parameter values" value={valueFontSize} onChange={setValueFontSize} />
+                </div>
+                <div className="settings-group settings-toggles">
+                  <span className="settings-caption">Display</span>
+                  <CheckSetting label="Show I/O pins" checked={showIoPins} onChange={setShowIoPins} />
+                  <CheckSetting label="Show hierarchy blocks" checked={showHierarchy} onChange={(value) => {
+                    setShowHierarchy(value);
+                    if (result) void generate(source, value);
+                  }} />
+                </div>
+                <p className="settings-note">Clear a spacing field to restore its default of 50. Layout updates are applied to the canvas; click Generate to refresh exports.</p>
+              </section>
+              </div>,
+              document.body,
+            )}
+            {result && <div className="stats"><span><b>{result.stats.devices}</b> devices</span><span><b>{result.stats.nets}</b> nets</span><span><b>{result.stats.blocks}</b> blocks</span></div>}
+          </section>
+
+          {(error || result?.diagnostics.some((d) => d.severity === "warning")) && <section className={`diagnostics ${error ? "has-error" : ""}`}><h2>{error ? "Could not generate" : "Diagnostics"}</h2>{error && <pre>{error}</pre>}{result?.diagnostics.filter((d) => d.severity === "warning" || d.severity === "error").map((d, index) => <p key={`${d.code}-${index}`}><b>{d.code}</b> {d.message}</p>)}</section>}
+        </aside>
+
+        <section className="canvas-area">
+          {!result ? <div className="empty-state"><div className="empty-icon">⌁</div><h1>Your schematic starts here</h1><p>Enter a netlist and generate an interactive schematic.</p><button className="button primary" onClick={() => void generate()} disabled={busy}>{busy ? "Generating…" : "Generate schematic"}</button></div> : (
+            <div className="canvas-frame">
+              <div className="canvas-title">
+                <div className="canvas-breadcrumb">
+                  {activeCellId && <button className="button small back-button" onClick={() => setActiveCellId(null)} title="Return to top-level schematic">← Top level</button>}
+                  <div><strong>{activeCellId ? result.cells?.find((cell) => cell.id === activeCellId)?.name ?? result.title : result.title}</strong><span>{activeCellId ? "Hierarchy cell" : `${result.format.toUpperCase()} · ${result.stats.devices} devices · ${result.stats.nets} nets`}</span></div>
+                </div>
+                <button className="button small" onClick={() => { setResult(null); setActiveCellId(null); }}>Clear view</button>
+              </div>
+              <div className="canvas-content">
+                {canvasCircuit && <InteractiveAnalogSchematic
+                  key={`${scopeKey}:${activeCellId ?? "top"}`}
+                  devices={canvasCircuit.devices}
+                  namedNets={canvasCircuit.namedNets}
+                  theme={theme}
+                  labelFontSize={labelFontSize}
+                  valueFontSize={valueFontSize}
+                  scopeKey={`${scopeKey}:${activeCellId ?? "top"}`}
+                  vdd={canvasCircuit.power.vdd}
+                  gnd={canvasCircuit.power.gnd}
+                  layoutStrategy={strategy}
+                  layoutDirection={direction}
+                  compactionLevel={compaction}
+                  nodeNode={nodeNode}
+                  betweenLayers={betweenLayers}
+                  edgeEdge={edgeEdge}
+                  edgeNode={edgeNode}
+                  favorStraightEdges={favorStraightEdges}
+                  dragMode={dragMode}
+                  ioNetIds={canvasIoNetIds}
+                  blocks={canvasCircuit.blocks}
+                  onOpenBlock={(regionId) => {
+                    if (result.cells?.some((cell) => cell.id === regionId)) setActiveCellId(regionId);
+                  }}
+                />}
+              </div>
+            </div>
+          )}
+        </section>
+      </section>
+    </main>
+  );
+}
+
+function hash(value: string): string {
+  let result = 2166136261;
+  for (let i = 0; i < value.length; i++) result = Math.imul(result ^ value.charCodeAt(i), 16777619);
+  return (result >>> 0).toString(36);
+}
+
+function safeName(value: string): string {
+  return value.trim().replace(/[^a-z0-9._-]+/gi, "-").replace(/^-|-$/g, "") || "schematic";
+}
+
+function usePersistentState<T>(key: string, initialValue: T) {
+  const state = useState<T>(() => {
+    try {
+      const stored = localStorage.getItem(`netlistdraw:${key}`);
+      return stored === null ? initialValue : (JSON.parse(stored) as T);
+    } catch {
+      return initialValue;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(`netlistdraw:${key}`, JSON.stringify(state[0]));
+    } catch {
+      // Private browsing or a full storage quota should not block the UI.
+    }
+  }, [key, state[0]]);
+  return state;
+}
+
+function NumberSetting({
+  label,
+  value,
+  onChange,
+  step,
+  hint,
+}: {
+  label: string;
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
+  step: number;
+  hint: string;
+}) {
+  return (
+    <label className="number-setting">
+      <span>{label}</span>
+      <input
+        type="number"
+        min={0}
+        step={step}
+        value={value ?? ""}
+        placeholder="50"
+        onChange={(event) => {
+          if (event.target.value === "") onChange(50);
+          else {
+            const parsed = Number(event.target.value);
+            if (Number.isFinite(parsed) && parsed >= 0) onChange(parsed);
+          }
+        }}
+      />
+      <small>{hint}</small>
+    </label>
+  );
+}
+
+function RangeSetting({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="range-setting">
+      <span>{label}</span>
+      <input type="range" min={6} max={24} step={1} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <output>{value}px</output>
+    </label>
+  );
+}
+
+function CheckSetting({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="check-setting">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+}

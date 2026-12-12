@@ -1,0 +1,8 @@
+subckt base_Comparator__comparator_easy_03 VSS RST_1 RST_2 Vout Vramp Vsense
+    M4 (Vout RST_1 VSS VSS) nmos
+    Mcomp (net3 Vsense Vramp Vramp) nmos
+    M3 (Vout net3 net1 net1) pmos
+    M2 (net3 RST_2 net1 net1) pmos
+    Cload (Vout VSS) capacitor
+    C1 (VSS net3) capacitor
+ends base_Comparator__comparator_easy_03

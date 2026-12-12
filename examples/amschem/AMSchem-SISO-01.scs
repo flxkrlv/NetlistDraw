@@ -1,0 +1,14 @@
+subckt base_SISO__SISO_01 Vdd Vin Vout Vss
+    Ibias (net30 Vss) isource
+    M5 (net31 net30 Vdd Vdd) pmos
+    M9 (Vout net34 Vss Vss) nmos
+    M1 (net31 net31 Vss Vss) nmos
+    M2223333 (net35 net31 Vss Vss) nmos
+    M3 (Vdd net35 Vout Vout) nmos
+    M8 (net34 net34 Vss Vss) nmos
+    M7 (net34 net30 Vdd Vdd) pmos
+    M6 (net35 net30 Vdd Vdd) pmos
+    R2 (net35 net31) resistor
+    R1 (Vin net31) resistor
+    M4 (net30 net30 Vdd Vdd) pmos
+ends base_SISO__SISO_01

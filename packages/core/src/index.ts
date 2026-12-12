@@ -1,0 +1,148 @@
+/**
+ * netlistdraw — automatic schematic generation from SPICE netlists.
+ *
+ * Stage-by-stage API:
+ *
+ *   parseNetlist(text)            → NetlistDocument (modules, diagnostics)
+ *   loadCircuit(text, options)    → CircuitModel (devices, nets, ports, blocks)
+ *   layoutCircuit(circuit, opts)  → LayoutResult (positions, sizes, wires)
+ *   buildScene(circuit, layout)   → SchematicScene
+ *   renderSchematicSvg(scene)     → SVG string
+ *   exportAnalogCanvas(scene)     → Analog Canvas project (schema 58)
+ *
+ * One-call API:
+ *
+ *   await generateSchematic(text, { output: { format: "svg" } })
+ *
+ * PNG and RNL live in `netlistdraw/node` because they need Node built-ins.
+ */
+
+// Parsing
+export { parseNetlist, detectFormat, normalizeLines } from "./parse/netlist";
+export type {
+  NetlistDocument,
+  NetlistFormat,
+  CircuitModule,
+  ParsedInstance,
+  ParseOptions,
+  ParsedNetlist,
+} from "./parse/netlist";
+export { parseSpiceNumber, parseQuantity, evaluateExpression, formatQuantity } from "./parse/values";
+export type { ValueUnit, ExpressionResult } from "./parse/values";
+
+// Model
+export {
+  buildCircuitModel,
+  loadCircuit,
+  parseNetlistToDevices,
+  isPowerNet,
+} from "./circuit";
+export type {
+  CircuitModel,
+  CircuitNet,
+  CircuitPort,
+  CircuitOptions,
+  CircuitTerminalRef,
+  PortsMode,
+} from "./circuit";
+export type {
+  AnalogDevice,
+  DeviceKind,
+  DeviceGeometry,
+  DeviceGeometryMOS,
+  DeviceGeometryBJT,
+  DeviceGeometryJFET,
+  DeviceGeometryResistor,
+  DeviceGeometryCapacitor,
+  DeviceGeometryDiode,
+  DeviceTerminal,
+  SpiceConfig,
+  ResistorType,
+  AnnotationRect,
+} from "./model/types";
+export { DEFAULT_VDD, DEFAULT_GND } from "./model/types";
+export type { Diagnostic, DiagnosticSeverity } from "./diagnostics";
+export { DiagnosticBag } from "./diagnostics";
+
+// Symbols
+export {
+  parseSymbolSkin,
+  templateForDevice,
+  pinForTerminal,
+  labelForSpec,
+  INTERACTIVE_SCHEMATIC_CSS,
+} from "./symbols/templates";
+export type { SymbolTable, SymbolTemplate, SymbolPin, SymbolLabelSpec } from "./symbols/templates";
+export { CUSTOM_ANALOG_SKIN } from "./symbols/skin";
+export type { LayoutStrategy, LayoutDirection, CompactionLevel } from "./symbols/skin";
+export {
+  cellTypeForDevice,
+  deviceAttributes,
+  DEVICE_PORT_MAP,
+} from "./symbols/format";
+export type { SchematicValues } from "./symbols/format";
+
+// Defaults
+export { DEFAULT_SHEET_R, effectiveSheetR } from "./defaults/resistor";
+export { DEFAULT_CAP_DENSITY, effectiveCapacitance } from "./defaults/capacitor";
+
+// Layout
+export { layoutCircuit } from "./layout";
+export type { LayoutOptions, LayoutResult } from "./layout";
+export {
+  runInteractiveLayout,
+  buildNetIndex,
+  powerDevices,
+  ioNetList,
+  terminalPinLookup,
+  deviceKey,
+  routeNetLocal,
+  WireGrid,
+  transformPin,
+  orientedSize,
+  deviceObstacle,
+  blockDevices,
+  blockSize,
+  blockPortStubs,
+  INTERACTIVE_ELK_DEFAULTS,
+} from "./layout/engine";
+export type {
+  AnalogLayoutOptions,
+  AnchorInfo,
+  BlockPortStub,
+  InteractiveLayoutResult,
+  HierarchyBlock,
+  HierarchyCellInput,
+  DeviceOrientationLike,
+  Obstacle,
+  Point,
+  PortRole,
+  WireData,
+  TracedEdge,
+} from "./layout/engine";
+export { computeJunctions } from "./layout/junctions";
+export type { PlacedEdge, Junction } from "./layout/junctions";
+
+// Scene + rendering
+export { buildScene } from "./scene";
+export type { SchematicScene, SceneNode, SceneOptions, SceneValues, SceneBlockPort, CellScene } from "./scene";
+export { renderSchematicSvg } from "./render/svg";
+export type { RenderOptions, RenderResult, SvgTheme } from "./render/svg";
+
+// Export
+export { exportAnalogCanvas, sceneToLayoutDocument } from "./export/analogCanvas";
+export type { AnalogCanvasOptions, AnalogCanvasResult } from "./export/analogCanvas";
+export { buildLayoutExchange } from "./format/layoutExchange";
+export type { LayoutExchangeDocument, LayoutExchangeCell } from "./format/layoutExchange";
+export { convertLayoutToProject } from "./format/analogCanvasProject";
+export type { ConvertResult, ConvertOptions } from "./format/analogCanvasProject";
+
+// One-call pipeline
+export { generateSchematic, buildCellScenes } from "./generate";
+export type {
+  GenerateOptions,
+  GenerateResult,
+  GenerateStats,
+  GenerateOutput,
+  OutputFormat,
+} from "./generate";

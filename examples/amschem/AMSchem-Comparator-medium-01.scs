@@ -1,0 +1,14 @@
+subckt base_Comparator__comparator_medium_01 VSS RST_1 RST_2 RST_3 RST_4 Vout Vramp Vsense
+    M5 (net6 net9 VSS VSS) nmos
+    Mg (Vout RST_1 VSS VSS) nmos
+    M6 (net6 RST_2 VDD VDD) pmos
+    M4 (net9 RST_4 VSS VSS) nmos
+    M7 (Vout net6 VDD VDD) pmos
+    M2 (net5 RST_3 VDD VDD) pmos
+    Mcomp (net5 Vsense Vramp Vramp) nmos
+    M3 (net9 net5 VDD VDD) pmos
+    C3 (VSS net6) capacitor
+    C1 (VSS net5) capacitor
+    Cload (Vout VSS) capacitor
+    C2 (net9 VSS) capacitor
+ends base_Comparator__comparator_medium_01

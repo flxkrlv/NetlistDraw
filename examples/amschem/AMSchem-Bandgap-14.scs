@@ -1,0 +1,15 @@
+subckt base_Bandgap__Bandgap_14 VDD Vbg
+    M2 (net21 net19 VDD VDD) pmos
+    M5 (net23 net21 VDD VDD) pmos
+    M7 (Vbg net21 VDD VDD) pmos
+    M4 (net21 net23 net25 net25) nmos
+    M6 (net23 net23 net26 net26) nmos
+    M3 (net19 net23 net27 net27) nmos
+    Q3 (net28 net28 net26) pnp
+    R2_1 (Vbg net29) resistor
+    Q4 (net28 net28 net29) pnp
+    Q2 (net28 net28 net25) pnp
+    R2_2 (net27 net30) resistor
+    Q1 (net28 net28 net30) pnp
+    M1 (net19 net19 VDD VDD) pmos
+ends base_Bandgap__Bandgap_14

@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.sp text eol=lf
+*.cir text eol=lf
+*.cdl text eol=lf
+*.scs text eol=lf
+*.rnl text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.svg text eol=lf
