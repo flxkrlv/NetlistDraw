@@ -37,6 +37,30 @@ Many thanks and respect to the Analog Canvas authors for building the project
 format and editor that make this handoff possible:
 [Analog Canvas](https://analog-canvas.tokenzhang.com/).
 
+## Example: Bandgap 06
+
+Here is a compact subcircuit example based on the AMSchem Bandgap 06 benchmark:
+
+```text
+subckt base_Bandgap__Bandgap_06 GND V0 VCC
+    R3 (net30 net31) resistor
+    Q5 (VCC net33 V0) npn
+    R2 (net35 net36) resistor
+    R1 (net36 GND) resistor
+    R4 (V0 net31) resistor
+    Q4 (net33 net38 VCC) pnp
+    Q1 (net33 net31 net36) npn
+    R5 (net31 GND) resistor
+    Q2 (net38 net30 net35) npn
+    Q3 (net38 net38 VCC) pnp
+ends base_Bandgap__Bandgap_06
+```
+
+The generated schematic can be exported as an Analog Canvas project and
+continued there:
+
+![Generated Bandgap 06 schematic](docs/images/bandgap-06-schematic.png)
+
 ## Run locally
 
 Requirements: Node.js 20.19 or newer.
