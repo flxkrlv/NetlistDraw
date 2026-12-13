@@ -38,16 +38,16 @@ jobs:
 
       # netlistdraw must exist first: the other two depend on it.
       - name: Publish netlistdraw
-        run: npm publish -w netlistdraw --provenance
+        run: npm publish -w netlistdraw --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @netlistdraw/react
-        run: npm publish -w @netlistdraw/react --provenance
+        run: npm publish -w @netlistdraw/react --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @netlistdraw/cli
-        run: npm publish -w @netlistdraw/cli --provenance
+        run: npm publish -w @netlistdraw/cli --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
