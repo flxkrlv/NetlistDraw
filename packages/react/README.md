@@ -66,6 +66,7 @@ not require a CSS import or a specific build-tool setup.
 | `store` | Host Zustand store (defaults to the bundled one) |
 | `engine`, `rails` | Layout engine/rail mode for re-layout |
 | `blocks`, `cells`, `onOpenBlock`, `regionPins` | Hierarchy/floorplan support |
+| `buildCells` | Lazily build child cell scenes only when exporting a hierarchy |
 | `theme`, `labelFontSize`, `valueFontSize` | Appearance |
 | `capDensity`, `sheetR` | Technology values for value labels |
 | `onRnlExport` | Hand the Analog Canvas project to the host |

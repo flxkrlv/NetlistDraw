@@ -72,17 +72,28 @@ export {
   templateForDevice,
   pinForTerminal,
   labelForSpec,
+  mosType,
   INTERACTIVE_SCHEMATIC_CSS,
 } from "./symbols/templates";
 export type { SymbolTable, SymbolTemplate, SymbolPin, SymbolLabelSpec } from "./symbols/templates";
-export { CUSTOM_ANALOG_SKIN } from "./symbols/skin";
+export {
+  CUSTOM_ANALOG_SKIN,
+  LAYOUT_STRATEGIES,
+  LAYOUT_DIRECTIONS,
+  COMPACTION_LEVELS,
+  POWER_COLORS,
+  buildSkin,
+} from "./symbols/skin";
 export type { LayoutStrategy, LayoutDirection, CompactionLevel } from "./symbols/skin";
 export {
   cellTypeForDevice,
   deviceAttributes,
   DEVICE_PORT_MAP,
+  formatDevicesAsNetlist2Svg,
+  generateNetlist2SvgViews,
+  serializeNetlist2Svg,
 } from "./symbols/format";
-export type { SchematicValues } from "./symbols/format";
+export type { SchematicValues, Netlist2SvgConfig, YosysNetlist } from "./symbols/format";
 
 // Defaults
 export { DEFAULT_SHEET_R, effectiveSheetR } from "./defaults/resistor";
@@ -96,6 +107,9 @@ export { layoutCircuit } from "./layout";
 export type { LayoutOptions, LayoutResult } from "./layout";
 export {
   runInteractiveLayout,
+  buildInteractiveElkGraph,
+  elkResultIsSane,
+  gridFallback,
   buildNetIndex,
   powerDevices,
   ioNetList,
@@ -106,9 +120,14 @@ export {
   transformPin,
   orientedSize,
   deviceObstacle,
+  anchorWorld,
+  WIRE_OBSTACLE_PAD,
   blockDevices,
   blockSize,
   blockPortStubs,
+  isBlockKey,
+  isBlockDevice,
+  regionExternalNets,
   INTERACTIVE_ELK_DEFAULTS,
 } from "./layout/engine";
 export type {
@@ -124,6 +143,7 @@ export type {
   PortRole,
   WireData,
   TracedEdge,
+  LocalRouteOptions,
 } from "./layout/engine";
 export { computeJunctions } from "./layout/junctions";
 export type { PlacedEdge, Junction } from "./layout/junctions";
@@ -138,10 +158,28 @@ export type { RenderOptions, RenderResult, SvgTheme } from "./render/svg";
 // Export
 export { exportAnalogCanvas, sceneToLayoutDocument } from "./export/analogCanvas";
 export type { AnalogCanvasOptions, AnalogCanvasResult } from "./export/analogCanvas";
-export { buildLayoutExchange } from "./format/layoutExchange";
-export type { LayoutExchangeDocument, LayoutExchangeCell } from "./format/layoutExchange";
-export { convertLayoutToProject } from "./format/analogCanvasProject";
-export type { ConvertResult, ConvertOptions } from "./format/analogCanvasProject";
+export { buildLayoutExchange, parseSvgPath, primitivesFromBody, orientedOrigin } from "./format/layoutExchange";
+export type {
+  LayoutExchangeDocument,
+  LayoutExchangeCell,
+  LayoutExchangeNode,
+  LayoutExchangeValues,
+  LayoutExchangeInput,
+  ExchangeDirection,
+  ExchangePrimitive,
+  ExchangePin,
+  ExchangeSymbol,
+  ExchangeInstance,
+  ExchangeTerminalRef,
+  ExchangeNet,
+  ExchangeRoute,
+} from "./format/layoutExchange";
+export {
+  convertLayoutToProject,
+  ANALOG_CANVAS_SCHEMA_VERSION,
+  hierarchicalSymbolId,
+} from "./format/analogCanvasProject";
+export type { ConvertResult, ConvertOptions, ConvertStats } from "./format/analogCanvasProject";
 
 // One-call pipeline
 export { generateSchematic, buildCellScenes } from "./generate";

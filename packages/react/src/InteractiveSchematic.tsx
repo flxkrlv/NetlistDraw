@@ -110,6 +110,10 @@ interface Props {
   blocks?: HierarchyBlock[];
   /** Child Cells the hierarchy blocks stand for, for the export. */
   cells?: CellScene[];
+  /** Resolve child Cells lazily, at export time. Overrides `cells`.
+   *  Use this when building cells is expensive (for example when each cell
+   *  needs its own layout) and should not run on every render. */
+  buildCells?: () => CellScene[] | Promise<CellScene[]>;
   /** Double-click on a hierarchy block — drill into that region's schematic. */
   onOpenBlock?: (regionId: string) => void;
   /** Boundary pins for the currently-open region (shown as labeled pins at edges). */
@@ -179,7 +183,7 @@ export function InteractiveAnalogSchematic({
   devices, namedNets, ioNetIds, scopeKey, vdd, gnd, theme = "dark",
   labelFontSize = 10, valueFontSize = 9,
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
-  nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, onOpenBlock, regionPins, onRnlExport,
+  nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   store, capDensity, sheetR, className,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -1169,12 +1173,14 @@ export function InteractiveAnalogSchematic({
     img.src = url;
   }, [buildExportSvg, downloadBlob, scopeKey]);
 
-  const buildProject = useCallback(() => exportAnalogCanvas(drawings.get(scene) ?? scene, { cells }),
-    [drawings, scene, cells]);
+  const buildProject = useCallback(async () => {
+    const resolved = buildCells ? await buildCells() : cells;
+    return exportAnalogCanvas(drawings.get(scene) ?? scene, { cells: resolved });
+  }, [drawings, scene, cells, buildCells]);
 
   /** Download the current scene as an analog-canvas project file. */
-  const exportLayout = useCallback(() => {
-    const { project, warnings } = buildProject();
+  const exportLayout = useCallback(async () => {
+    const { project, warnings } = await buildProject();
     setExportNotes(warnings);
     const blob = new Blob([JSON.stringify(project, null, 2)], {
       type: "application/json;charset=utf-8",
@@ -1184,11 +1190,11 @@ export function InteractiveAnalogSchematic({
 
   /** Hand the same project to the RNL tab, which asks analog-canvas for the
    *  SPICE+RNL drawing through the backend. */
-  const exportRnl = useCallback(() => {
+  const exportRnl = useCallback(async () => {
     if (!onRnlExport) return;
-    const { project, warnings } = buildProject();
+    const { project, warnings } = await buildProject();
     setExportNotes(warnings);
-    void onRnlExport(project, scopeKey);
+    await onRnlExport(project, scopeKey);
   }, [buildProject, onRnlExport, scopeKey]);
 
   const onReset = useCallback(() => {

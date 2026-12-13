@@ -54,7 +54,7 @@ interface YosysModule {
   cells: Record<string, YosysCell>;
 }
 
-interface YosysNetlist {
+export interface YosysNetlist {
   modules: Record<string, YosysModule>;
 }
 
