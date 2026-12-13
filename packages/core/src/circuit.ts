@@ -308,7 +308,7 @@ function terminalNames(prefix: string, nodeCount: number): string[] {
     case "J":
       return nodeCount >= 4 ? ["D", "G", "S", "B"] : ["D", "G", "S"];
     case "Q":
-      return nodeCount >= 4 ? ["C", "B", "E", "S"] : ["C", "B", "E"];
+      return ["C", "B", "E"];
     case "R":
     case "C":
     case "L":
@@ -413,8 +413,11 @@ function applyTerminals(
   allocator: NetAllocator,
   netFor: (raw: string) => string,
 ): void {
-  const names = terminalNames(instance.prefix, instance.nodes.length);
-  device.terminals = instance.nodes.map((node, index) => ({
+  // Spectre may append a fourth bulk node to a BJT instance. It is not a
+  // drawable/electrical terminal in this schematic model.
+  const nodes = instance.prefix === "Q" ? instance.nodes.slice(0, 3) : instance.nodes;
+  const names = terminalNames(instance.prefix, nodes.length);
+  device.terminals = nodes.map((node, index) => ({
     name: names[index] ?? `T${index + 1}`,
     netId: allocator.id(netFor(node)),
   }));
@@ -682,7 +685,8 @@ export function circuitFromDevices(options: CircuitFromDevicesOptions): CircuitM
   // (duplicate resolution) without mutating the caller's extraction result.
   const devices = options.devices.map((device) => ({
     ...device,
-    terminals: device.terminals.map((terminal) => ({ ...terminal })),
+    terminals: (device.kind.startsWith("bjt_") ? device.terminals.slice(0, 3) : device.terminals)
+      .map((terminal) => ({ ...terminal })),
   }));
 
   const namedNets = new Map<number, string>();

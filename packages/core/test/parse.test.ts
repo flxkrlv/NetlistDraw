@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseNetlist } from "../src/parse/netlist";
-import { loadCircuit, buildCircuitModel } from "../src/circuit";
+import { loadCircuit, buildCircuitModel, circuitFromDevices } from "../src/circuit";
 import { parseQuantity, evaluateExpression } from "../src/parse/values";
 
 describe("SPICE values", () => {
@@ -47,6 +47,36 @@ M2 d2 g s b pch w=4u l=0.18u
     expect(m1.terminals.map((t) => t.name)).toEqual(["D", "G", "S"]);
     expect(m2.terminals.map((t) => t.name)).toEqual(["D", "G", "S", "B"]);
     expect(m2.modelName).toBe("pch");
+  });
+
+  it("ignores a fourth Spectre bulk node on NPN and PNP devices", () => {
+    const circuit = loadCircuit(
+      `Q19 Net_102 Net_101 VCC 0 pnp
+Q20 c b e bulk npn`,
+    );
+    expect(circuit.devices.map((device) => device.terminals.map((terminal) => terminal.name)))
+      .toEqual([["C", "B", "E"], ["C", "B", "E"]]);
+    expect(circuit.nets.filter((net) => ["0", "bulk"].includes(net.name ?? "")).map((net) => net.id))
+      .toEqual([]);
+  });
+
+  it("drops extra BJT terminals from extracted device inputs too", () => {
+    const circuit = circuitFromDevices({
+      moduleName: "extracted",
+      devices: [{
+        id: "Q1",
+        kind: "bjt_npn",
+        geometry: {},
+        cellTypeId: "",
+        terminals: [
+          { name: "C", netId: 1 },
+          { name: "B", netId: 2 },
+          { name: "E", netId: 3 },
+          { name: "S", netId: 4 },
+        ],
+      }],
+    });
+    expect(circuit.devices[0].terminals.map((terminal) => terminal.name)).toEqual(["C", "B", "E"]);
   });
 
   it("joins + continuation lines", () => {

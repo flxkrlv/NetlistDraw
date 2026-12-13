@@ -967,8 +967,8 @@ export function buildLayoutExchange(
 function DEVICE_PORT_MAP_SAFE(kind: string): Record<string, string> {
   const map: Record<string, Record<string, string>> = {
     mos: { D: "D", G: "G", S: "S", B: "B" },
-    bjt_npn: { C: "C", B: "B", E: "E", S: "S" },
-    bjt_pnp: { C: "C", B: "B", E: "E", S: "S" },
+    bjt_npn: { C: "C", B: "B", E: "E" },
+    bjt_pnp: { C: "C", B: "B", E: "E" },
     jfet_n: { D: "D", G: "G", S: "S" },
     jfet_p: { D: "D", G: "G", S: "S" },
     resistor: { PLUS: "A", MINUS: "B" },

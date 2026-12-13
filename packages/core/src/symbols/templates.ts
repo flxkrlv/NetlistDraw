@@ -228,11 +228,6 @@ export function parseSymbolSkin(skin: string = CUSTOM_ANALOG_SKIN): SymbolTable 
       ...t, type: `${t.type}_3`, aliases: [], pins: t.pins.filter(p => p.pid !== "B"),
       body: t.body.replace(/<path d="M 20,18 H36"[^>]*\/>/, ""),
     });
-    if (/^transistor_(npn|pnp)$/.test(t.type)) templates.push({
-      ...t, type: `${t.type}_4`, aliases: [],
-      pins: [...t.pins, { pid: "S", dx: 36, dy: 16, position: "right" }],
-      body: t.body + '<path d="M24,12 V20 M24,16 H36" stroke="#ffffff" fill="none" stroke-width="1.4"/>',
-    });
   }
   const byKey = new Map<string, SymbolTemplate>();
   for (const t of templates) {
@@ -248,7 +243,6 @@ export function parseSymbolSkin(skin: string = CUSTOM_ANALOG_SKIN): SymbolTable 
 export function templateForDevice(table: SymbolTable, d: AnalogDevice): SymbolTemplate | undefined {
   const t = table.byKey.get(cellTypeForDevice(d));
   if (d.kind === "mos" && d.terminals.length === 3) return table.byKey.get(`${t?.type}_3`) ?? t;
-  if (d.kind.startsWith("bjt_") && d.terminals.length === 4) return table.byKey.get(`${t?.type}_4`) ?? t;
   return t;
 }
 

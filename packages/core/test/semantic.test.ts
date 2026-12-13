@@ -123,7 +123,7 @@ V1 enable 0 1`;
     }
   });
 
-  it("reroutes a moved four-terminal BJT without disturbing distant nets", async () => {
+  it("reroutes a moved BJT without disturbing distant nets", async () => {
     const r = await api.generateSchematic(example("lm2937-bandgap.cir"), { cells: true });
     const original = r.cells![0].scene;
     const { x, y } = original.positions.Q2;
