@@ -1,0 +1,53 @@
+{
+  "name": "@netlistdraw/react",
+  "version": "0.2.0",
+  "description": "Interactive React canvas for NetlistDraw analog schematics.",
+  "license": "MIT",
+  "author": "NetlistDraw contributors",
+  "homepage": "https://flxkrlv.github.io/NetlistDraw/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flxkrlv/NetlistDraw.git"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "THIRD_PARTY.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "netlistdraw": "0.2.0",
+    "zustand": "5.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  }
+}

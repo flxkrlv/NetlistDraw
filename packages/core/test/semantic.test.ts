@@ -154,4 +154,22 @@ V1 enable 0 1`;
       expect(claim.name).toBe(r.circuit.namedNets.get(Number(claim.netId.slice(4))));
     }
   });
+
+  it("lays out devices supplied by an extractor without reparsing netlist text", async () => {
+    const parsed = api.loadCircuit(example("diff-pair.sp"));
+    const circuit = api.circuitFromDevices({
+      moduleName: "extracted",
+      devices: parsed.devices,
+      namedNets: parsed.namedNets,
+      ports: parsed.ports,
+      vdd: parsed.power.vdd,
+      gnd: parsed.power.gnd,
+    });
+    expect(circuit.devices.map(d => d.id)).toEqual(parsed.devices.map(d => d.id));
+    expect(circuit.namedNets).toEqual(parsed.namedNets);
+    const layout = await api.layoutCircuit(circuit, { engine: "auto", rails: "auto" });
+    const scene = api.buildScene(circuit, layout, { title: "extracted" });
+    checkDrawing(scene);
+    expect(scene.devices).toHaveLength(parsed.devices.length);
+  });
 });

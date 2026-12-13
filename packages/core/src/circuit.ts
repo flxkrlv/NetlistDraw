@@ -646,6 +646,129 @@ export function loadCircuit(text: string, options: CircuitOptions & { format?: N
   return buildCircuitModel(document, options);
 }
 
+/**
+ * Build a circuit model from devices that were extracted elsewhere (for
+ * example mmo-chip-a's annotated die). This is the device-level counterpart
+ * of `loadCircuit`: no netlist text is parsed, so instance ids, net ids and
+ * hierarchy blocks survive unchanged.
+ */
+export interface CircuitFromDevicesOptions {
+  /** Display/module name; defaults to the supplied document or "top". */
+  moduleName?: string;
+  /** Input dialect label used by diagnostics and exports. */
+  format?: NetlistFormat;
+  devices: AnalogDevice[];
+  namedNets?: Map<number, string> | Record<number, string>;
+  /** Ports to draw as I/O pins. */
+  ports?: CircuitPort[];
+  /** Hierarchy blocks (floorplan regions or subcircuit instances). */
+  blocks?: HierarchyBlock[];
+  /** Block id → child module/subcircuit name, when one is known. */
+  blockModules?: Map<string, string> | Record<string, string>;
+  vdd?: string;
+  gnd?: string;
+  params?: Record<string, number>;
+  /** Keep the original parsed document for exports that need it. */
+  document?: NetlistDocument;
+}
+
+export function circuitFromDevices(options: CircuitFromDevicesOptions): CircuitModel {
+  const moduleName = options.moduleName ?? options.document?.topModule ?? "top";
+  const vdd = options.vdd ?? "VDD";
+  const gnd = options.gnd ?? "GND";
+  const format = options.format ?? options.document?.format ?? "spice";
+
+  // Deep-copy the device records: layout and exports may add instance names
+  // (duplicate resolution) without mutating the caller's extraction result.
+  const devices = options.devices.map((device) => ({
+    ...device,
+    terminals: device.terminals.map((terminal) => ({ ...terminal })),
+  }));
+
+  const namedNets = new Map<number, string>();
+  if (options.namedNets instanceof Map) {
+    for (const [id, name] of options.namedNets) namedNets.set(id, name);
+  } else if (options.namedNets) {
+    for (const [id, name] of Object.entries(options.namedNets)) {
+      const netId = Number(id);
+      if (Number.isFinite(netId)) namedNets.set(netId, name);
+    }
+  }
+
+  const bag = new DiagnosticBag();
+  uniquifyDevices(devices, bag);
+
+  for (const device of devices) {
+    for (const terminal of device.terminals) {
+      if (terminal.netId >= 0 && !namedNets.has(terminal.netId)) {
+        namedNets.set(terminal.netId, `net${terminal.netId}`);
+      }
+    }
+  }
+
+  const ports = (options.ports ?? []).map((port) => ({ ...port }));
+  for (const port of ports) namedNets.set(port.netId, port.name);
+
+  const blocks = (options.blocks ?? []).map((block) => ({
+    ...block,
+    nets: block.nets.map((net) => ({ ...net })),
+  }));
+
+  const blockModules = new Map<string, string>();
+  if (options.blockModules instanceof Map) {
+    for (const [id, module] of options.blockModules) blockModules.set(id, module);
+  } else if (options.blockModules) {
+    for (const [id, module] of Object.entries(options.blockModules)) blockModules.set(id, module);
+  }
+
+  const netMap = new Map<number, CircuitNet>();
+  for (const [id, name] of namedNets) netMap.set(id, { id, name, terminals: [] });
+  for (const port of ports) {
+    if (!netMap.has(port.netId)) netMap.set(port.netId, { id: port.netId, name: port.name, terminals: [] });
+  }
+  for (const device of devices) {
+    const deviceName = device.instanceName ?? device.id;
+    for (const terminal of device.terminals) {
+      if (terminal.netId < 0) continue;
+      let net = netMap.get(terminal.netId);
+      if (!net) {
+        net = { id: terminal.netId, name: namedNets.get(terminal.netId) ?? `net${terminal.netId}`, terminals: [] };
+        netMap.set(terminal.netId, net);
+      }
+      net.terminals.push({ device: deviceName, terminal: terminal.name });
+    }
+  }
+
+  const document: NetlistDocument = options.document ?? {
+    format,
+    topModule: moduleName,
+    modules: [{
+      name: moduleName,
+      ports: ports.map((port) => port.name),
+      instances: [],
+      params: { ...(options.params ?? {}) },
+      line: 1,
+    }],
+    diagnostics: [],
+  };
+
+  return {
+    moduleName,
+    format,
+    devices,
+    namedNets,
+    nets: [...netMap.values()].sort((a, b) => a.id - b.id),
+    ports,
+    blocks,
+    blockModules,
+    diagnostics: bag.items,
+    params: { ...(options.params ?? {}) },
+    power: { vdd, gnd },
+    flattened: blocks.length === 0,
+    document,
+  };
+}
+
 /** Compatibility wrapper for the original mmo-chip-a entry point. */
 export function parseNetlistToDevices(
   text: string,

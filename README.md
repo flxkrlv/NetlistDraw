@@ -56,6 +56,46 @@ console.log(result.layout.engine, result.layout.structures, result.svg);
 See the [layout guide and before/after comparison](docs/ANALOG_LAYOUT.md)
 for the design, measurements, limitations and gallery commands.
 
+## Packages
+
+The engine is published as three npm packages:
+
+| Package | Contents |
+|---|---|
+| [`netlistdraw`](https://www.npmjs.com/package/netlistdraw) | parser, semantic/ELK layout, scene, SVG/PNG/Analog Canvas/RNL export (headless) |
+| [`@netlistdraw/react`](https://www.npmjs.com/package/@netlistdraw/react) | interactive React canvas: pan/zoom, drag, rotate, flip, lock, find, exports |
+| [`@netlistdraw/cli`](https://www.npmjs.com/package/@netlistdraw/cli) | the `netlistdraw` command for scripts and CI |
+
+The React canvas accepts a host store, so another application can reuse the
+same rendering and editing code while keeping its own persistence and project
+model:
+
+```tsx
+import { InteractiveAnalogSchematic } from "@netlistdraw/react";
+
+<InteractiveAnalogSchematic
+  scene={scene}
+  drawings={drawings}
+  devices={devices}
+  namedNets={namedNets}
+  scopeKey={`project:${projectId}`}
+  store={myStore}
+/>
+```
+
+If the devices were extracted elsewhere (for example from a die viewer), build
+the model directly instead of serializing to netlist text:
+
+```ts
+import { circuitFromDevices, layoutCircuit, buildScene } from "netlistdraw";
+
+const circuit = circuitFromDevices({ devices, namedNets, ports, blocks });
+const layout = await layoutCircuit(circuit, { engine: "auto", rails: "auto" });
+const scene = buildScene(circuit, layout);
+```
+
+Releases are published from tags (`v*`) by `.github/workflows/release.yml`.
+
 ## Continue editing in Analog Canvas
 
 NetlistDraw can export a generated schematic as an **Analog Canvas project**.

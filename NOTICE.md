@@ -24,8 +24,8 @@ one; files were copied and their import paths adapted.
 | `frontend/src/lib/export/resistorDefaults.ts` | `packages/core/src/defaults/resistor.ts` | none |
 | `frontend/src/lib/export/capacitorDefaults.ts` | `packages/core/src/defaults/capacitor.ts` | none |
 | `frontend/src/lib/schematic/netlistTextToDevices.ts` | `packages/core/src/parse/netlist.ts` | parser fixes, see below |
-| `frontend/src/state/interactiveSchematic.ts` | `apps/web/src/state/interactiveSchematic.ts` | import paths only |
-| `frontend/src/components/netlist/InteractiveAnalogSchematic.tsx` | `apps/web/src/components/InteractiveSchematic.tsx` | scene building extracted to core, preferences replaced by props, SVG export delegates to core |
+| `frontend/src/state/interactiveSchematic.ts` | `packages/react/src/store.ts` | store reshaped into the shared canvas package; import paths only |
+| `frontend/src/components/netlist/InteractiveAnalogSchematic.tsx` | `packages/react/src/InteractiveSchematic.tsx` | scene building extracted to core, preferences replaced by props, store injected as a prop, SVG export delegates to core; `apps/web` keeps a thin adapter that supplies app preferences |
 | `backend/src/analogCanvas.ts` + `backend/src/api/rnl.ts` (process part) | `packages/core/src/export/rnl.ts` | reduced to a stateless one-shot export |
 
 ## Deliberately not ported

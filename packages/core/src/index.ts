@@ -34,6 +34,7 @@ export type { ValueUnit, ExpressionResult } from "./parse/values";
 export {
   buildCircuitModel,
   loadCircuit,
+  circuitFromDevices,
   parseNetlistToDevices,
   isPowerNet,
 } from "./circuit";
@@ -42,6 +43,7 @@ export type {
   CircuitNet,
   CircuitPort,
   CircuitOptions,
+  CircuitFromDevicesOptions,
   CircuitTerminalRef,
   PortsMode,
 } from "./circuit";

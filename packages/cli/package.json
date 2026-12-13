@@ -1,6 +1,6 @@
 {
   "name": "@netlistdraw/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Headless command-line interface for NetlistDraw.",
   "license": "MIT",
   "type": "module",
@@ -9,8 +9,14 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "THIRD_PARTY.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20.19"
   },
@@ -19,7 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "netlistdraw": "0.1.0",
+    "netlistdraw": "0.2.0",
     "sharp": "0.34.2"
   }
 }
