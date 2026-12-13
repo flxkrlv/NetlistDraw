@@ -1,10 +1,6 @@
 /**
  * junctions.ts — junction dots for multi-branch nets.
  *
- * Extracted verbatim from `netlist.tsx` in mmo-chip-a (`computeJunctions`
- * and its helper) so the schematic engine does not depend on the digital
- * logic renderer, React or the cell-extraction types.
- *
  * Why segment-based: ELK emits one polyline per binary edge, and two edges of
  * the same net may meet at a point that is the *interior* of a segment of
  * another edge (a "bend at the same point"). A vertex-adjacency count would
@@ -63,6 +59,19 @@ export function computeJunctions(edges: PlacedEdge[]): Junction[] {
             if (a !== b) rawSegments.push({ a, b });
           }
         }
+      }
+    }
+
+    // Independent routes of the SAME net can cross with no vertex on
+    // either polyline. Such a four-way connection needs a dot too.
+    const horizontal = rawSegments.filter(s => vertices.get(s.a)!.y === vertices.get(s.b)!.y);
+    for (const v of rawSegments) {
+      const a = vertices.get(v.a)!, b = vertices.get(v.b)!;
+      if (a.x !== b.x) continue;
+      for (const h of horizontal) {
+        const c = vertices.get(h.a)!, d = vertices.get(h.b)!;
+        const p = { x: a.x, y: c.y };
+        if (pointInteriorToSegment(p, a, b) && pointInteriorToSegment(p, c, d)) vertices.set(keyOf(p), p);
       }
     }
 

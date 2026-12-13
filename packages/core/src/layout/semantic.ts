@@ -1,0 +1,160 @@
+import type { AnalogDevice } from "../model/types";
+import { pinForTerminal, templateForDevice, type SymbolTable } from "../symbols/templates";
+import { deviceKey, ioNetList, powerDevices, transformPin, type AnalogLayoutOptions,
+  type InteractiveLayoutResult, type Point } from "./engine";
+import { indexBy, railKind, recognizeAnalogStructures, transistor } from "./topology";
+import { placeBranches } from "./placement";
+import { TreeRouter, type Access, type Tree } from "./treeRouter";
+
+type Box = [number, number, number, number];
+const snap = (n: number) => 10 * Math.round(n / 10);
+
+/** Place on conduction axes, not symbol bounding-box centers. Horizontal
+ * reflection changes the latter but must never jog a continuous branch. */
+export function semanticLayout(devices: AnalogDevice[], names: Map<number, string>, table: SymbolTable,
+  opts: AnalogLayoutOptions): InteractiveLayoutResult | undefined {
+  if (!devices.length || opts.blocks?.length || opts.blockPins?.length || opts.excludeKeys?.size
+    || (opts.direction && opts.direction !== "DOWN") || devices.some(d => d.terminals.length < 2)) return;
+  if ([opts.nodeNode, opts.betweenLayers].some(gap => gap !== undefined &&
+    (!Number.isFinite(gap) || gap > 5000))) return;
+  const structures = recognizeAnalogStructures(devices, names, opts);
+  if (opts.engine !== "semantic" && opts.rails !== "distributed" && !devices.some(transistor)) return;
+  const { centers, orientations, pitch } = placeBranches(devices, names, structures, opts);
+  const positions: Record<string, Point> = {};
+  const sizes: InteractiveLayoutResult["sizes"] = {};
+  const accesses = new Map<number, Access[]>();
+  const boxes: Box[] = [];
+  const clear = ([l, t, r, b]: Box) => boxes.every(([x, y, u, v]) => l > u || r < x || t > v || b < y);
+  const add = (net: number, p: Access) => {
+    const list = accesses.get(net) ?? [];
+    list.push(p);
+    accesses.set(net, list);
+  };
+  for (const d of devices) {
+    const key = deviceKey(d), template = templateForDevice(table, d);
+    if (!template) return;
+    const { x, y } = centers.get(key)!;
+    const o = orientations[key], right = o?.flip === "h";
+    const { width: w, height: h } = template;
+    const axis = template.pins.find(p => p.position === "top");
+    if (!axis) return;
+    const origin = { x: x - transformPin(axis, w, h, o).dx, y: y - h / 2 };
+    positions[key] = origin;
+    sizes[key] = { w, h };
+    const active = !!transistor(d);
+    const body: Box = [x - (active ? right ? 10 : 30 : 20), y - 20, x + (active ? right ? 30 : 10 : 20), y + 20];
+    if (!clear(body)) return;
+    boxes.push(body);
+    // Reserve room beside the channel, beyond the local body tie.
+    boxes.push(right ? [x - 80, y - 20, x - 30, y + 20] : [x + 30, y - 20, x + 80, y + 20]);
+    for (const t of d.terminals) {
+      if (t.netId < 0) continue;
+      const local = pinForTerminal(d, t.name, template);
+      if (!local) return;
+      const { dx, dy } = transformPin(local, w, h, o);
+      const pin = { x: origin.x + dx, y: origin.y + dy };
+      const end = pin.x === x
+        ? { x, y: y + Math.sign(pin.y - y) * 30 }
+        : { x: x + Math.sign(pin.x - x) * (local.position === "left" ? 40 : 20), y };
+      if (end.x !== pin.x && end.y !== pin.y) return;
+      add(t.netId, { key, terminal: t.name, pin, end });
+    }
+  }
+  const ys = [...centers.values()].map(p => p.y);
+  const top = Math.min(...ys), bottom = Math.max(...ys);
+  const powers: AnalogDevice[] = [];
+  const trees: Tree[] = [];
+  for (const supply of powerDevices(devices, names, opts)) {
+    const net = supply.terminals[0].netId;
+    const pins = accesses.get(net)!;
+    const low = railKind(names.get(net)!, opts) === "gnd";
+    const sign = low ? 1 : -1;
+    // Split only supply nets, never a shared gate or a feedback path.
+    // A row of neighboring taps remains a bus, even in distributed mode.
+    const rows = indexBy(pins, p => centers.get(p.key)!.y);
+    const xs = pins.map(p => centers.get(p.key)!.x);
+    const dense = devices.length >= 12 && (rows.size > 1 || Math.max(...xs) - Math.min(...xs) > pitch * 5);
+    const split = opts.rails === "distributed" || (opts.rails !== "continuous" && dense);
+    const groups: Access[][] = [];
+    for (const row of split ? rows.values() : [pins]) {
+      row.sort((a, b) => centers.get(a.key)!.x - centers.get(b.key)!.x);
+      let group: Access[] = [];
+      for (const p of row) {
+        const x = centers.get(p.key)!.x;
+        if (split && group.length && (x - centers.get(group.at(-1)!.key)!.x > pitch * 1.5
+          || x - centers.get(group[0].key)!.x > pitch * 3)) {
+          groups.push(group);
+          group = [];
+        }
+        group.push(p);
+      }
+      groups.push(group);
+    }
+    for (const [i, group] of groups.entries()) {
+      const key = deviceKey(supply) + (i ? `:${i}` : "");
+      const first = centers.get(group[0].key)!, last = centers.get(group.at(-1)!.key)!;
+      const mid = snap((first.x + last.x) / 2);
+      const y = (split ? first.y : low ? bottom : top) + sign * 50;
+      let x = mid;
+      const footprint = (): Box => [x - 20, y + (low ? 0 : -60), x + 20, y + (low ? 50 : 0)];
+      for (let j = 1; !clear(footprint()); j++) x = mid + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 30;
+      boxes.push(footprint());
+      positions[key] = { x: x - 10, y: y + (low ? 25 : -40) };
+      sizes[key] = { w: 20, h: 30 };
+      powers.push({ ...supply, id: key, instanceName: key });
+      trees.push({ net, railY: y, pins: [{ key, terminal: "PLUS", pin: { x, y: y + sign * 10 }, end: { x, y } }, ...group] });
+    }
+    accesses.delete(net);
+  }
+  // Place boundary flags near their actual terminal. Reflect the symbol
+  // and its anchor together; pin Y is always the point of attachment.
+  const ios = ioNetList(devices, names, opts);
+  const control = (id: number) => accesses.get(id)?.some(p => p.terminal === "G" || p.terminal === "B");
+  for (const io of ios.sort((a, b) => Number(control(b.netId)) - Number(control(a.netId)))) {
+    const pins = accesses.get(io.netId);
+    if (!pins?.length) continue;
+    const key = `io:${io.netId}`;
+    const p = pins.find(a => a.terminal === "D" || a.terminal === "C") ?? pins[0];
+    const center = centers.get(p.key)!;
+    let placed = false;
+    for (let j = 0; !placed; j++) {
+      const side = Math.sign(p.end.x - center.x) || 1;
+      const sign = j % 2 ? -side : side;
+      const y = p.end.y + Math.sign(p.end.y - center.y) * 30
+        + (j < 2 ? 0 : (j % 4 < 2 ? -1 : 1) * Math.ceil((j - 1) / 4) * 40);
+      const x = center.x + sign * 70;
+      const rect: Box = [x - 20, y - 30, x + 20, y + 10];
+      if (!clear(rect)) continue;
+      boxes.push(rect);
+      positions[key] = { x: x - 15, y: y - 10 };
+      sizes[key] = { w: 30, h: 20 };
+      if (sign > 0) orientations[key] = { rot: 0, flip: "h" };
+      add(io.netId, { key, terminal: "Y", pin: { x: x - sign * 15, y }, end: { x: x - sign * 20, y } });
+      placed = true;
+    }
+  }
+  for (const [net, pins] of accesses) trees.push({ net, pins });
+  const min = { x: Math.min(...boxes.map(b => b[0])) - 100, y: Math.min(...boxes.map(b => b[1])) - 100 };
+  const max = { x: Math.max(...boxes.map(b => b[2])) + 100, y: Math.max(...boxes.map(b => b[3])) + 100 };
+  if ((max.x - min.x) * (max.y - min.y) > 1e8) return;
+  const route = (step: number, railsFirst: boolean) => {
+    const router = new TreeRouter(min, max, step);
+    for (const box of boxes) router.box(...box);
+    return router.route(trees, railsFirst);
+  };
+  const wires = route(10, false) ?? route(10, true) ?? route(5, true) ?? route(5, false);
+  if (!wires) return;
+  const offset = (p: Point) => ({ x: p.x - min.x, y: p.y - min.y });
+  for (const [key, p] of Object.entries(positions)) positions[key] = offset(p);
+  for (const wire of wires.values()) {
+    wire.polylines = wire.polylines.map(line => line.map(offset));
+    wire.junctions = wire.junctions.map(offset);
+    for (const edge of wire.edges ?? []) edge.polylines = edge.polylines.map(line => line.map(offset));
+  }
+  return { positions, sizes, orientations, wires, powers, structures, engine: "semantic",
+    bbox: offsetToSize(min, max), usedFallback: false };
+}
+
+function offsetToSize(min: Point, max: Point) {
+  return { width: max.x - min.x, height: max.y - min.y };
+}

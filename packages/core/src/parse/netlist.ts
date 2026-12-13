@@ -291,7 +291,7 @@ function parseStatement(line: SourceLine, format: NetlistFormat): Statement {
 
   if (prefix === "V" || prefix === "I") {
     // The whole tail after the two nodes is the source specification.
-    const all = [...nodes, ...bare, ...Object.entries(params).map(([k, v]) => `${k}=${v}`)];
+    const all = [...bare, ...Object.entries(params).map(([k, v]) => `${k}=${v}`)];
     if (nodes.length === 0) {
       nodes = all.slice(0, 2);
       positional = all.slice(2);

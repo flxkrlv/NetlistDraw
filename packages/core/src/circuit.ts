@@ -237,7 +237,7 @@ export function deviceFromInstance(
       const geometry: DeviceGeometryResistor = {
         L_um: 1,
         W_um: 1,
-        squares: 1,
+        squares: 0,
         fingers: 1,
         multiplier: Math.max(1, Math.round(num("m") ?? 1)),
         resistance_ohms: value,
@@ -249,7 +249,7 @@ export function deviceFromInstance(
       if (!needNodes(2)) return null;
       const value = num("c", "farad") ?? num("capacitance", "farad") ?? parseQuantity(instance.positional[0] ?? instance.model, "farad", params);
       const geometry: DeviceGeometryCapacitor = {
-        area_um2: num("area") ?? 1,
+        area_um2: value == null ? num("area") ?? 0 : 0,
         perimeter_um: 1,
         multiplier: Math.max(1, Math.round(num("m") ?? 1)),
         capacitance_fF: value,
@@ -284,7 +284,7 @@ export function deviceFromInstance(
     case "V":
     case "I": {
       if (!needNodes(2)) return null;
-      const spec = [model, ...instance.positional].join(" ").trim();
+      const spec = model.replace(/^[vi]source\b\s*/i, "").trim();
       const geometry = { sourceValue: spec } as unknown as DeviceGeometry;
       return base(instance.prefix === "V" ? "voltage_source" : "current_source", geometry);
     }
@@ -364,6 +364,7 @@ function flattenModule(
   const params: Record<string, number> = { ...module.params };
   const ctx: DeviceBuildContext = { params, bag, moduleName };
   const netFor = (raw: string): string => {
+    if (raw === "0") return raw;
     if (netMap?.has(raw)) return netMap.get(raw)!;
     return prefix ? `${prefix}${raw}` : raw;
   };
@@ -532,6 +533,7 @@ function blockNets(
     nets.push({
       netId: allocator.id(name),
       name,
+      formalName: child.ports[i],
       direction: inferPortDirection(child, child.ports[i]),
     });
   }

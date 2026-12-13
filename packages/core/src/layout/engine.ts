@@ -30,6 +30,8 @@ import {
   type SymbolTable,
 } from "../symbols/templates";
 import { computeJunctions, type PlacedEdge } from "./junctions";
+import { semanticLayout } from "./semantic";
+import { railKind, type AnalogStructure } from "./topology";
 import type { LayoutStrategy, LayoutDirection, CompactionLevel } from "../symbols/skin";
 
 // ── Public types ─────────────────────────────────────────────────
@@ -76,6 +78,11 @@ export interface AnchorInfo {
 }
 
 export interface InteractiveLayoutResult {
+  engine?: "semantic" | "elk" | "grid";
+  orientations?: Record<string, DeviceOrientationLike>;
+  structures?: AnalogStructure[];
+  /** Includes every graphical occurrence of a distributed supply. */
+  powers?: AnalogDevice[];
   /** Top-left position per node key (devices + VDD/GND + io pins). */
   positions: Record<string, Point>;
   sizes: Record<string, { w: number; h: number }>;
@@ -90,6 +97,8 @@ export interface InteractiveLayoutResult {
 }
 
 export interface AnalogLayoutOptions {
+  engine?: "auto" | "semantic" | "elk";
+  rails?: "auto" | "continuous" | "distributed";
   vdd?: string;
   gnd?: string;
   /** Emit inputExt io-pin nodes for die-level named nets. */
@@ -139,7 +148,7 @@ function blockPorts(b: HierarchyBlock): NodePortSpec[] {
     x: s.dx,
     y: s.dy,
     side: s.isInput ? "WEST" : "EAST",
-    netId: b.nets.find((n) => `${n.direction === "input" ? "in" : "out"}_${n.name}` === s.terminal)!.netId,
+    netId: b.nets.find((n) => `${n.direction === "input" ? "in" : "out"}_${n.formalName ?? n.name}` === s.terminal)!.netId,
     terminal: s.terminal,
   }));
 }
@@ -159,7 +168,7 @@ export interface HierarchyBlock {
   name: string;
   /** External nets this block exposes as ports:
    *  direction input → pin on the LEFT (WEST), output → RIGHT (EAST). */
-  nets: Array<{ netId: number; name: string; direction: "input" | "output" }>;
+  nets: Array<{ netId: number; name: string; formalName?: string; direction: "input" | "output" }>;
 }
 
 /**
@@ -218,8 +227,8 @@ export function blockPortStubs(b: HierarchyBlock, size: { w: number; h: number }
   const inStep = ins.length > 0 ? (size.h - 22) / (ins.length + 1) : 0;
   const outStep = outs.length > 0 ? (size.h - 22) / (outs.length + 1) : 0;
   const stubs: BlockPortStub[] = [];
-  ins.forEach((n, i) => stubs.push({ terminal: `in_${n.name}`, netName: n.name, dx: 0, dy: 22 + (i + 1) * inStep, isInput: true }));
-  outs.forEach((n, i) => stubs.push({ terminal: `out_${n.name}`, netName: n.name, dx: size.w, dy: 22 + (i + 1) * outStep, isInput: false }));
+  ins.forEach((n, i) => stubs.push({ terminal: `in_${n.formalName ?? n.name}`, netName: n.name, dx: 0, dy: 22 + (i + 1) * inStep, isInput: true }));
+  outs.forEach((n, i) => stubs.push({ terminal: `out_${n.formalName ?? n.name}`, netName: n.name, dx: size.w, dy: 22 + (i + 1) * outStep, isInput: false }));
   return stubs;
 }
 
@@ -237,7 +246,7 @@ export function blockDevices(blocks: HierarchyBlock[]): AnalogDevice[] {
     bbox: { x: 0, y: 0, width: 1, height: 1 },
     geometry: {},
     terminals: b.nets.map((n) => ({
-      name: `${n.direction === "input" ? "in" : "out"}_${n.name}`,
+      name: `${n.direction === "input" ? "in" : "out"}_${n.formalName ?? n.name}`,
       netId: n.netId,
     })),
   }) as unknown as AnalogDevice);
@@ -390,14 +399,13 @@ export function powerDevices(
   namedNets: Map<number, string>,
   opts: AnalogLayoutOptions,
 ): AnalogDevice[] {
-  const vdd = opts.vdd ?? "VDD";
-  const gnd = opts.gnd ?? "GND";
   const used = new Set<number>();
+  for (const b of opts.blocks ?? []) for (const n of b.nets) used.add(n.netId);
   for (const d of devices) for (const t of d.terminals) if (t.netId >= 0) used.add(t.netId);
   const out: AnalogDevice[] = [];
   for (const [netId, name] of namedNets) {
     if (!used.has(netId)) continue;
-    if (name === vdd || name === gnd) {
+    if (railKind(name, opts)) {
       out.push({
         id: `${name}:${netId}`,
         kind: "power",
@@ -418,14 +426,13 @@ export function ioNetList(
   opts: AnalogLayoutOptions,
 ): Array<{ netId: number; name: string }> {
   if (!opts.showIo) return [];
-  const vdd = opts.vdd ?? "VDD";
-  const gnd = opts.gnd ?? "GND";
   const used = new Set<number>();
+  for (const b of opts.blocks ?? []) for (const n of b.nets) used.add(n.netId);
   for (const d of devices) for (const t of d.terminals) if (t.netId >= 0) used.add(t.netId);
   const out: Array<{ netId: number; name: string }> = [];
   for (const [netId, name] of namedNets) {
     if (!used.has(netId)) continue;
-    if (name === vdd || name === gnd) continue;
+    if (railKind(name, opts)) continue;
     if (opts.ioNetIds && !opts.ioNetIds.has(netId)) continue;
     out.push({ netId, name });
   }
@@ -530,6 +537,10 @@ export async function runInteractiveLayout(
   table: SymbolTable,
   opts: AnalogLayoutOptions = {},
 ): Promise<InteractiveLayoutResult> {
+  if ((opts.engine ?? (opts.strategy ? "elk" : "auto")) !== "elk") {
+    const layout = semanticLayout(devices, namedNets, table, opts);
+    if (layout) return layout;
+  }
   const strategy = opts.strategy ?? "BRANDES_KOEPF";
   const direction = opts.direction ?? "DOWN";
   const requestedCompaction = opts.compaction ?? 2;
@@ -552,6 +563,7 @@ export async function runInteractiveLayout(
           compaction: c as CompactionLevel,
         });
         res.applied = { strategy: s, direction, compaction: c as CompactionLevel };
+        res.engine = "elk";
         return res;
       } catch (err) {
         console.warn(
@@ -588,7 +600,7 @@ export function buildInteractiveElkGraph(
   for (const d of all) {
     const key = deviceKey(d);
     const template = templateForDevice(table, d);
-    const isGnd = (d.instanceName ?? "").startsWith(opts.gnd ?? "GND");
+    const isGnd = railKind(namedNets.get(d.terminals[0]?.netId) ?? "", opts) === "gnd";
     const isBlock = isBlockDevice(d);
     const bIndex = blocks.findIndex((b) => b.regionId === key.slice("blk:".length));
     const size =
@@ -783,7 +795,7 @@ export function buildInteractiveElkGraph(
       if (powerDev && m.deviceKey === deviceKey(powerDev)) {
         // power roles are fixed by rail kind (vcc driver, gnd sink).
         // powerDev.instanceName is "GND:109" — check prefix, not exact match.
-        const isGnd = (powerDev.instanceName ?? "").startsWith((opts.gnd ?? "GND"));
+        const isGnd = railKind(namedNets.get(netId) ?? "", opts) === "gnd";
         return isGnd ? "input" : "output";
       }
       if (isIoNet && m.deviceKey === `io:${netId}`) return "input"; // inputExt
@@ -825,7 +837,7 @@ export function buildInteractiveElkGraph(
     // the power symbol. This preserves the "bus" look and ensures all
     // devices are connected.
     const netName = namedNets.get(netId);
-    const isPowerNet = netName === (opts.vdd ?? "VDD") || netName === (opts.gnd ?? "GND");
+    const isPowerNet = railKind(netName ?? "", opts);
     if (isPowerNet && powerDev) {
       const pKey = deviceKey(powerDev);
       // For power nets, ALL non-power devices are drivers (current flows
@@ -845,6 +857,7 @@ export function buildInteractiveElkGraph(
       // Fan-out guard: collapse to a single hub driver when the full
       // product would blow up the ELK graph on a power/bus rail.
       if (drivers.length * consumers.length > MAX_EDGES_PER_NET) {
+        consumers = [...consumers, ...drivers.slice(1)];
         drivers = [drivers[0]];
       }
     }
@@ -880,7 +893,11 @@ export function buildInteractiveElkGraph(
       // betweenLayers + nodeNode from the skin's layoutEngine; everything
       // else is ELK defaults. Extra spacings/behavior are optional toggles
       // (Netlist Settings) to fine-tune the layout.
-      "elk.spacing.nodeNode": spacingOf(opts.nodeNode, INTERACTIVE_ELK_DEFAULTS.nodeNode),
+      // Automatic hierarchy views need a label lane beside each symbol.
+      // Explicit ELK retains its original spacing controls.
+      "elk.spacing.nodeNode": blocks.length && opts.engine !== "elk"
+        ? String(Math.max(70, opts.nodeNode ?? 0))
+        : spacingOf(opts.nodeNode, INTERACTIVE_ELK_DEFAULTS.nodeNode),
       "elk.layered.spacing.nodeNodeBetweenLayers": spacingOf(opts.betweenLayers, INTERACTIVE_ELK_DEFAULTS.betweenLayers),
       ...(opts.edgeEdge != null ? { "elk.spacing.edgeEdge": String(opts.edgeEdge) } : {}),
       ...(opts.edgeNode != null ? { "elk.spacing.edgeNode": String(opts.edgeNode) } : {}),
@@ -944,6 +961,8 @@ async function elkInteractiveLayout(
   const { graph, edgeNetId } = built;
   const sizes = built.sizes;
 
+  // elkjs mutates the submitted port positions during projection.
+  const ports = graph.children.flatMap(c => c.ports.map(p => ({ key: c.id, id: p.id, x: p.x, y: p.y })));
   const result = await elk.layout(graph);
 
   // ELK's GWT backend has a scanline-compaction bug ("Invalid hitboxes for
@@ -974,6 +993,14 @@ async function elkInteractiveLayout(
   const edgeToKey = new Map<string, string>();
   const edgeFromTerm = new Map<string, string>();
   const edgeToTerm = new Map<string, string>();
+  // ELK projects inset pins onto the box boundary even with FIXED_POS.
+  // Extend the orthogonal lead back to the real skin anchor (notably bulk
+  // leads and the two diagonals of a BJT).
+  const anchors = new Map<string, Point>();
+  for (const pin of ports) {
+    const origin = positions[pin.key];
+    anchors.set(pin.id, { x: origin.x + pin.x, y: origin.y + pin.y });
+  }
   // Parse a port id back into (deviceKey, terminal). Port ids are built as
   // `${deviceKey}:${pid}:${idx}` in the ELK graph. The deviceKey itself may
   // contain colons: regular "M_1", io "io:5", power "GND:109". We parse from
@@ -996,6 +1023,9 @@ async function elkInteractiveLayout(
       const pts: Point[] = [{ x: sec.startPoint.x, y: sec.startPoint.y }];
       for (const b of sec.bendPoints ?? []) pts.push({ x: b.x, y: b.y });
       pts.push({ x: sec.endPoint.x, y: sec.endPoint.y });
+      const start = anchors.get(e.sources?.[0]), end = anchors.get(e.targets?.[0]);
+      if (start && (start.x === pts[0].x || start.y === pts[0].y)) pts[0] = start;
+      if (end && (end.x === pts.at(-1)!.x || end.y === pts.at(-1)!.y)) pts[pts.length - 1] = end;
       return pts;
     });
     let list = byNet.get(netId);
@@ -1197,7 +1227,7 @@ export function terminalPinLookup(
       : undefined);
   }
   for (const p of powers) {
-    const isGnd = (p.instanceName ?? "").startsWith(opts.gnd ?? "GND");
+    const isGnd = railKind(deviceKey(p).split(":")[0], opts) === "gnd";
     map.set(deviceKey(p), (terminal: string) =>
       terminal === "PLUS" ? { dx: 10, dy: isGnd ? -15 : 30 } : undefined);
   }

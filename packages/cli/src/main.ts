@@ -50,6 +50,8 @@ interface CliOptions {
   flatten: boolean;
   params: Record<string, string>;
   strategy?: LayoutStrategy;
+  engine?: "auto" | "semantic" | "elk";
+  rails?: "auto" | "continuous" | "distributed";
   direction?: LayoutDirection;
   compaction?: CompactionLevel;
   nodeNode?: number;
@@ -110,6 +112,8 @@ Output:
   --dialect <spice|spectre>  RNL dialect (default: spice)
 
 Layout:
+  --engine <auto|semantic|elk>    Placement engine (default auto)
+  --rails <auto|continuous|distributed>  Power wiring in semantic layout
   --strategy <BRANDES_KOEPF|INTERACTIVE|SIMPLE>
   --direction <DOWN|RIGHT|LEFT|UP>
   --compaction <0-4>
@@ -222,6 +226,18 @@ function parseArgs(argv: string[]): CliOptions {
         if (eq <= 0) throw new UsageError(`--param needs k=v, got "${raw}"`);
         options.params[raw.slice(0, eq)] = raw.slice(eq + 1);
         i++;
+        break;
+      }
+      case "--engine": {
+        const engine = value(i++, arg);
+        if (engine !== "auto" && engine !== "semantic" && engine !== "elk") throw new UsageError(`Invalid engine: ${engine}`);
+        options.engine = engine;
+        break;
+      }
+      case "--rails": {
+        const rails = value(i++, arg);
+        if (rails !== "auto" && rails !== "continuous" && rails !== "distributed") throw new UsageError(`Invalid rails: ${rails}`);
+        options.rails = rails;
         break;
       }
       case "--strategy":
@@ -439,6 +455,8 @@ function generateOptions(options: CliOptions): NodeGenerateOptions {
       Object.entries(options.params).map(([key, raw]) => [key, Number(raw)]),
     ),
     layout: {
+      engine: options.engine,
+      rails: options.rails,
       strategy: options.strategy,
       direction: options.direction,
       compaction: options.compaction,
@@ -568,7 +586,7 @@ async function run(options: CliOptions): Promise<number> {
       warnings: result.warnings,
       diagnostics: result.diagnostics,
       timingMs: Date.now() - started,
-      layout: result.layout.applied as unknown as Record<string, unknown>,
+      layout: { engine: result.layout.engine, ...result.layout.applied, structures: result.layout.structures },
     };
     if (outputPath) writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
     else process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
@@ -614,7 +632,7 @@ async function run(options: CliOptions): Promise<number> {
         warnings: result.warnings,
         diagnostics: result.diagnostics,
         timingMs: Date.now() - started,
-        layout: result.layout.applied as unknown as Record<string, unknown>,
+        layout: { engine: result.layout.engine, ...result.layout.applied, structures: result.layout.structures },
       },
       options,
     );

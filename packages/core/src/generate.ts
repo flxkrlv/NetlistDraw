@@ -174,6 +174,7 @@ export async function generateSchematic(text: string, options: GenerateOptions =
       result.diagnostics.push({ severity: "warning", code: "export/analog-canvas", message: warning });
     }
     result.warnings.push(...exported.warnings);
+    result.stats.warnings = result.warnings.length;
   }
 
   return result;
@@ -187,6 +188,9 @@ function collectDiagnostics(circuit: CircuitModel, layout: LayoutResult, cells?:
       code: "layout/fallback",
       message: "ELK failed for every strategy and the grid fallback was used — the drawing is valid but less compact.",
     });
+  } else if (layout.engine === "semantic") {
+    out.push({ severity: "info", code: "layout/applied",
+      message: `Semantic layout: ${layout.structures?.length ?? 0} analog relationships.` });
   } else if (layout.applied) {
     out.push({
       severity: "info",

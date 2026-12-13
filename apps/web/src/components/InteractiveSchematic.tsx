@@ -3,10 +3,9 @@
  *
  * Renders the same skin symbols as the static netlist2svg view (bodies
  * shared through <defs>/<use>, per-device labels rendered alongside),
- * laid out by `runInteractiveLayout` (ELK with ports — quality parity
- * with the static path). Devices are draggable: during a drag only the
- * touched nets are re-routed locally (`routeNetLocal`), ELK never runs
- * per-frame. Positions and locks persist per scope slot through
+ * laid out by `runInteractiveLayout`. During a drag the touched nets
+ * are re-routed locally. On release the semantic router reconciles the
+ * trees with the new obstacles. Positions and locks persist through
  * `useInteractiveSchematic` (survive F5 and navigation).
  *
  * Pan/zoom mirrors LogicSchematicCanvas (ctrl+wheel zoom, background
@@ -27,7 +26,11 @@ import { createPortal } from "react-dom";
 import {
   parseSymbolSkin,
   templateForDevice,
-  labelForSpec,
+  nodeLabels,
+  artTransform,
+  railKind,
+  type SchematicScene,
+  type LayoutOptions,
   INTERACTIVE_SCHEMATIC_CSS,
   runInteractiveLayout,
   buildNetIndex,
@@ -36,6 +39,7 @@ import {
   terminalPinLookup,
   deviceKey,
   routeNetLocal,
+  routeEditedTrees,
   transformPin,
   orientedSize,
   deviceObstacle,
@@ -44,21 +48,20 @@ import {
   blockSize,
   blockPortStubs,
   computeJunctions,
-  buildLayoutExchange,
-  convertLayoutToProject,
+  renderSchematicSvg,
+  exportAnalogCanvas,
   type SymbolTemplate,
   type AnalogDevice,
   type AnchorInfo,
   type InteractiveLayoutResult,
   type DeviceOrientationLike,
   type HierarchyBlock,
-  type HierarchyCellInput,
+  type CellScene,
   type Point,
   type WireData,
   type LayoutStrategy,
   type LayoutDirection,
   type CompactionLevel,
-  type LayoutExchangeCell,
 } from "netlistdraw";
 import { usePreferences } from "../state/preferences";
 import {
@@ -70,6 +73,10 @@ import {
 // ── Props ────────────────────────────────────────────────────────
 
 interface Props {
+  engine?: LayoutOptions["engine"];
+  rails?: LayoutOptions["rails"];
+  scene: SchematicScene;
+  drawings: WeakMap<SchematicScene, SchematicScene>;
   devices: AnalogDevice[];
   namedNets: Map<number, string>;
   /** Canvas palette. Symbol artwork is recolored to match the selected background. */
@@ -101,7 +108,7 @@ interface Props {
   /** Hierarchy blocks (floorplan regions as subcircuit rectangles). */
   blocks?: HierarchyBlock[];
   /** Child Cells the hierarchy blocks stand for, for the export. */
-  blockCells?: HierarchyCellInput[];
+  cells?: CellScene[];
   /** Double-click on a hierarchy block — drill into that region's schematic. */
   onOpenBlock?: (regionId: string) => void;
   /** Boundary pins for the currently-open region (shown as labeled pins at edges). */
@@ -113,7 +120,7 @@ interface Props {
 /** Skin templates are white-on-dark; convert their baked attributes for a light canvas. */
 function recolorTemplateForLight(body: string): string {
   return body
-    .replace(/fill="#ffffff"/gi, 'fill="none"')
+    .replace(/fill="#ffffff"/gi, 'fill="#20242b"')
     .replace(/stroke="#ffffff"/gi, 'stroke="#20242b"')
     .replace(/fill:\s*#ffffff/gi, "fill:none")
     .replace(/stroke:\s*#ffffff/gi, "stroke:#20242b");
@@ -139,6 +146,7 @@ const EMPTY_ORIENT: Record<string, DeviceOrientationLike> = {};
 
 interface RenderNode {
   key: string;
+  semantic?: boolean;
   kind: "device" | "power" | "io" | "block";
   template?: SymbolTemplate;
   size: { w: number; h: number };
@@ -155,60 +163,18 @@ interface RenderNode {
   blockPorts?: Array<{ terminal: string; netName: string; dx: number; dy: number; isInput: boolean }>;
 }
 
-/**
- * A deterministic first drawing for a hierarchy Cell no one has opened yet:
- * devices in a grid, input pins down the left edge, outputs down the right,
- * supplies above and grounds below. Stored region positions replace it.
- */
-function autoPlaceCellNodes(nodes: RenderNode[]): Record<string, Point> {
-  const positions: Record<string, Point> = {};
-  const columns = 4;
-  const columnWidth = 160;
-  const rowHeight = 110;
-  const devices = nodes.filter((node) => node.kind === "device");
-  devices.forEach((node, index) => {
-    positions[node.key] = {
-      x: 60 + (index % columns) * columnWidth,
-      y: 60 + Math.floor(index / columns) * rowHeight,
-    };
-  });
-  const rows = Math.ceil(Math.max(1, devices.length) / columns);
-  const right = 60 + columns * columnWidth;
-  const bottom = 60 + rows * rowHeight;
-  let inputRow = 0;
-  let outputRow = 0;
-  for (const node of nodes) {
-    if (node.kind !== "io") continue;
-    const input = node.ioDirection !== "output";
-    positions[node.key] = {
-      x: input ? 0 : right,
-      y: 60 + (input ? inputRow++ : outputRow++) * 40,
-    };
-  }
-  let powerIndex = 0;
-  for (const node of nodes) {
-    if (node.kind !== "power") continue;
-    const ground = node.template?.type === "gnd";
-    positions[node.key] = {
-      x: 60 + powerIndex * 60,
-      y: ground ? bottom + 40 : 10,
-    };
-    powerIndex += 1;
-  }
-  return positions;
-}
-
 // ── Component ────────────────────────────────────────────────────
 
 export function InteractiveAnalogSchematic({
+  engine, rails, scene, drawings,
   devices, namedNets, ioNetIds, scopeKey, vdd, gnd, theme = "dark",
   labelFontSize = 10, valueFontSize = 9,
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
-  nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, blockCells, onOpenBlock, regionPins, onRnlExport,
+  nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, onOpenBlock, regionPins, onRnlExport,
 }: Props) {
   const opts = useMemo(
     () => ({
-      vdd, gnd, ioNetIds,
+      vdd, gnd, ioNetIds, engine, rails,
       showIo: ioNetIds != null && ioNetIds.size > 0,
       strategy: layoutStrategy,
       direction: layoutDirection,
@@ -217,7 +183,7 @@ export function InteractiveAnalogSchematic({
       blocks,
       blockPins: regionPins,
     }),
-    [vdd, gnd, ioNetIds, layoutStrategy, layoutDirection, compactionLevel,
+    [vdd, gnd, ioNetIds, engine, rails, layoutStrategy, layoutDirection, compactionLevel,
       nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, blocks, regionPins],
   );
   const table = useMemo(() => parseSymbolSkin(), []);
@@ -244,10 +210,11 @@ export function InteractiveAnalogSchematic({
   /** Locked flags (stable reference; EMPTY_LOCKED when scope absent). */
   const locked = scopeLayout?.locked ?? EMPTY_LOCKED;
   /** Device orientations (stable ref; EMPTY_ORIENT when scope absent). */
-  const orientations = scopeLayout?.orientation ?? EMPTY_ORIENT;
+  const manual = scopeLayout?.orientation ?? EMPTY_ORIENT;
 
   // ── Layout load ──────────────────────────────────────────────
   const [elkResult, setElkResult] = useState<InteractiveLayoutResult | null>(null);
+  const orientations = useMemo(() => ({ ...elkResult?.orientations, ...manual }), [elkResult, manual]);
   const [laying, setLaying] = useState(true);
   /** Notes from the last analog-canvas export, shown until dismissed. */
   const [exportNotes, setExportNotes] = useState<string[]>([]);
@@ -275,7 +242,7 @@ export function InteractiveAnalogSchematic({
   }, []);
 
   // Powers + io + pin lookups (stable per dataset)
-  const powers = useMemo(() => powerDevices(devices, namedNets, opts), [devices, namedNets, opts]);
+  const powers = useMemo(() => elkResult?.powers ?? powerDevices(devices, namedNets, opts), [devices, namedNets, opts, elkResult]);
   const ioNets = useMemo(() => ioNetList(devices, namedNets, opts), [devices, namedNets, opts]);
   const pinLookup = useMemo(
     () => terminalPinLookup(devices, powers, table, opts),
@@ -361,6 +328,7 @@ export function InteractiveAnalogSchematic({
       out.push({
         key,
         kind: "device",
+        semantic: elkResult.engine === "semantic",
         template,
         size: elkResult.sizes[key] ?? (template ? { w: template.width, h: template.height } : { w: 30, h: 40 }),
         device: d,
@@ -369,11 +337,11 @@ export function InteractiveAnalogSchematic({
     for (const p of powers) {
       const key = deviceKey(p);
       if (positions[key] == null) continue;
-      // power symbol key is "GDD:109" or "VDD:177" — extract kind from prefix
-      const powerKind: "vcc" | "gnd" = key.startsWith("GND") || key.startsWith("Gnd") || key.startsWith("gnd") ? "gnd" : "vcc";
+      const powerKind = railKind(namedNets.get(p.terminals[0].netId) ?? "", opts) ?? "vcc";
       out.push({
         key,
         kind: "power",
+        label: namedNets.get(p.terminals[0].netId),
         template: table.byKey.get(powerKind),
         size: elkResult.sizes[key] ?? { w: 20, h: 30 },
         device: p,
@@ -389,6 +357,7 @@ export function InteractiveAnalogSchematic({
         template: table.byKey.get("inputExt"),
         size: elkResult.sizes[key] ?? { w: 30, h: 20 },
         label: io.name,
+        ioDirection: scene.ports.find(p => p.netId === io.netId)?.direction,
       });
     }
     // Block boundary pins (subcircuit external nets).
@@ -426,7 +395,16 @@ export function InteractiveAnalogSchematic({
       out.push({ key, kind: "block", size, blockName: b.name, blockPorts });
     }
     return out;
-  }, [elkResult, positions, devices, powers, ioNets, blocks, table, opts.gnd]);
+  }, [elkResult, positions, devices, powers, ioNets, blocks, table, opts, scene, namedNets]);
+
+  useEffect(() => {
+    if (!elkResult) return;
+    drawings.set(scene, {
+      ...scene, positions, orientations, wires, bbox: elkResult.bbox,
+      values: { capDensity, sheetR },
+      nodes: nodes.map(n => n.kind === "block" ? scene.nodes.find(s => s.key === n.key) ?? n : n),
+    });
+  }, [drawings, scene, nodes, positions, orientations, wires, elkResult, capDensity, sheetR]);
 
   /** Nets touched by the given node keys. */
   const netsTouched = useCallback(
@@ -602,46 +580,29 @@ export function InteractiveAnalogSchematic({
     [elkResult],
   );
 
-  /** Nearest point on any orthogonal segment of `polylines` to `p`
-   *  (used to attach a locked-device stub to the existing trunk). */
-  const nearestOnPolylines = useCallback(
-    (p: Point, polylines: Point[][]): Point => {
-      let best: Point = polylines[0]?.[0] ?? p;
-      let bestD = Infinity;
-      for (const poly of polylines) {
-        for (let i = 1; i < poly.length; i++) {
-          const a = poly[i - 1], b = poly[i];
-          let q: Point;
-          if (Math.abs(a.x - b.x) < 0.001) {
-            // vertical segment — clamp y
-            const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
-            q = { x: a.x, y: Math.max(lo, Math.min(hi, p.y)) };
-          } else {
-            // horizontal segment — clamp x
-            const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
-            q = { x: Math.max(lo, Math.min(hi, p.x)), y: a.y };
-          }
-          const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
-          if (d < bestD) { bestD = d; best = q; }
-        }
-      }
-      return best;
-    },
-    [],
-  );
+  // Reconcile against the original traces AFTER React installs the new pin
+  // table and orientations. This also covers persisted flips, locks and undo.
+  useEffect(() => {
+    if (!elkResult || draft) return;
+    // Display settings can remove ports before their replacement layout
+    // arrives. Never replay the previous tree against a partial pin table.
+    const visible = new Set(nodes.map(n => n.key));
+    if (Object.keys(elkResult.positions).some(key => !visible.has(key))) return;
+    const changed = Object.entries(elkResult.positions).filter(([key, p]) => {
+      const actual = positions[key], a = orientations[key], b = elkResult.orientations?.[key];
+      return actual.x !== p.x || actual.y !== p.y ||
+        (a?.flip ?? "none") !== (b?.flip ?? "none") || (a?.rot ?? 0) !== (b?.rot ?? 0);
+    }).map(([key]) => key);
+    if (!changed.length) setWires(elkResult.wires);
+    else if (elkResult.engine === "semantic") setWires(routeEditedTrees(nodes, positions, orientations, elkResult.wires));
+    else setWires(rerouteNets(elkResult.wires, netsTouched(changed), positions, undefined, dragMode, changed));
+  }, [elkResult, positions, orientations, nodes, draft, rerouteNets, netsTouched, dragMode]);
 
-  /** Merge an ELK result: stored positions win (unless ignoreStored),
-   *  locked always keep their stored position; wires patched for moves. */
   const absorbResult = useCallback(
     (res: InteractiveLayoutResult, ignoreStored: boolean) => {
       const st = store.getState();
       const scope = st.layouts[scopeKey];
       const stored = scope?.positions ?? {};
-      const isLocked = scope?.locked ?? {};
-      const storedOrient = scope?.orientation ?? {};
-
-      const final: Record<string, Point> = {};
-      const changedKeys: string[] = [];
       const toApply: Record<string, Point> = {};
       for (const [key, p] of Object.entries(res.positions)) {
         // Guards against corrupted persisted state: a scope layout saved in
@@ -651,84 +612,19 @@ export function InteractiveAnalogSchematic({
         const sp = stored[key];
         const storedOk = sp != null && isFinite(sp.x) && isFinite(sp.y);
         const useStored = !ignoreStored && storedOk;
-        final[key] = useStored ? sp : p;
         if (!useStored) toApply[key] = p;
-        if (Math.abs(final[key].x - p.x) > 0.5 || Math.abs(final[key].y - p.y) > 0.5) {
-          // ELK routed this net assuming its own position — re-route locally.
-          changedKeys.push(key);
-        }
       }
       // Persist: locked devices are skipped inside the store action.
       st.applyPositions(scopeKey, toApply);
 
-      // Patch wires for every net touching a device whose effective
-      // position differs from the ELK routing assumption, plus any device
-      // that carries a manual orientation (ELK routed the net at rot 0 /
-      // flip none). Surgical mode re-routes only the touched edges.
-      const dirty = new Set<number>();
-      const movedKeys: string[] = [];
-      for (const key of changedKeys) {
-        movedKeys.push(key);
-        for (const netId of netsTouched([key])) dirty.add(netId);
-      }
-      for (const key of Object.keys(storedOrient)) {
-        const o = storedOrient[key];
-        if (o && (o.rot !== 0 || o.flip !== "none")) {
-          movedKeys.push(key);
-          for (const netId of netsTouched([key])) dirty.add(netId);
-        }
-      }
-      let nextWires = res.wires;
-      if (dirty.size > 0) {
-        nextWires = rerouteNets(res.wires, [...dirty], final, undefined, dragMode, movedKeys);
-      }
-
-      // Locked devices were excluded from ELK's graph entirely — their
-      // anchor has no routed connection. Surgical mode above won't touch
-      // them (no edges reference a locked key), so attach a synthetic
-      // stub from each locked anchor to the nearest point on the existing
-      // trunk. This preserves the ELK trunk quality instead of a full
-      // hub-spoke re-route of the whole net.
-      for (const key of Object.keys(isLocked)) {
-        if (!isLocked[key] || res.positions[key] != null) continue; // not excluded
-        for (const netId of netsTouched([key])) {
-          const wd = nextWires.get(netId);
-          if (!wd) continue;
-          const members = netIndex.get(netId);
-          const member = members?.find((m) => m.deviceKey === key);
-          if (!member) continue;
-          const anchor = computeAnchor(key, member.terminal, final);
-          if (!anchor) continue;
-          const target = nearestOnPolylines(anchor, wd.polylines);
-          const stub = routeNetLocal(
-            [{ point: anchor, deviceKey: key, terminal: member.terminal }, { point: target, deviceKey: "__stub__", terminal: "" }],
-            Object.entries(final)
-              .filter(([k]) => k !== key)
-              .map(([k, p]) => deviceObstacle(p, elkResult?.sizes[k] ?? { w: 30, h: 40 }, orientations[k])),
-            { edgeNode: edgeNode ?? 12, edgeEdge: edgeEdge ?? 10 },
-          );
-          const stubEdge = (stub.edges ?? [])[0];
-          if (!stubEdge) continue;
-          const edges = wd.edges ? [...wd.edges, { ...stubEdge, id: `${key}-stub`, netId, fromKey: key, toKey: "__stub__" }] : [stubEdge];
-          const placed = edges.map((e) => ({ id: e.id, netId, polylines: e.polylines }));
-          nextWires.set(netId, {
-            polylines: edges.flatMap((e) => e.polylines),
-            junctions: computeJunctions(placed),
-            edges,
-          });
-        }
-      }
-
       setElkResult(res);
-      setWires(nextWires);
+      setWires(res.wires);
       setLaying(false);
     },
-    [scopeKey, store, netsTouched, rerouteNets, dragMode, netIndex, elkResult, orientations, edgeEdge, edgeNode, computeAnchor, nearestOnPolylines],
+    [scopeKey, store],
   );
 
-  /** Run ELK (async, cancellation-guarded). Locked devices are excluded
-   *  from ELK's graph — elkjs cannot pin individual nodes (verified
-   *  empirically against elkjs 0.11.1). */
+  /** Keep locked terminals in the net trees. The store pins their positions. */
   const runLayout = useCallback(
     (ignoreStored: boolean) => {
       const seq = ++layoutSeq.current;
@@ -746,7 +642,7 @@ export function InteractiveAnalogSchematic({
         if (p) seed[k] = p;
       }
       if (Object.keys(seed).length > 0) st.seedPositions(scopeKey, seed);
-      runInteractiveLayout(devices, namedNets, table, { ...opts, excludeKeys: exclude })
+      runInteractiveLayout(devices, namedNets, table, opts)
         .then((res) => {
           if (seq !== layoutSeq.current) return; // stale result — drop
           absorbResult(res, ignoreStored);
@@ -768,7 +664,7 @@ export function InteractiveAnalogSchematic({
     () => `${devices.length}|${namedNets.size}|${[...devices].map((d) => deviceKey(d)).join(",")}|${(blocks ?? []).map((b) => `${b.regionId}:${b.name}:${b.nets.map((n) => `${n.name}:${n.direction}`).join(",")}`).join(";")}`,
     [devices, namedNets, blocks],
   );
-  const settingsSig = `${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}`;
+  const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}`;
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {
     // Drop persisted entries for devices that no longer exist.
@@ -906,6 +802,7 @@ export function InteractiveAnalogSchematic({
   const marqueeRef = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 
   const dragRef = useRef<{
+    clickedKey: string;
     /** Devices being dragged (all non-locked members of the selection). */
     keys: string[];
     /** Their positions at pointerdown (group base for delta moves). */
@@ -924,6 +821,7 @@ export function InteractiveAnalogSchematic({
     (e: ReactPointerEvent<SVGGElement>, node: RenderNode) => {
       if (e.button !== 0) return;
       e.stopPropagation();
+      e.preventDefault();
       hostRef.current?.focus({ preventScroll: true });
       const key = node.key;
       const lockedNow = locked[key];
@@ -939,7 +837,9 @@ export function InteractiveAnalogSchematic({
       // Start the drag regardless of Shift so Shift+drag works.
       if (lockedNow) return;
 
-      svgRef.current?.setPointerCapture(e.pointerId);
+      // Capture on the device so click/double-click still reach the block.
+      // Move/up events bubble to the SVG, including outside its bounds.
+      e.currentTarget.setPointerCapture(e.pointerId);
       const p = worldFromEvent(e, view, svgRef.current);
       // Group: every selected, non-locked device shares the drag delta.
       const group = selectionSet.has(key)
@@ -949,6 +849,7 @@ export function InteractiveAnalogSchematic({
       for (const k of group) base[k] = { ...(positions[k] ?? { x: 0, y: 0 }) };
       const grabKey = group[0] ?? key;
       dragRef.current = {
+        clickedKey: key,
         keys: group,
         base,
         sx: e.clientX,
@@ -1066,18 +967,12 @@ export function InteractiveAnalogSchematic({
       }
       dragRef.current = null;
       setLiveDragMode(null);
-      svgRef.current?.releasePointerCapture(e.pointerId);
       store.getState().dragEnd();
       // A plain click (no drag) on a device keeps/narrows the selection.
       if (!d.moved) {
-        setSelection((cur) => {
-          const set = new Set(cur);
-          for (const k of d.keys) {
-            if (set.has(k)) { set.delete(k); }
-            else set.add(k);
-          }
-          return [...set];
-        });
+        const key = d.clickedKey;
+        setSelection(cur => !d.shiftHeld ? [key] :
+          cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]);
       }
     },
     [marquee, nodes, positions, orientations, store],
@@ -1124,9 +1019,7 @@ export function InteractiveAnalogSchematic({
         flip: cur.flip,
       });
     }
-    const posNow = positionsWithPower(effectivePositions(st, scopeKey));
-    setWires((prev) => rerouteNets(prev, netsTouched(selection), posNow, undefined, dragMode, selection));
-  }, [selection, orientations, scopeKey, store, netsTouched, rerouteNets, dragMode]);
+  }, [selection, orientations, scopeKey, store]);
 
   /** Flip the selection horizontally. */
   const onFlipH = useCallback(() => {
@@ -1136,9 +1029,7 @@ export function InteractiveAnalogSchematic({
       const cur = orientations[key] ?? { rot: 0, flip: "none" };
       st.setOrientation(scopeKey, key, { rot: cur.rot, flip: cur.flip === "h" ? "none" : "h" });
     }
-    const posNow = positionsWithPower(effectivePositions(st, scopeKey));
-    setWires((prev) => rerouteNets(prev, netsTouched(selection), posNow, undefined, dragMode, selection));
-  }, [selection, orientations, scopeKey, store, netsTouched, rerouteNets, dragMode]);
+  }, [selection, orientations, scopeKey, store]);
 
   /** Flip the selection vertically. */
   const onFlipV = useCallback(() => {
@@ -1148,9 +1039,7 @@ export function InteractiveAnalogSchematic({
       const cur = orientations[key] ?? { rot: 0, flip: "none" };
       st.setOrientation(scopeKey, key, { rot: cur.rot, flip: cur.flip === "v" ? "none" : "v" });
     }
-    const posNow = positionsWithPower(effectivePositions(st, scopeKey));
-    setWires((prev) => rerouteNets(prev, netsTouched(selection), posNow, undefined, dragMode, selection));
-  }, [selection, orientations, scopeKey, store, netsTouched, rerouteNets, dragMode]);
+  }, [selection, orientations, scopeKey, store]);
 
   /** Select all devices on the canvas. */
   const onSelectAll = useCallback(() => {
@@ -1206,104 +1095,10 @@ export function InteractiveAnalogSchematic({
   }, [findQuery, findIndex]);
 
   // ── Export SVG/PNG (white background, dark/black elements) ────
-  /** Serialize the current scene to a standalone SVG string suitable for
-   *  documents: white background, black elements. Approach:
-   *   - clone the live SVG; find the CONTENT group via `g[transform]`
-   *     (the first bare `g` is inside <defs> — the symbol library);
-   *   - capture the content bbox from the live DOM (getBBox is only valid
-   *     on an attached element);
-* - strip the view transform, set an explicit viewBox, force every
-   *     stroke/fill to black via a `!important` stylesheet (the live art
-   *     and CSS custom properties like `var(--ink2)` don't resolve in a
-   *     standalone SVG image). */
-  const buildExportSvg = useCallback((): { svgStr: string; w: number; h: number } | null => {
-    const svg = svgRef.current;
-    if (!svg) return null;
-    const liveContent = svg.querySelector("g[transform]") as SVGGElement | null;
-    if (!liveContent) return null;
-
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    const content = clone.querySelector("g[transform]") as SVGGElement | null;
-    if (!content) return null;
-
-    // The <defs> symbol bodies come from the netlist2svg skin, which uses
-    // the `s:` namespace (<s:alias>, s:generic="body"). A standalone SVG
-    // opened as a document/image has no xmlns:s declared, so those kill XML
-    // parsing ("Namespace prefix s ... is not defined") — strip them. They
-    // carry no visual content.
-    //
-    // Also drop any <style> blocks: the live canvas styles depend on page-level
-    // CSS custom properties (--ink2/--mono) and a dark theme — they cannot be
-    // resolved in a standalone document. Instead we bake plain colors as
-    // PRESENTATION ATTRIBUTES below (no CSS needed).
-    for (const el of Array.from(clone.querySelectorAll("*"))) {
-      const tag = el.tagName?.toLowerCase() ?? "";
-      if (tag === "style") { el.remove(); continue; }
-      if (tag.startsWith("s:")) { el.remove(); continue; }
-      for (const attr of Array.from(el.attributes)) {
-        if (attr.name.startsWith("s:")) el.removeAttribute(attr.name);
-      }
-    }
-
-    // Recolor for print: black strokes, hollow bodies, black text. The live
-    // art is baked white-on-dark (stroke="#ffffff", fill="#ffffff"), wires use
-    // stroke="var(--ink2)", and text is styled via page CSS. Resolve them all
-    // to static attributes so the exported SVG renders identically everywhere.
-    const colorize = (el: Element) => {
-      const tag = el.tagName?.toLowerCase() ?? "";
-      // Kill interaction leftovers (hit rects, cursor styles).
-      el.removeAttribute("style");
-      el.removeAttribute("pointer-events");
-      if (tag === "text" || tag === "tspan") {
-        el.setAttribute("fill", "#000000");
-        el.setAttribute("stroke", "none");
-        return;
-      }
-      const stroke = el.getAttribute("stroke");
-      if (stroke && stroke !== "transparent") {
-        // var(--ink2) or white -> black
-        el.setAttribute("stroke", /#fff/i.test(stroke) || stroke.startsWith("var(") ? "#000000" : stroke);
-      }
-      const fill = el.getAttribute("fill");
-      if (fill) {
-        // white/transparent/var -> none (hollow symbols); but var(--ink2)
-        // (wire/junction color) must stay visible -> black.
-        if (/^#fff|transparent/i.test(fill)) {
-          el.setAttribute("fill", "none");
-        } else if (fill.startsWith("var(")) {
-          el.setAttribute("fill", "#000000");
-        }
-      }
-    };
-    clone.querySelectorAll("*").forEach(colorize);
-
-    // Content bbox in world (group-local) coordinates.
-    let bb = { x: 0, y: 0, w: 100, h: 100 };
-    try {
-      const b = liveContent.getBBox();
-      if (b.width > 0 && b.height > 0) bb = { x: b.x, y: b.y, w: b.width, h: b.height };
-    } catch { /* detached/undrawable fallthrough */ }
-    const pad = 12;
-    const x = bb.x - pad, y = bb.y - pad, w = bb.w + 2 * pad, h = bb.h + 2 * pad;
-
-    // Background rect below the content (document order = paint order).
-    const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    bg.setAttribute("x", String(x));
-    bg.setAttribute("y", String(y));
-    bg.setAttribute("width", String(w));
-    bg.setAttribute("height", String(h));
-    bg.setAttribute("fill", "#ffffff");
-    clone.insertBefore(bg, clone.firstChild);
-
-    // Drop the view transform so world coords map 1:1 into the viewBox.
-    content.removeAttribute("transform");
-
-    clone.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
-    clone.setAttribute("width", String(w));
-    clone.setAttribute("height", String(h));
-
-    return { svgStr: new XMLSerializer().serializeToString(clone), w, h };
-  }, []);
+  const buildExportSvg = useCallback(() => {
+    const { svg, width, height } = renderSchematicSvg(drawings.get(scene) ?? scene, { labelFontSize, valueFontSize });
+    return { svgStr: svg, w: width, h: height };
+  }, [drawings, scene, labelFontSize, valueFontSize]);
 
   /** Download helper — revokes the object URL only after the click has
    *  been given enough time to start (delayed revoke on the a.href). */
@@ -1366,110 +1161,8 @@ export function InteractiveAnalogSchematic({
     img.src = url;
   }, [buildExportSvg, downloadBlob, scopeKey]);
 
-  /** Build the analog-canvas project of the current scene. The neutral layout
-   *  document is converted in-place (same code as
-   *  `tools/analog-canvas/convert.mjs`), so both the file download and the RNL
-   *  export see exactly the same project. */
-  const buildProject = useCallback(() => {
-    const blockTerms = new Map(
-      blockDevices(blocks ?? []).map((d) => [deviceKey(d), d.terminals]),
-    );
-
-    // Each hierarchy block becomes a real child Cell. Its drawing starts from
-    // the region's own saved layout (if the user opened it) and a deterministic
-    // grid otherwise; wires are left to the converter, which links every Net.
-    const cells: LayoutExchangeCell[] = [];
-    for (const cell of blockCells ?? []) {
-      const cellPowers = powerDevices(cell.devices, namedNets, opts);
-      const cellNodes: RenderNode[] = [];
-      for (const device of cell.devices) {
-        const template = templateForDevice(table, device);
-        cellNodes.push({
-          key: deviceKey(device),
-          kind: "device",
-          template,
-          size: template
-            ? { w: template.width, h: template.height }
-            : { w: 30, h: 40 },
-          device,
-        });
-      }
-      for (const power of cellPowers) {
-        const key = deviceKey(power);
-        const powerKind: "vcc" | "gnd" =
-          key.startsWith("GND") || key.startsWith("Gnd") || key.startsWith("gnd")
-            ? "gnd"
-            : "vcc";
-        cellNodes.push({
-          key,
-          kind: "power",
-          template: table.byKey.get(powerKind),
-          size: { w: 20, h: 30 },
-          device: power,
-          powerKind,
-        });
-      }
-      for (const pin of cell.pins) {
-        const isInput = pin.direction === "input";
-        cellNodes.push({
-          key: `bp:${pin.netId}`,
-          kind: "io",
-          template: table.byKey.get(isInput ? "outputExt" : "inputExt"),
-          size: { w: 30, h: 20 },
-          label: pin.name,
-          ioDirection: pin.direction,
-        });
-      }
-      const stored = store.getState().layouts[cell.layoutScopeKey];
-      const cellPositions: Record<string, Point> = {
-        ...autoPlaceCellNodes(cellNodes),
-        ...(stored?.positions ?? {}),
-      };
-      const cellDoc = buildLayoutExchange({
-        scopeKey: cell.layoutScopeKey,
-        title: cell.name,
-        table,
-        nodes: cellNodes,
-        positions: cellPositions,
-        orientations: stored?.orientation ?? {},
-        // No remembered wires: the converter links every Net member.
-        wires: new Map(),
-        namedNets,
-        values: { capDensity, sheetR },
-      });
-      cells.push({
-        id: cell.id,
-        name: cell.name,
-        netlistName: cell.name,
-        document: cellDoc,
-      });
-    }
-
-    const doc = buildLayoutExchange({
-      scopeKey,
-      title: scopeKey,
-      table,
-      nodes: nodes.map((n) => ({
-        ...n,
-        terminals: n.kind === "block" ? blockTerms.get(n.key) : undefined,
-        cellId: n.kind === "block" ? n.key.slice("blk:".length) : undefined,
-      })),
-      positions,
-      orientations,
-      wires,
-      namedNets,
-      cells,
-      values: { capDensity, sheetR },
-    });
-    const { project, warnings } = convertLayoutToProject(doc);
-    if (warnings.length > 0) {
-      console.warn("[analog-canvas export] " + warnings.join("\n"));
-    }
-    return { project, warnings };
-  }, [
-    scopeKey, table, nodes, positions, orientations, wires, namedNets, blocks, blockCells,
-    opts, store, capDensity, sheetR,
-  ]);
+  const buildProject = useCallback(() => exportAnalogCanvas(drawings.get(scene) ?? scene, { cells }),
+    [drawings, scene, cells]);
 
   /** Download the current scene as an analog-canvas project file. */
   const exportLayout = useCallback(() => {
@@ -1532,7 +1225,7 @@ export function InteractiveAnalogSchematic({
     return () => host?.removeEventListener("keydown", onKey);
   }, [onUndo, onRedo, deviceKeys, fitToContent]);
 
-  if (devices.length === 0) {
+  if (devices.length === 0 && !blocks?.length) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--ink3)", fontStyle: "italic", fontSize: 12 }}>
         No analog devices found
@@ -1611,7 +1304,7 @@ export function InteractiveAnalogSchematic({
         <button type="button" className="btn sm" onClick={onSelectAll} title="Select all devices (Ctrl+A)">
           All
         </button>
-        <button type="button" className="btn sm" onClick={onReset} title="Reset all positions and locks, run a fresh ELK layout">
+        <button type="button" className="btn sm" onClick={onReset} title="Reset all positions and locks, run a fresh layout">
           Reset
         </button>
         <span style={{ width: 1, height: 16, background: "var(--l2)", margin: "0 2px" }} />
@@ -1665,6 +1358,11 @@ export function InteractiveAnalogSchematic({
         </div>
         {elkResult?.usedFallback && (
           <span style={{ fontSize: 10, color: "var(--warn)", marginLeft: 4 }}>grid fallback</span>
+        )}
+        {elkResult?.engine === "semantic" && (
+          <span style={{ fontSize: 10, color: "var(--ink3)" }} title={elkResult.structures?.map(m => `${m.kind}: ${m.devices.join(", ")}`).join("\n")}>
+            Analog · {elkResult.structures?.length} matches
+          </span>
         )}
         {!elkResult?.usedFallback && elkResult?.applied && (
           elkResult.applied.strategy !== layoutStrategy || elkResult.applied.compaction !== compactionLevel
@@ -1961,8 +1659,7 @@ const DeviceNode = memo(function DeviceNode({
   const capDensity = usePreferences((s) => s.capDensity);
   const sheetR = usePreferences((s) => s.sheetR);
   const os = orientedSize(size, orient);
-  const rot = orient?.rot ?? 0;
-  const flip = orient?.flip ?? "none";
+  const left = (size.w - os.w) / 2, top = (size.h - os.h) / 2;
   const cls = [
     "isch",
     kind === "power" ? (powerKind === "gnd" ? "isch-gnd" : "isch-vcc") : "",
@@ -1970,11 +1667,6 @@ const DeviceNode = memo(function DeviceNode({
   // Art transform: rotate about center → mirror (screen axes), matching
   // transformPin. Labels, outlines and the hitbox live in the OUTER group
   // (plain translate) so device text stays horizontal and un-mirrored.
-  const artTransform = [
-    rot !== 0 ? `rotate(${rot} ${size.w / 2} ${size.h / 2})` : "",
-    flip === "h" ? `translate(${size.w / 2} 0) scale(-1 1) translate(${-size.w / 2} 0)` : "",
-    flip === "v" ? `translate(0 ${size.h / 2}) scale(1 -1) translate(0 ${-size.h / 2})` : "",
-  ].filter(Boolean).join(" ");
   return (
     <g
       data-device-id={key}
@@ -1998,8 +1690,8 @@ const DeviceNode = memo(function DeviceNode({
           the highlight matches the rotated footprint. */}
       {selected && (
         <rect
-          x={-3}
-          y={-3}
+          x={left - 3}
+          y={top - 3}
           width={os.w + 6}
           height={os.h + 6}
           rx={4}
@@ -2011,8 +1703,8 @@ const DeviceNode = memo(function DeviceNode({
       )}
       {isLocked && !selected && (
         <rect
-          x={-3}
-          y={-3}
+          x={left - 3}
+          y={top - 3}
           width={os.w + 6}
           height={os.h + 6}
           rx={4}
@@ -2024,7 +1716,7 @@ const DeviceNode = memo(function DeviceNode({
         />
       )}
       {/* Art (rotated/mirrored) — only the symbol, never the labels. */}
-      <g transform={artTransform || undefined}>
+      <g transform={artTransform(size, orient) || undefined}>
         {template ? <use href={`#isch-${template.type}`} /> : (
           kind === "block" ? (
             <rect x={0} y={0} width={size.w} height={size.h} fill="var(--l1)" stroke="var(--ink2)" strokeWidth={1.5} strokeDasharray="2 1" rx={3} />
@@ -2056,25 +1748,17 @@ const DeviceNode = memo(function DeviceNode({
       ))}
       {/* Per-instance labels (cannot live inside <use> — shared DOM).
           Kept horizontal/un-mirrored by living OUTSIDE the art transform. */}
-      {template?.labels.map((spec, i) => {
-        const text = device
-          ? labelForSpec(spec, device, key, { capDensity, sheetR })
-          : spec.source === "ref"
-            ? (label ?? key)
-            : "";
-        const lines = text.split("\n");
+      {nodeLabels(node, orient, { capDensity, sheetR }, labelFontSize, valueFontSize).map((line, i) => {
         return (
           <text
             key={i}
-            x={spec.x}
-            y={spec.y}
-            className={spec.cls}
-            style={{ fontSize: `${spec.cls.includes("valuelabel") ? valueFontSize : labelFontSize}px` }}
+            x={line.x}
+            y={line.y}
+            className={line.value ? "valuelabel" : "nodelabel"}
+            style={{ fontSize: `${line.size}px`, fontWeight: line.value ? 400 : 600 }}
             pointerEvents="none"
           >
-            {lines.map((ln, li) => (
-              <tspan key={li} x={spec.x} dy={li === 0 ? 0 : 10}>{ln}</tspan>
-            ))}
+            {line.text}
           </text>
         );
       })}
@@ -2084,7 +1768,7 @@ const DeviceNode = memo(function DeviceNode({
         </text>
       )}
       {/* Hit overlay: whole ORIENTED bbox receives pointer events */}
-      <rect width={os.w} height={os.h} fill="transparent" pointerEvents="all" />
+      <rect x={left} y={top} width={os.w} height={os.h} fill="transparent" pointerEvents="all" />
     </g>
   );
 });

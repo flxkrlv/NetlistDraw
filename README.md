@@ -7,7 +7,7 @@
 [Related project: mmo-chip-a](https://github.com/flxkrlv/mmo-chip-a)
 
 NetlistDraw parses SPICE, CDL, and Spectre netlists, lays out analog circuits
-with ELK, and exports interactive schematics to SVG, PNG, Analog Canvas, and
+using transistor connectivity and ELK, and exports schematics to SVG, PNG, Analog Canvas, and
 RNL. Its browser app is a static single-page application; netlists are
 processed locally in the browser.
 
@@ -19,6 +19,42 @@ menu, then generate and export the schematic. Presets generate automatically.
 
 The demo is published with GitHub Pages from `.github/workflows/deploy-pages.yml`.
 Each push to `main` deploys the static app.
+
+## Analog layout
+
+**Automatic** is the default. It aligns current paths, turns differential
+inputs outward and faces mirror devices toward their shared control net.
+The same transistor can participate in several structures. In this example
+Q5 is both the pair's tail and part of the bias mirror:
+
+![Bipolar OTA with mirror load and mirrored tail](docs/images/bipolar-ota.png)
+
+In **Canvas settings**, choose **Layout engine** and **Analog rails**.
+Automatic rails prefer shared trunks and use repeated named supply symbols
+on larger, spread-out circuits. **Continuous** requests one connected tree
+per supply; **Distributed** uses local groups. Signal, bias and feedback
+paths remain wired. ELK is also selectable directly and handles hierarchy
+containers and flow directions other than top to bottom.
+
+After `npm run build`, try:
+
+```sh
+node packages/cli/dist/main.js examples/opamp-2stage.sp --engine auto --rails continuous -o opamp.svg
+node packages/cli/dist/main.js examples/cascode-mirror.sp --engine semantic --rails distributed -o mirror.png
+```
+
+```js
+import { generateSchematic } from "netlistdraw";
+
+const result = await generateSchematic(text, {
+  layout: { engine: "auto", rails: "auto" },
+  output: { format: "svg" },
+});
+console.log(result.layout.engine, result.layout.structures, result.svg);
+```
+
+See the [layout guide and before/after comparison](docs/ANALOG_LAYOUT.md)
+for the design, measurements, limitations and gallery commands.
 
 ## Continue editing in Analog Canvas
 
@@ -80,7 +116,7 @@ npm run build -w @netlistdraw/web
 
 The project is organized as a workspace:
 
-- `packages/core` — parser, circuit model, ELK layout, SVG and Analog Canvas
+- `packages/core` — parser, circuit model, analog and ELK layouts, SVG and Analog Canvas
   exports
 - `packages/cli` — headless command-line interface
 - `apps/web` — Vite/React single-page editor

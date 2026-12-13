@@ -87,6 +87,9 @@ export { DEFAULT_SHEET_R, effectiveSheetR } from "./defaults/resistor";
 export { DEFAULT_CAP_DENSITY, effectiveCapacitance } from "./defaults/capacitor";
 
 // Layout
+export { recognizeAnalogStructures, railKind } from "./layout/topology";
+export type { AnalogStructure } from "./layout/topology";
+export { routeEditedTrees } from "./layout/edits";
 export { layoutCircuit } from "./layout";
 export type { LayoutOptions, LayoutResult } from "./layout";
 export {
@@ -127,6 +130,7 @@ export type { PlacedEdge, Junction } from "./layout/junctions";
 export { buildScene } from "./scene";
 export type { SchematicScene, SceneNode, SceneOptions, SceneValues, SceneBlockPort, CellScene } from "./scene";
 export { renderSchematicSvg } from "./render/svg";
+export { nodeLabels, artTransform } from "./render/labels";
 export type { RenderOptions, RenderResult, SvgTheme } from "./render/svg";
 
 // Export

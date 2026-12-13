@@ -12,6 +12,8 @@ import type { CircuitModel, CircuitPort } from "./circuit";
 import type { LayoutResult } from "./layout";
 import type { DeviceOrientationLike, Point, WireData, HierarchyBlock } from "./layout/engine";
 import { blockPortStubs, blockSize, deviceKey } from "./layout/engine";
+import { railKind } from "./layout/topology";
+import { routeEditedTrees } from "./layout/edits";
 import type { SymbolTable, SymbolTemplate } from "./symbols/templates";
 import { templateForDevice } from "./symbols/templates";
 
@@ -25,6 +27,7 @@ export interface SceneBlockPort {
 
 export interface SceneNode {
   key: string;
+  semantic?: boolean;
   kind: "device" | "power" | "io" | "block";
   template?: SymbolTemplate;
   size: { w: number; h: number };
@@ -93,8 +96,7 @@ export interface CellScene {
 
 export function buildScene(circuit: CircuitModel, layout: LayoutResult, options: SceneOptions = {}): SchematicScene {
   const positions = { ...layout.positions, ...(options.positions ?? {}) };
-  const orientations = options.orientations ?? {};
-  const wires = options.wires ?? layout.wires;
+  const orientations = { ...layout.orientations, ...options.orientations };
   const nodes: SceneNode[] = [];
 
   for (const device of circuit.devices) {
@@ -104,6 +106,7 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
     nodes.push({
       key,
       kind: "device",
+      semantic: layout.engine === "semantic",
       template,
       size: layout.sizes[key] ?? (template ? { w: template.width, h: template.height } : { w: 30, h: 40 }),
       device,
@@ -113,10 +116,11 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
   for (const power of layout.powers) {
     const key = deviceKey(power);
     if (positions[key] == null) continue;
-    const powerKind: "vcc" | "gnd" = /^gnd/i.test(key) ? "gnd" : "vcc";
+    const powerKind = railKind(circuit.namedNets.get(power.terminals[0].netId) ?? "", layout.options) ?? "vcc";
     nodes.push({
       key,
       kind: "power",
+      label: circuit.namedNets.get(power.terminals[0].netId),
       template: layout.table.byKey.get(powerKind),
       size: layout.sizes[key] ?? { w: 20, h: 30 },
       device: power,
@@ -132,7 +136,7 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
     nodes.push({
       key,
       kind: "io",
-      template: layout.table.byKey.get(direction === "input" ? "outputExt" : "inputExt"),
+      template: layout.table.byKey.get("inputExt"),
       size: layout.sizes[key] ?? { w: 30, h: 20 },
       label: io.name,
       ioDirection: direction,
@@ -161,6 +165,8 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
     });
   }
 
+  const wires = options.wires ?? (layout.engine === "semantic" && (options.positions || options.orientations)
+    ? routeEditedTrees(nodes, positions, orientations, layout.wires) : layout.wires);
   return {
     title: options.title ?? circuit.moduleName,
     nodes,
@@ -178,4 +184,3 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
     layout,
   };
 }
-

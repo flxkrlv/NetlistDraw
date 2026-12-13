@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   exportAnalogCanvas,
@@ -7,6 +7,7 @@ import {
   type GenerateResult,
   type LayoutDirection,
   type LayoutStrategy,
+  type SchematicScene,
   type CompactionLevel,
 } from "netlistdraw";
 import { InteractiveAnalogSchematic } from "./components/InteractiveSchematic";
@@ -29,6 +30,13 @@ import amsDidoMedium02 from "../../../examples/amschem/AMSchem-DIDO-medium-02.sc
 import amsDisoEasy01 from "../../../examples/amschem/AMSchem-DISO-easy-01.scs?raw";
 import amsLdoMedium02 from "../../../examples/amschem/AMSchem-LDO-medium-02.scs?raw";
 import amsSiso01 from "../../../examples/amschem/AMSchem-SISO-01.scs?raw";
+import ota from "../../../examples/bipolar-ota.sp?raw";
+import cascode from "../../../examples/cascode-mirror.sp?raw";
+import opamp from "../../../examples/opamp-2stage.sp?raw";
+import bandgap from "../../../examples/bandgap.sp?raw";
+import commonSource from "../../../examples/common-source.sp?raw";
+import regulator from "../../../examples/ldo.sp?raw";
+import lm2937 from "../../../examples/lm2937-bandgap.cir?raw";
 
 const EXAMPLES: Record<string, string> = {
   "CMOS inverter": STARTER,
@@ -55,6 +63,13 @@ MN y a vss vss nch w=2u l=0.18u
 X1 in out VDD 0 inv
 CL out 0 10f
 `,
+  "Bipolar OTA": ota,
+  "Cascoded mirror": cascode,
+  "Two-stage op amp": opamp,
+  "Common source": commonSource,
+  "Bandgap": bandgap,
+  "LDO": regulator,
+  "LM2937 hierarchy": lm2937,
   "AMSchem · Bandgap (06)": amsBandgap06,
   "AMSchem · Bandgap (14)": amsBandgap14,
   "AMSchem · Bandgap (15)": amsBandgap15,
@@ -73,6 +88,11 @@ export function App() {
   const [source, setSource] = useState(STARTER);
   const [example, setExample] = useState("CMOS inverter");
   const [strategy, setStrategy] = usePersistentState<LayoutStrategy>("strategy", "BRANDES_KOEPF");
+  const [engine, setEngine] = usePersistentState<"auto" | "semantic" | "elk">("engine", "auto");
+  const [rails, setRails] = usePersistentState<"auto" | "continuous" | "distributed">("rails", "auto");
+  // Keep the most recent drawing of each visited child when returning to
+  // the top level. Regeneration produces new scene identities.
+  const drawings = useRef(new WeakMap<SchematicScene, SchematicScene>()).current;
   const [direction, setDirection] = usePersistentState<LayoutDirection>("direction", "DOWN");
   const [compaction, setCompaction] = usePersistentState<CompactionLevel>("compaction", 2);
   const [nodeNode, setNodeNode] = usePersistentState<number | undefined>("node-node", 50);
@@ -93,9 +113,12 @@ export function App() {
   const [format, setFormat] = useState<ExportFormat>("svg");
   const [theme, setTheme] = usePersistentState<Theme>("theme", "dark");
 
-  const scopeKey = useMemo(() => `netlist:${hash(source)}`, [source]);
+  const [scopeKey, setScopeKey] = useState("");
   const activeCell = activeCellId ? result?.cells?.find((cell) => cell.id === activeCellId) : undefined;
   const canvasCircuit = activeCell?.scene.circuit ?? result?.circuit;
+  const exportCells = activeCell ? [] : result?.cells?.map(cell => ({
+    ...cell, scene: drawings.get(cell.scene) ?? cell.scene,
+  }));
   const canvasIoNetIds = useMemo(
     () => showIoPins && canvasCircuit ? new Set(canvasCircuit.ports.map((port) => port.netId)) : undefined,
     [showIoPins, canvasCircuit],
@@ -122,6 +145,7 @@ export function App() {
       const generated = await generateSchematic(sourceText, {
         flatten: !showHierarchyOverride,
         layout: {
+          engine, rails,
           strategy,
           direction,
           compaction,
@@ -135,6 +159,7 @@ export function App() {
         cells: true,
       });
       setResult(generated);
+      setScopeKey(`netlist-v2:${hash(sourceText)}`);
       setActiveCellId(null);
       if (!generated.ok) setError(generated.diagnostics.filter((d) => d.severity === "error").map((d) => d.message).join("\n"));
     } catch (reason) {
@@ -147,19 +172,26 @@ export function App() {
 
   function download() {
     if (!result) return;
+    const original = activeCell?.scene ?? result.scene;
+    const scene = drawings.get(original) ?? original;
     let data: string;
     let filename: string;
     let mime: string;
     if (format === "svg") {
-      data = renderSchematicSvg(result.scene, { theme, labelFontSize, valueFontSize }).svg;
-      filename = `${safeName(result.moduleName)}.svg`;
+      data = renderSchematicSvg(scene, { theme, labelFontSize, valueFontSize }).svg;
+      filename = `${safeName(scene.title)}.svg`;
       mime = "image/svg+xml";
     } else {
-      const project =
-        result.project ??
-        exportAnalogCanvas(result.scene, { cells: result.cells }).project;
+      const { project, warnings } = exportAnalogCanvas(scene, { cells: exportCells });
+      setResult({
+        ...result,
+        diagnostics: [
+          ...result.diagnostics.filter(d => d.code !== "export/analog-canvas"),
+          ...warnings.map(message => ({ code: "export/analog-canvas", severity: "warning" as const, message })),
+        ],
+      });
       data = JSON.stringify(project, null, 2);
-      filename = `${safeName(result.moduleName)}.icproj.json`;
+      filename = `${safeName(scene.title)}.icproj.json`;
       mime = "application/json";
     }
     const url = URL.createObjectURL(new Blob([data], { type: mime }));
@@ -199,7 +231,7 @@ export function App() {
 
           <section className="panel settings">
             <div className="panel-heading">
-              <div><h2>Layout</h2><p>ELK automatic placement</p></div>
+              <div><h2>Layout</h2><p>{engine === "elk" ? "ELK" : engine === "semantic" ? "Analog" : "Automatic"} placement</p></div>
               <button
                 type="button"
                 className={`icon-button ${settingsOpen ? "active" : ""}`}
@@ -220,12 +252,16 @@ export function App() {
               }}>
               <section className="settings-popover" role="dialog" aria-modal="true" aria-labelledby="canvas-settings-title">
                 <div className="settings-popover-title">
-                  <div><strong id="canvas-settings-title">Canvas settings</strong><small>ELK layout and wire routing</small></div>
+                  <div><strong id="canvas-settings-title">Canvas settings</strong><small>Placement and wire routing</small></div>
                   <button type="button" className="icon-button close-settings" onClick={() => setSettingsOpen(false)} aria-label="Close settings">×</button>
                 </div>
                 <div className="settings-group">
                   <span className="settings-caption">Layout</span>
-                  <label>Placement strategy<select value={strategy} onChange={(event) => setStrategy(event.target.value as LayoutStrategy)}><option value="BRANDES_KOEPF">Brandes–Köpf</option><option value="INTERACTIVE">Interactive</option><option value="SIMPLE">Simple</option></select></label>
+                  <div className="settings-row">
+                    <label>Layout engine<select value={engine} onChange={event => setEngine(event.target.value as typeof engine)}><option value="auto">Automatic</option><option value="semantic">Analog</option><option value="elk">ELK</option></select></label>
+                    <label>Analog rails<select disabled={engine === "elk" || direction !== "DOWN"} value={rails} onChange={event => setRails(event.target.value as typeof rails)}><option value="auto">Automatic</option><option value="continuous">Continuous</option><option value="distributed">Distributed</option></select></label>
+                  </div>
+                  <label>ELK strategy<select value={strategy} onChange={(event) => setStrategy(event.target.value as LayoutStrategy)}><option value="BRANDES_KOEPF">Brandes–Köpf</option><option value="INTERACTIVE">Interactive</option><option value="SIMPLE">Simple</option></select></label>
                   <div className="settings-row">
                     <label>Flow direction<select value={direction} onChange={(event) => setDirection(event.target.value as LayoutDirection)}><option value="DOWN">Top to bottom</option><option value="RIGHT">Left to right</option><option value="LEFT">Right to left</option><option value="UP">Bottom to top</option></select></label>
                     <label>Post-compaction<select value={compaction} onChange={(event) => setCompaction(Number(event.target.value) as CompactionLevel)}>{[0,1,2,3,4].map((n) => <option key={n} value={n}>{n} {n === 2 ? "(default)" : ""}</option>)}</select></label>
@@ -259,7 +295,7 @@ export function App() {
                     if (result) void generate(source, value);
                   }} />
                 </div>
-                <p className="settings-note">Clear a spacing field to restore its default of 50. Layout updates are applied to the canvas; click Generate to refresh exports.</p>
+                <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK.</p>
               </section>
               </div>,
               document.body,
@@ -292,6 +328,11 @@ export function App() {
                   vdd={canvasCircuit.power.vdd}
                   gnd={canvasCircuit.power.gnd}
                   layoutStrategy={strategy}
+                  engine={engine}
+                  rails={rails}
+                  scene={activeCell?.scene ?? result.scene}
+                  drawings={drawings}
+                  cells={exportCells}
                   layoutDirection={direction}
                   compactionLevel={compaction}
                   nodeNode={nodeNode}

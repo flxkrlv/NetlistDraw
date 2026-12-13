@@ -128,7 +128,7 @@ function valueString(d: AnalogDevice, values?: SchematicValues): string | undefi
         : g.resistance_ohms;
       if (rOhms != null) lines.push(formatValue(rOhms, "Ω"));
       if (g.squares != null && g.squares > 0) lines.push(`${g.squares.toFixed(1)} sq`);
-      if (g.resistorType) lines.push(resistorTypeLabel(g.resistorType));
+      if (g.resistorType && g.squares > 0) lines.push(resistorTypeLabel(g.resistorType));
       return lines.length > 0 ? lines.join("\n") : undefined;
     }
     case "capacitor": {
@@ -166,9 +166,8 @@ function formatValue(val: number, unit: string): string {
 }
 
 function formatCapacitance(fF: number): string {
-  if (fF >= 1_000_000) return `${(fF / 1_000_000).toFixed(1)}uF`;
-  if (fF >= 1_000) return `${(fF / 1_000).toFixed(1)}nF`;
-  return `${fF.toFixed(0)}pF`;
+  const order = Math.min(4, Math.max(0, Math.floor(Math.log10(Math.abs(fF) || 1) / 3)));
+  return `${Number((fF / 1000 ** order).toPrecision(5))}${["f", "p", "n", "µ", "m"][order]}F`;
 }
 
 // ── W/L string for MOS (multi-line vertical format) ─────────────

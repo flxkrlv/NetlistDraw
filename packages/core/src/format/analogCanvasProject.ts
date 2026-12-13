@@ -436,6 +436,10 @@ const TEMPLATES: Record<string, TemplateMapping> = {
   transistor_pnp: { stock: "pnp", base: 0 },
   transistor_nmos: { stock: "nmos", base: 0 },
   transistor_pmos: { stock: "pmos", base: 0 },
+  transistor_nmos_3: { stock: "nmos", base: 0 },
+  transistor_pmos_3: { stock: "pmos", base: 0 },
+  transistor_npn_4: { stock: "npn", base: 0 },
+  transistor_pnp_4: { stock: "pnp", base: 0 },
   vcc: { stock: "vdd-port", base: 0 },
   vee: { stock: "named-ground", base: 0 },
   gnd: { stock: "ground", base: 0 },
@@ -949,12 +953,14 @@ export function convertLayoutToProject(
       const aliases: Record<string, string> = {};
       for (const pin of symbol?.pins ?? []) {
         const netNumber = blockPinNet.get(`${instance.id}\u0000${pin.name}`);
-        const terminal =
-          netNumber === undefined
+        // Parsed modules have independent numeric net allocators. Match
+        // the formal pin name first; legacy region documents share IDs.
+        const terminal = cell.terminals.find(t => t.name === pin.name.replace(/^(in|out)_/, "")) ??
+          (netNumber === undefined
             ? undefined
             : cell.terminals.find(
                 (item) => item.netId === `net-${netNumber}`,
-              );
+               ));
         if (!terminal) {
           warn(
             `hierarchy block ${instance.reference || id}: pin "${pin.name}" has no Cell terminal in ${cell.netlistName}`,
@@ -999,7 +1005,12 @@ export function convertLayoutToProject(
     }
 
     const templateName = instance.symbolId.replace(/^mmo:/, "");
-    const mapping = TEMPLATES[templateName];
+    // Keep distinct named negative supplies separate from SPICE node 0.
+    // Legacy documents without 0 use GND as their sole reference.
+    const mappedName = templateName === "gnd" && layout.nets.some(n =>
+      n.name && n.name !== "0" && (!/^gnd$/i.test(n.name) || layout.nets.some(other => other.name === "0"))
+      && n.terminals.some(t => t.instance === instance.id)) ? "vee" : templateName;
+    const mapping = TEMPLATES[mappedName];
     if (!mapping) {
       warn(
         `left out ${instance.reference || id}: symbol "${templateName}" has no stock analog-canvas counterpart`,
@@ -1210,7 +1221,7 @@ export function convertLayoutToProject(
     }
     const netId = memberships[0]!.netId;
     const sourceName = netNameById.get(netId) ?? "";
-    const named = netlistName(sourceName, "");
+    const named = sourceName === "0" ? "0" : netlistName(sourceName, "");
     if (marker === "ground") {
       if (named && named !== "0")
         warn(

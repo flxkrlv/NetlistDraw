@@ -1,5 +1,5 @@
 /**
- * layout.ts — run the ELK-based schematic layout on a circuit model.
+ * layout.ts — run schematic layout on a circuit model.
  *
  * A thin, deterministic wrapper around `layout/engine.ts`: it parses the
  * symbol skin once, derives the power/io pseudo-nodes the canvas needs and
@@ -20,6 +20,8 @@ import { parseSymbolSkin, type SymbolTable } from "./symbols/templates";
 import type { CompactionLevel, LayoutDirection, LayoutStrategy } from "./symbols/skin";
 
 export interface LayoutOptions {
+  engine?: AnalogLayoutOptions["engine"];
+  rails?: AnalogLayoutOptions["rails"];
   vdd?: string;
   gnd?: string;
   strategy?: LayoutStrategy;
@@ -46,6 +48,8 @@ export interface LayoutResult extends InteractiveLayoutResult {
   blockDevices: AnalogDevice[];
   /** Options that were actually used (defaults resolved). */
   options: {
+    engine: NonNullable<LayoutOptions["engine"]>;
+    rails: NonNullable<LayoutOptions["rails"]>;
     vdd: string;
     gnd: string;
     strategy: LayoutStrategy;
@@ -66,6 +70,8 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
   const ioNetIds = new Set(circuit.ports.map((port) => port.netId));
 
   const resolved = {
+    engine: options.engine ?? "auto",
+    rails: options.rails ?? "auto",
     vdd,
     gnd,
     strategy: options.strategy ?? "BRANDES_KOEPF",
@@ -79,6 +85,8 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
   };
 
   const elkOptions: AnalogLayoutOptions = {
+    engine: resolved.engine,
+    rails: resolved.rails,
     vdd,
     gnd,
     ioNetIds,
@@ -96,7 +104,7 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
   };
 
   const result = await runInteractiveLayout(circuit.devices, circuit.namedNets, table, elkOptions);
-  const powers = powerDevices(circuit.devices, circuit.namedNets, elkOptions);
+  const powers = result.powers ?? powerDevices(circuit.devices, circuit.namedNets, elkOptions);
   const ioNets = ioNetList(circuit.devices, circuit.namedNets, elkOptions);
   const blocks = blockDevices(circuit.blocks);
 

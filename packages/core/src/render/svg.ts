@@ -11,7 +11,7 @@
  */
 
 import type { SchematicDrawing, SchematicScene, SceneNode } from "../scene";
-import { labelForSpec, type SymbolTemplate } from "../symbols/templates";
+import { artTransform, nodeLabels } from "./labels";
 import { orientedSize } from "../layout/engine";
 
 export type SvgTheme = "light" | "dark";
@@ -74,7 +74,7 @@ export function renderSchematicSvg(scene: SchematicDrawing, options: RenderOptio
   const colors = THEMES[theme];
   const padding = options.padding ?? 12;
   const fontFamily = options.fontFamily ?? DEFAULT_FONT;
-  const bounds = measureScene(scene, padding);
+  const bounds = measureScene(scene, padding, options);
   const title = options.title ?? scene.title;
 
   const body: string[] = [];
@@ -141,7 +141,7 @@ export function renderSchematicSvg(scene: SchematicDrawing, options: RenderOptio
 
 // ── Scene measurement ───────────────────────────────────────────
 
-function measureScene(scene: SchematicDrawing, padding: number): { x: number; y: number; width: number; height: number } {
+function measureScene(scene: SchematicDrawing, padding: number, options: RenderOptions): { x: number; y: number; width: number; height: number } {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -158,8 +158,15 @@ function measureScene(scene: SchematicDrawing, padding: number): { x: number; y:
     const position = scene.positions[node.key];
     if (!position) continue;
     const size = orientedSize(node.size, scene.orientations[node.key]);
-    include(position.x, position.y);
-    include(position.x + size.w, position.y + size.h);
+    const x = position.x + (node.size.w - size.w) / 2;
+    const y = position.y + (node.size.h - size.h) / 2;
+    include(x, y);
+    include(x + size.w, y + size.h);
+    for (const l of nodeLabels(node, scene.orientations[node.key], scene.values, options.labelFontSize, options.valueFontSize)) {
+      const half = l.size * l.text.length * 0.34;
+      include(position.x + l.x - half, position.y + l.y - l.size);
+      include(position.x + l.x + half, position.y + l.y + 3);
+    }
   }
   for (const [, wire] of scene.wires) {
     for (const line of wire.polylines) for (const p of line) include(p.x, p.y);
@@ -187,19 +194,10 @@ function renderNode(
 ): string {
   const position = scene.positions[node.key] ?? { x: 0, y: 0 };
   const orient = scene.orientations[node.key];
-  const size = orientedSize(node.size, orient);
   const parts: string[] = [];
 
   // Art group: rotate about the symbol centre, then mirror on screen axes.
-  const rot = orient?.rot ?? 0;
-  const flip = orient?.flip ?? "none";
-  const transforms = [
-    rot !== 0 ? `rotate(${rot} ${fmt(node.size.w / 2)} ${fmt(node.size.h / 2)})` : "",
-    flip === "h" ? `translate(${fmt(node.size.w / 2)} 0) scale(-1 1) translate(${fmt(-node.size.w / 2)} 0)` : "",
-    flip === "v" ? `translate(0 ${fmt(node.size.h / 2)}) scale(1 -1) translate(0 ${fmt(-node.size.h / 2)})` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const transforms = artTransform(node.size, orient);
 
   const art: string[] = [];
   if (node.template) {
@@ -234,25 +232,9 @@ function renderNode(
     );
   }
 
-  for (const spec of node.template?.labels ?? []) {
-    const text = node.device
-      ? labelForSpec(spec, node.device, node.key, scene.values)
-      : spec.source === "ref"
-        ? (node.label ?? node.key)
-        : "";
-    if (!text) continue;
-    const cls = spec.cls.includes("valuelabel") ? "valuelabel" : "nodelabel";
-    const fill = cls === "valuelabel" ? colors.muted : colors.ink;
-    const fontSize = cls === "valuelabel" ? valueFontSize : labelFontSize;
-    const lines = text.split("\n");
-    const tspans = lines
-      .map(
-        (line, index) =>
-          `<tspan x="${fmt(spec.x)}" dy="${index === 0 ? 0 : 10}">${escapeXml(line)}</tspan>`,
-      )
-      .join("");
+  for (const l of nodeLabels(node, orient, scene.values, labelFontSize, valueFontSize)) {
     parts.push(
-      `<text x="${fmt(spec.x)}" y="${fmt(spec.y)}" font-size="${fontSize}" font-weight="600" text-anchor="middle" fill="${fill}" font-family="${escapeXml(fontFamily)}">${tspans}</text>`,
+      `<text x="${fmt(l.x)}" y="${fmt(l.y)}" font-size="${l.size}" font-weight="${l.value ? 400 : 600}" text-anchor="middle" fill="${l.value ? colors.muted : colors.ink}" font-family="${escapeXml(fontFamily)}">${escapeXml(l.text)}</text>`,
     );
   }
 
@@ -269,7 +251,7 @@ function recolorBody(body: string, theme: SvgTheme): string {
   const clean = sanitizeBody(body);
   if (theme === "dark") return clean;
   return clean
-    .replace(/fill="#ffffff"/g, 'fill="none"')
+    .replace(/fill="#ffffff"/g, 'fill="#000000"')
     .replace(/stroke="#ffffff"/g, 'stroke="#000000"')
     .replace(/fill:\s*#ffffff/gi, "fill:none")
     .replace(/stroke:\s*#ffffff/gi, "stroke:#000000");

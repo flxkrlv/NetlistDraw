@@ -261,7 +261,7 @@ export const CUSTOM_ANALOG_SKIN = `<svg xmlns="http://www.w3.org/2000/svg"
     <text x="35" y="20" s:attribute="ref" class="$cell_id">X1</text>
     <text x="35" y="35" s:attribute="value" class="$cell_id">XV</text>
     <circle cx="16" cy="26" r="16" class="symbol $cell_id"/>
-    <path d="M16,10 V42" class="detail $cell_id"/>
+    <path d="M12,19 H20 M16,15 V23 M12,33 H20" class="connect $cell_id"/>
     <path d="M16,0 V10 M16,42 V52" class="connect $cell_id"/>
     <g s:x="16" s:y="0" s:pid="+" s:position="top"/>
     <g s:x="16" s:y="52" s:pid="-" s:position="bottom"/>
@@ -272,7 +272,7 @@ export const CUSTOM_ANALOG_SKIN = `<svg xmlns="http://www.w3.org/2000/svg"
     <text x="35" y="20" s:attribute="ref" class="$cell_id">X1</text>
     <text x="35" y="35" s:attribute="value" class="$cell_id">XA</text>
     <circle cx="16" cy="26" r="16" class="symbol $cell_id"/>
-    <path d="M0,26 H32" class="detail $cell_id"/>
+    <path d="M16,16 V35 M12,29 L16,35 L20,29" class="symbol $cell_id"/>
     <path d="M16,0 V10 M16,42 V52" class="connect $cell_id"/>
     <g s:x="16" s:y="0" s:pid="+" s:position="top"/>
     <g s:x="16" s:y="52" s:pid="-" s:position="bottom"/>
@@ -326,8 +326,8 @@ export const CUSTOM_ANALOG_SKIN = `<svg xmlns="http://www.w3.org/2000/svg"
     <path d="M0,16 H12 M12,6 V26" class="detail $cell_id"/>
     <path d="m12,10 11,-8" class="detail $cell_id"/>
     <path d="m12,21 11,8" class="detail $cell_id"/>
-    <path d="m23,29 -6,-1 3,-5 z" style="fill:#000000" class="$cell_id"/>
-    <g s:x="22" s:y="2" s:pid="C" s:position="top"/>
+    <path d="m23,29 -6,-1 3,-5 z" class="detail $cell_id"/>
+    <g s:x="23" s:y="2" s:pid="C" s:position="top"/>
     <g s:x="0" s:y="16" s:pid="B" s:position="left"/>
     <g s:x="23" s:y="29" s:pid="E" s:position="bottom"/>
   </g>
@@ -344,8 +344,8 @@ export const CUSTOM_ANALOG_SKIN = `<svg xmlns="http://www.w3.org/2000/svg"
          into the base — so the E pin anchor must be TOP. C goes bottom.
          (Was copied from NPN with C top / E bottom — wires landed on the
          drawn collector.) -->
-    <path d="m14,9 6,-1 -3,-5 z" style="fill:#000000" class="$cell_id"/>
-    <g s:x="22" s:y="2" s:pid="E" s:position="top"/>
+    <path d="m14,9 6,-1 -3,-5 z" class="detail $cell_id"/>
+    <g s:x="23" s:y="2" s:pid="E" s:position="top"/>
     <g s:x="0" s:y="16" s:pid="B" s:position="left"/>
     <g s:x="23" s:y="29" s:pid="C" s:position="bottom"/>
   </g>
@@ -368,9 +368,9 @@ export const CUSTOM_ANALOG_SKIN = `<svg xmlns="http://www.w3.org/2000/svg"
     <!-- Gate C-shape (body+gate combined) -->
     <path d="M30,36 V30 H20 V6 H30 V0" class="symbol $cell_id"/>
     <!-- Gate connection from left edge to C-shape left side — G port on left -->
-    <path d="M 0,18 H20" class="connect $cell_id"/>
+    <path d="M 0,18 H16" class="connect $cell_id"/>
     <!-- Body connection from channel area to right — B port offset right of D/S -->
-    <path d="M 15.501953,18 H36" class="connect $cell_id"/>
+    <path d="M 20,18 H36" class="connect $cell_id"/>
     <!-- Drain from top-right corner to C-shape top bar -->
     <path d="M30,0 V6" class="connect $cell_id"/>
     <!-- Internal channel -->
@@ -392,9 +392,9 @@ export const CUSTOM_ANALOG_SKIN = `<svg xmlns="http://www.w3.org/2000/svg"
     <!-- Gate C-shape (body+gate combined) -->
     <path d="M30,36 V30 H20 V6 H30 V0" class="symbol $cell_id"/>
     <!-- Gate connection from left edge to C-shape — G port on left -->
-    <path d="M 0,18 H20" class="connect $cell_id"/>
+    <path d="M 0,18 H16" class="connect $cell_id"/>
     <!-- Body connection from channel area to right — B port offset right of D/S -->
-    <path d="M 16.424168,18 H36" class="connect $cell_id"/>
+    <path d="M 20,18 H36" class="connect $cell_id"/>
     <!-- Source from top-right corner to C-shape top bar with arrow -->
     <path d="M30,0 V6" class="connect $cell_id"/>
     <!-- Source arrow (PMOS ← left on C top bar) -->

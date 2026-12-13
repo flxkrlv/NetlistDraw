@@ -82,8 +82,9 @@ export function parseQuantity(token: string | undefined, unit: ValueUnit, params
 export function formatQuantity(value: number | undefined, unit: ValueUnit): string | undefined {
   if (value === undefined || !Number.isFinite(value)) return undefined;
   if (unit === "farad") {
-    if (value >= 1e6) return `${trimNumber(value / 1e6)}µF`;
-    if (value >= 1e3) return `${trimNumber(value / 1e3)}nF`;
+    if (value >= 1e9) return `${trimNumber(value / 1e9)}µF`;
+    if (value >= 1e6) return `${trimNumber(value / 1e6)}nF`;
+    if (value >= 1e3) return `${trimNumber(value / 1e3)}pF`;
     return `${trimNumber(value)}fF`;
   }
   if (unit === "ohm") {
@@ -101,7 +102,7 @@ export function formatQuantity(value: number | undefined, unit: ValueUnit): stri
 
 function trimNumber(value: number): string {
   const rounded = Math.abs(value) >= 100 ? value.toFixed(0) : value.toFixed(3);
-  return rounded.replace(/\.?0+$/, "");
+  return rounded.includes(".") ? rounded.replace(/\.?0+$/, "") : rounded;
 }
 
 // ── Expression evaluator ────────────────────────────────────────
