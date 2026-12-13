@@ -3,6 +3,11 @@
   "version": "0.2.0",
   "description": "Headless command-line interface for NetlistDraw.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flxkrlv/NetlistDraw.git"
+  },
+  "homepage": "https://flxkrlv.github.io/NetlistDraw/",
   "type": "module",
   "bin": {
     "netlistdraw": "./dist/main.js"
