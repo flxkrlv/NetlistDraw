@@ -141,7 +141,7 @@ export interface AnalogLayoutOptions {
  * Port specs for a hierarchy block: one West (input) / East (output) stub
  * per external net. Mirror of the static block diagram.
  */
-function blockPorts(b: HierarchyBlock): NodePortSpec[] {
+export function blockPorts(b: HierarchyBlock): NodePortSpec[] {
   const size = blockSize(b);
   return blockPortStubs(b, size).map((s) => ({
     pid: s.terminal,

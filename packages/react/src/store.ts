@@ -56,6 +56,8 @@ export interface InteractiveSchematicActions {
   /** Merge ELK (or grid fallback) positions into the scope, skipping
    *  locked devices. */
   applyPositions: (scopeKey: string, positions: Record<string, DevicePos>) => void;
+  /** Clear manual offsets for unlocked devices when the scene owns auto layout. */
+  clearUnlockedPositions?: (scopeKey: string) => void;
   /** Persist the given positions verbatim (no lock filter, no undo entry).
    *  Used right before a re-arrangement to seed locked devices' current
    *  (ELK-placed but never-dragged) positions, so they survive re-layout.

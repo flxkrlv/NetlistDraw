@@ -1,6 +1,6 @@
 import type { AnalogDevice } from "../model/types";
 import { pinForTerminal, templateForDevice, type SymbolTable } from "../symbols/templates";
-import { deviceKey, ioNetList, powerDevices, transformPin, type AnalogLayoutOptions,
+import { blockPorts, blockSize, deviceKey, ioNetList, powerDevices, transformPin, type AnalogLayoutOptions,
   type InteractiveLayoutResult, type Point } from "./engine";
 import { indexBy, railKind, recognizeAnalogStructures, transistor } from "./topology";
 import { placeBranches } from "./placement";
@@ -13,12 +13,13 @@ const snap = (n: number) => 10 * Math.round(n / 10);
  * reflection changes the latter but must never jog a continuous branch. */
 export function semanticLayout(devices: AnalogDevice[], names: Map<number, string>, table: SymbolTable,
   opts: AnalogLayoutOptions): InteractiveLayoutResult | undefined {
-  if (!devices.length || opts.blocks?.length || opts.blockPins?.length || opts.excludeKeys?.size
+  const blocks = opts.blocks ?? [];
+  if ((!devices.length && !blocks.length) || opts.blockPins?.length || opts.excludeKeys?.size
     || (opts.direction && opts.direction !== "DOWN") || devices.some(d => d.terminals.length < 2)) return;
   if ([opts.nodeNode, opts.betweenLayers].some(gap => gap !== undefined &&
     (!Number.isFinite(gap) || gap > 5000))) return;
   const structures = recognizeAnalogStructures(devices, names, opts);
-  if (opts.engine !== "semantic" && opts.rails !== "distributed" && !devices.some(transistor)) return;
+  if (!blocks.length && opts.engine !== "semantic" && opts.rails !== "distributed" && !devices.some(transistor)) return;
   const { centers, orientations, pitch } = placeBranches(devices, names, structures, opts);
   const positions: Record<string, Point> = {};
   const sizes: InteractiveLayoutResult["sizes"] = {};
@@ -60,13 +61,44 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
       add(t.netId, { key, terminal: t.name, pin, end });
     }
   }
+  // Keep the transistor branches intact. Put the hierarchy overview on a
+  // separate shelf and route its ports in the same trees as device terminals.
+  const blockX = boxes.length ? Math.max(...boxes.map(b => b[2])) + 160 : 0;
+  const columns = Math.ceil(Math.sqrt(blocks.length));
+  const columnWidth = Math.max(0, ...blocks.map(b => blockSize(b).w)) + 160;
+  let blockY = boxes.length ? Math.min(...boxes.map(b => b[1])) : 0;
+  let rowHeight = 0;
+  for (const [i, block] of blocks.entries()) {
+    const column = i % columns;
+    if (i && column === 0) {
+      blockY += rowHeight + 120;
+      rowHeight = 0;
+    }
+    const x = snap(blockX + column * columnWidth), y = snap(blockY);
+    const size = blockSize(block);
+    const key = `blk:${block.regionId}`;
+    positions[key] = { x, y };
+    sizes[key] = size;
+    centers.set(key, { x: snap(x + size.w / 2), y: snap(y + size.h / 2) });
+    rowHeight = Math.max(rowHeight, size.h);
+    boxes.push([x, y, x + size.w, y + size.h]);
+    for (const port of blockPorts(block)) {
+      if (port.netId < 0) continue;
+      const sign = port.side === "WEST" ? -1 : 1;
+      const pin = { x: x + port.x, y: y + port.y };
+      const via = { x: snap(pin.x + sign * 20), y: pin.y };
+      const end = { x: via.x, y: snap(pin.y) };
+      add(port.netId, { key, terminal: port.pid, pin, via, end });
+    }
+  }
   const ys = [...centers.values()].map(p => p.y);
   const top = Math.min(...ys), bottom = Math.max(...ys);
   const powers: AnalogDevice[] = [];
   const trees: Tree[] = [];
   for (const supply of powerDevices(devices, names, opts)) {
     const net = supply.terminals[0].netId;
-    const pins = accesses.get(net)!;
+    const pins = accesses.get(net);
+    if (!pins?.length) continue;
     const low = railKind(names.get(net)!, opts) === "gnd";
     const sign = low ? 1 : -1;
     // Split only supply nets, never a shared gate or a feedback path.

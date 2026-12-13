@@ -27,6 +27,27 @@ function checkDrawing(scene: api.SchematicScene) {
 }
 
 describe("analog layout", () => {
+  it("uses semantic routing for a block overview and its opened child", async () => {
+    const text = `.subckt gain gate out ground
+M1 out gate ground nch
+.ends
+X1 in mid 0 gain
+X2 mid out 0 gain
+R1 out VDD 1k`;
+    const result = await api.generateSchematic(text, { cells: true });
+
+    expect(result.layout.engine).toBe("semantic");
+    expect(result.scene.nodes.filter(node => node.kind === "block")).toHaveLength(2);
+    checkDrawing(result.scene);
+    expect(result.cells).toHaveLength(2);
+    for (const { scene: child } of result.cells!) {
+      expect(child.layout.engine).toBe("semantic");
+      expect(child.nodes.filter(node => node.kind === "io").map(node => node.label))
+        .toEqual(expect.arrayContaining(["gate", "out"]));
+      checkDrawing(child);
+    }
+  });
+
   it.each(library)("connects every visible pin, including child cells: %s", async file => {
     const text = example(file);
     for (const rails of ["auto", "continuous", "distributed"] as const) {

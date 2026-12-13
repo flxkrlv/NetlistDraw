@@ -77,6 +77,10 @@ interface Props {
   engine?: LayoutOptions["engine"];
   rails?: LayoutOptions["rails"];
   scene: SchematicScene;
+  /** Use the supplied scene layout as the automatic placement and routing. */
+  useSceneLayout?: boolean;
+  compactToolbar?: boolean;
+  focusDevice?: { name: string };
   drawings: WeakMap<SchematicScene, SchematicScene>;
   devices: AnalogDevice[];
   namedNets: Map<number, string>;
@@ -184,7 +188,7 @@ export function InteractiveAnalogSchematic({
   labelFontSize = 10, valueFontSize = 9,
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
-  store, capDensity, sheetR, className,
+  store, capDensity, sheetR, className, useSceneLayout, compactToolbar, focusDevice,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
   const opts = useMemo(
@@ -639,6 +643,17 @@ export function InteractiveAnalogSchematic({
   /** Keep locked terminals in the net trees. The store pins their positions. */
   const runLayout = useCallback(
     (ignoreStored: boolean) => {
+      if (useSceneLayout) {
+        if (ignoreStored) {
+          const state = activeStore.getState();
+          if (state.clearUnlockedPositions) state.clearUnlockedPositions(scopeKey);
+          else state.applyPositions(scopeKey, scene.layout.positions);
+        }
+        setElkResult(scene.layout);
+        setWires(scene.layout.wires);
+        setLaying(false);
+        return;
+      }
       const seq = ++layoutSeq.current;
       setLaying(true);
       const st = activeStore.getState();
@@ -665,7 +680,7 @@ export function InteractiveAnalogSchematic({
           setLaying(false);
         });
     },
-    [devices, namedNets, table, opts, scopeKey, activeStore, absorbResult],
+    [devices, namedNets, table, opts, scopeKey, activeStore, absorbResult, useSceneLayout, scene.layout],
   );
 
   // Initial load + dataset/settings changes. A dataset change fills in
@@ -679,6 +694,7 @@ export function InteractiveAnalogSchematic({
   const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}`;
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {
+    if (useSceneLayout) return;
     // Drop persisted entries for devices that no longer exist.
     activeStore.getState().pruneScope(scopeKey, [...devices].map((d) => deviceKey(d)));
     const prev = prevSigRef.current;
@@ -694,7 +710,15 @@ export function InteractiveAnalogSchematic({
       layoutSeq.current++; // cancel in-flight layout on dataset switch
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataSig, settingsSig, scopeKey]);
+  }, [dataSig, settingsSig, scopeKey, useSceneLayout]);
+
+  useEffect(() => {
+    if (!useSceneLayout) return;
+    activeStore.getState().pruneScope(scopeKey, Object.keys(scene.layout.positions));
+    setElkResult(scene.layout);
+    setWires(scene.layout.wires);
+    setLaying(false);
+  }, [useSceneLayout, scene.layout, scopeKey, activeStore]);
 
   // ── Viewport (pan/zoom — LogicSchematicCanvas pattern) ───────
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -1017,8 +1041,15 @@ export function InteractiveAnalogSchematic({
     if (selection.length === 0) return;
     const allLocked = selection.every((k) => locked[k]);
     const st = activeStore.getState();
+    if (useSceneLayout && !allLocked) {
+      const positions = Object.fromEntries(selection.filter(k => !locked[k]).flatMap(k => {
+        const position = positionsRef.current[k];
+        return position ? [[k, position]] : [];
+      }));
+      st.seedPositions(scopeKey, positions);
+    }
     for (const k of selection) st.setLocked(scopeKey, k, !allLocked);
-  }, [selection, locked, scopeKey, activeStore]);
+  }, [selection, locked, scopeKey, activeStore, useSceneLayout]);
 
   /** Rotate the selection clockwise by 90°. */
   const onRotate = useCallback(() => {
@@ -1105,6 +1136,19 @@ export function InteractiveAnalogSchematic({
     const q = findQuery.trim().toLowerCase();
     return findIndex.filter((f) => f.label.toLowerCase().includes(q)).slice(0, 12);
   }, [findQuery, findIndex]);
+
+  const lastFocus = useRef<typeof focusDevice>(undefined);
+  useEffect(() => {
+    if (!focusDevice) {
+      lastFocus.current = undefined;
+      return;
+    }
+    if (lastFocus.current === focusDevice || !size.w || !size.h) return;
+    const device = devices.find(d => d.instanceName === focusDevice.name || d.id === focusDevice.name);
+    if (!device || !positions[deviceKey(device)]) return;
+    lastFocus.current = focusDevice;
+    zoomToDevice(deviceKey(device));
+  }, [focusDevice, devices, positions, size.w, size.h, zoomToDevice]);
 
   // ── Export SVG/PNG (white background, dark/black elements) ────
   const buildExportSvg = useCallback(() => {
@@ -1262,16 +1306,16 @@ export function InteractiveAnalogSchematic({
       )}
       <style>{INTERACTIVE_CANVAS_CSS}</style>
       {/* Toolbar */}
-      <div className="nd-toolbar">
+      <div className={`nd-toolbar${compactToolbar ? " nd-toolbar-compact" : ""}`}>
         <div className="nd-toolbar-group">
-        <button type="button" className="nd-btn" onClick={onRelayout} title="Re-layout unplaced devices">
+        {!compactToolbar && <button type="button" className="nd-btn" onClick={onRelayout} title="Re-layout unplaced devices">
           Re-layout
-        </button>
+        </button>}
         <button type="button" className="nd-btn" onClick={onAutoArrange} title="Re-layout all unlocked devices">
           Arrange
         </button>
         <button type="button" className="nd-btn" onClick={fitToContent} title="Fit drawing to canvas (F)">
-          Fit view
+          {compactToolbar ? "Fit" : "Fit view"}
         </button>
         <button
           type="button"
@@ -1283,6 +1327,7 @@ export function InteractiveAnalogSchematic({
         >
           {selection.length > 0 && selection.every((k) => locked[k]) ? "Unlock" : "Lock"}
         </button>
+        {(!compactToolbar || selection.length > 0) && <>
         <button
           type="button"
           className="nd-btn"
@@ -1316,6 +1361,8 @@ export function InteractiveAnalogSchematic({
         >
           ⇅
         </button>
+        </>}
+        {!compactToolbar && <>
         <button type="button" className="nd-btn" onClick={onSelectAll} title="Select all devices (Ctrl+A)">
           All
         </button>
@@ -1329,11 +1376,12 @@ export function InteractiveAnalogSchematic({
         <button type="button" className="nd-btn" onClick={onRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
           ↷
         </button>
+        </>}
         </div>
         <div className="nd-toolbar-group nd-toolbar-tools">
         <span style={{ width: 1, height: 16, background: "var(--l2)", margin: "0 2px" }} />
         {/* Find / zoom-to-device */}
-        <div className="nd-find-control" style={{ position: "relative" }}>
+        {!compactToolbar && <div className="nd-find-control" style={{ position: "relative" }}>
           <input
             ref={findInputRef}
             className="nd-find-input"
@@ -1348,7 +1396,18 @@ export function InteractiveAnalogSchematic({
               if (e.key === "Escape") setFindOpen(false);
             }}
           />
-        </div>
+        </div>}
+        {compactToolbar ? (
+          <details className="nd-export-menu">
+            <summary className="nd-btn">Export</summary>
+            <div className="nd-export-options">
+              <button type="button" className="nd-btn" onClick={exportSvg} disabled={!elkResult}>SVG</button>
+              <button type="button" className="nd-btn" onClick={exportPng} disabled={!elkResult}>PNG</button>
+              <button type="button" className="nd-btn" onClick={exportLayout} disabled={!elkResult}>Analog Canvas</button>
+              {onRnlExport && <button type="button" className="nd-btn" onClick={exportRnl} disabled={!elkResult}>Generate RNL</button>}
+            </div>
+          </details>
+        ) : <>
         <span style={{ width: 1, height: 16, background: "var(--l2)", margin: "0 2px" }} />
         <button type="button" className="nd-btn" onClick={exportPng} title="Export the current schematic as a PNG (white background, dark elements, 2x)" disabled={!elkResult}>
           PNG
@@ -1370,9 +1429,13 @@ export function InteractiveAnalogSchematic({
             RNL
           </button>
         )}
+        </>}
         </div>
         {elkResult?.usedFallback && (
           <span style={{ fontSize: 10, color: "var(--warn)", marginLeft: 4 }}>grid fallback</span>
+        )}
+        {elkResult?.engine === "elk" && (
+          <span style={{ fontSize: 10, color: "var(--ink3)" }}>{engine === "elk" ? "ELK" : "ELK fallback"}</span>
         )}
         {elkResult?.engine === "semantic" && (
           <span style={{ fontSize: 10, color: "var(--ink3)" }} title={elkResult.structures?.map(m => `${m.kind}: ${m.devices.join(", ")}`).join("\n")}>

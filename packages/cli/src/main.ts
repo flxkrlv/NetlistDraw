@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, resolve } from "node:path";
 import process from "node:process";
+import manifest from "../package.json";
 
 import {
   generateSchematic,
@@ -139,7 +140,7 @@ Exit codes: 0 ok, 1 parse/generate error, 2 usage, 3 export error,
             4 warnings with --strict, 5 RNL companion unavailable.`;
 
 function version(): string {
-  return "0.1.0";
+  return manifest.version;
 }
 
 class UsageError extends Error {}

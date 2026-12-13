@@ -42,6 +42,21 @@ export const INTERACTIVE_CANVAS_CSS = `
   flex: 0 0 auto;
 }
 .nd-toolbar-tools { margin-left: auto; }
+.nd-toolbar-compact { overflow: visible; flex-wrap: wrap; }
+.nd-export-menu { position: relative; }
+.nd-export-menu summary { display: flex; align-items: center; }
+.nd-export-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: max-content;
+  display: grid;
+  gap: 4px;
+  padding: 5px;
+  background: var(--nd-toolbar-bg);
+  border: 1px solid var(--nd-toolbar-border);
+  border-radius: 7px;
+}
 .nd-btn {
   min-width: 28px;
   min-height: 28px;
