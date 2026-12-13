@@ -4,6 +4,17 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish manually
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - core
+          - react
+          - cli
 
 permissions:
   contents: read
@@ -38,31 +49,19 @@ jobs:
 
       # netlistdraw must exist first: the other two depend on it.
       - name: Publish netlistdraw
-        run: |
-          if npm view netlistdraw@0.2.0 version >/dev/null 2>&1; then
-            echo "netlistdraw@0.2.0 is already published; skipping."
-          else
-            npm publish -w netlistdraw --access public --provenance
-          fi
+        if: github.event_name != 'workflow_dispatch' || inputs.package == 'all' || inputs.package == 'core'
+        run: npm publish -w netlistdraw --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @netlistdraw/react
-        run: |
-          if npm view @netlistdraw/react@0.2.0 version >/dev/null 2>&1; then
-            echo "@netlistdraw/react@0.2.0 is already published; skipping."
-          else
-            npm publish -w @netlistdraw/react --access public --provenance
-          fi
+        if: github.event_name != 'workflow_dispatch' || inputs.package == 'all' || inputs.package == 'react'
+        run: npm publish -w @netlistdraw/react --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @netlistdraw/cli
-        run: |
-          if npm view @netlistdraw/cli@0.2.0 version >/dev/null 2>&1; then
-            echo "@netlistdraw/cli@0.2.0 is already published; skipping."
-          else
-            npm publish -w @netlistdraw/cli --access public --provenance
-          fi
+        if: github.event_name != 'workflow_dispatch' || inputs.package == 'all' || inputs.package == 'cli'
+        run: npm publish -w @netlistdraw/cli --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
