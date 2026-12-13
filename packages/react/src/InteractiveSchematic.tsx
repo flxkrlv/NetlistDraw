@@ -81,6 +81,8 @@ interface Props {
   useSceneLayout?: boolean;
   compactToolbar?: boolean;
   focusDevice?: { name: string };
+  /** Called when the user clicks or finds one device, without dragging it. */
+  onDeviceSelect?: (device: AnalogDevice) => void;
   drawings: WeakMap<SchematicScene, SchematicScene>;
   devices: AnalogDevice[];
   namedNets: Map<number, string>;
@@ -188,7 +190,7 @@ export function InteractiveAnalogSchematic({
   labelFontSize = 10, valueFontSize = 9,
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
-  store, capDensity, sheetR, className, useSceneLayout, compactToolbar, focusDevice,
+  store, capDensity, sheetR, className, useSceneLayout, compactToolbar, focusDevice, onDeviceSelect,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
   const opts = useMemo(
@@ -726,20 +728,24 @@ export function InteractiveAnalogSchematic({
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState<View>({ tx: 0, ty: 0, scale: 1 });
   const panRef = useRef<{ sx: number; sy: number; tx: number; ty: number } | null>(null);
+  const canvasVisible = devices.length > 0 || !!blocks?.length;
 
   useLayoutEffect(() => {
     const el = hostRef.current;
     if (!el) return;
     const update = () => {
       const svg = svgRef.current;
-      setSize({ w: svg?.clientWidth ?? el.clientWidth, h: svg?.clientHeight ?? el.clientHeight });
+      const bounds = (svg ?? el).getBoundingClientRect();
+      const { width: w, height: h } = bounds;
+      setSize(previous => previous.w === w && previous.h === h ? previous : { w, h });
     };
     update();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(update);
     ro.observe(el);
+    if (svgRef.current) ro.observe(svgRef.current);
     return () => ro.disconnect();
-  }, []);
+  }, [canvasVisible]);
 
   const fitToContent = useCallback(() => {
     if (size.w <= 0 || size.h <= 0) return;
@@ -833,6 +839,11 @@ export function InteractiveAnalogSchematic({
 
   /** All selectable render keys (devices only — power/io aren't draggable). */
   const deviceKeys = useMemo(() => devices.map((d) => deviceKey(d)), [devices]);
+  const devicesByKey = useMemo(() => new Map(devices.map(d => [deviceKey(d), d])), [devices]);
+  const notifyDeviceSelect = useCallback((key: string) => {
+    const device = devicesByKey.get(key);
+    if (device) onDeviceSelect?.(device);
+  }, [devicesByKey, onDeviceSelect]);
   const selectionSet = useMemo(() => new Set(selection), [selection]);
   /** Marquee start point (world space) while Shift-dragging empty area. */
   const marqueeRef = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
@@ -867,7 +878,10 @@ export function InteractiveAnalogSchematic({
       if (!selectionSet.has(key) && !shiftHeld) {
         setSelection([key]);
       }
-      if (lockedNow && !shiftHeld) return; // locked devices don't move (unless shift-toggling)
+      if (lockedNow && !shiftHeld) {
+        notifyDeviceSelect(key);
+        return;
+      }
 
       // Shift+click (no drag) toggles selection — handled in endPointer.
       // Start the drag regardless of Shift so Shift+drag works.
@@ -900,7 +914,7 @@ export function InteractiveAnalogSchematic({
       };
       activeStore.getState().dragBegin(scopeKey);
     },
-    [locked, positions, view, selection, selectionSet, netsTouched, scopeKey, activeStore],
+    [locked, positions, view, selection, selectionSet, netsTouched, scopeKey, activeStore, notifyDeviceSelect],
   );
 
   const applyDragPosition = useCallback(
@@ -1005,13 +1019,14 @@ export function InteractiveAnalogSchematic({
       setLiveDragMode(null);
       activeStore.getState().dragEnd();
       // A plain click (no drag) on a device keeps/narrows the selection.
-      if (!d.moved) {
+      if (!d.moved && e.type === "pointerup") {
         const key = d.clickedKey;
         setSelection(cur => !d.shiftHeld ? [key] :
           cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]);
+        if (!d.shiftHeld) notifyDeviceSelect(key);
       }
     },
-    [marquee, nodes, positions, orientations, activeStore],
+    [marquee, nodes, positions, orientations, activeStore, applyDragPosition, notifyDeviceSelect],
   );
 
   const onBackgroundPointerDown = useCallback(
@@ -1115,20 +1130,22 @@ export function InteractiveAnalogSchematic({
   }, []);
 
   const zoomToDevice = useCallback(
-    (key: string) => {
+    (key: string, fromSearch = false) => {
       if (!elkResult || size.w === 0 || size.h === 0) return;
       const pos = positions[key];
-      const sizeDev = elkResult.sizes[key] ?? { w: 30, h: 40 };
+      const sizeDev = orientedSize(elkResult.sizes[key] ?? { w: 30, h: 40 }, orientations[key]);
       if (!pos) return;
-      // Center the device bounding box on the current viewport, keep zoom.
+      // Frame the device with room for its reference, values and nearby wires.
+      const scale = Math.max(MIN_SCALE, Math.min(4, size.w / (sizeDev.w + 120), size.h / (sizeDev.h + 120)));
       const cx = pos.x + sizeDev.w / 2;
       const cy = pos.y + sizeDev.h / 2;
-      setView((v) => ({ ...v, tx: size.w / 2 - cx * v.scale, ty: size.h / 2 - cy * v.scale }));
+      setView({ tx: size.w / 2 - cx * scale, ty: size.h / 2 - cy * scale, scale });
       setSelection([key]);
+      if (fromSearch) notifyDeviceSelect(key);
       setFindQuery("");
       setFindOpen(false);
     },
-    [elkResult, positions, size.w, size.h],
+    [elkResult, positions, orientations, size.w, size.h, notifyDeviceSelect],
   );
 
   const findMatches = useMemo(() => {
@@ -1283,7 +1300,7 @@ export function InteractiveAnalogSchematic({
     return () => host?.removeEventListener("keydown", onKey);
   }, [onUndo, onRedo, deviceKeys, fitToContent]);
 
-  if (devices.length === 0 && !blocks?.length) {
+  if (!canvasVisible) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--ink3)", fontStyle: "italic", fontSize: 12 }}>
         No analog devices found
@@ -1317,6 +1334,7 @@ export function InteractiveAnalogSchematic({
         <button type="button" className="nd-btn" onClick={fitToContent} title="Fit drawing to canvas (F)">
           {compactToolbar ? "Fit" : "Fit view"}
         </button>
+        {(!compactToolbar || selection.length > 0) && <>
         <button
           type="button"
           className={"nd-btn" + (selection.length > 0 && selection.every((k) => locked[k]) ? " on" : "")}
@@ -1327,7 +1345,6 @@ export function InteractiveAnalogSchematic({
         >
           {selection.length > 0 && selection.every((k) => locked[k]) ? "Unlock" : "Lock"}
         </button>
-        {(!compactToolbar || selection.length > 0) && <>
         <button
           type="button"
           className="nd-btn"
@@ -1392,7 +1409,7 @@ export function InteractiveAnalogSchematic({
             onFocus={openFind}
             onBlur={() => setTimeout(() => setFindOpen(false), 120)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && findMatches.length > 0) zoomToDevice(findMatches[0].key);
+              if (e.key === "Enter" && findMatches.length > 0) zoomToDevice(findMatches[0].key, true);
               if (e.key === "Escape") setFindOpen(false);
             }}
           />
@@ -1473,7 +1490,7 @@ export function InteractiveAnalogSchematic({
               role="option"
               onMouseDown={(event) => {
                 event.preventDefault();
-                zoomToDevice(match.key);
+                 zoomToDevice(match.key, true);
               }}
             >
               {match.label}
