@@ -25,17 +25,34 @@ export function routeEditedTrees(nodes: SceneNode[], positions: Record<string, P
     return [box, ...labels].map(b => ({ ...b, key: n.key }));
   });
   const snap = (x: number) => 10 * Math.round(x / 10);
-  const access = (key: string, terminal: string): Access => {
-    const n = byKey.get(key)!, template = n.template!, o = orientations[key];
-    const raw = n.kind === "device" ? pinForTerminal(n.device!, terminal, template)! : template.pins[0];
+  const access = (key: string, terminal: string): Access | undefined => {
+    const n = byKey.get(key), origin = positions[key], o = orientations[key];
+    if (!n || !origin) return;
     const { w, h } = n.size;
+    let raw: { dx: number; dy: number };
+    let side: boolean;
+    let gap: number;
+    if (n.kind === "block") {
+      // Blocks have no symbol template; each terminal has its own side stub.
+      const port = n.blockPorts?.find(p => p.terminal === terminal);
+      if (!port) return;
+      raw = port;
+      side = true;
+      gap = 20;
+    } else {
+      const template = n.template, first = template?.pins[0];
+      if (!template || !first) return;
+      const pin = n.kind === "device" && n.device ? pinForTerminal(n.device, terminal, template) : first;
+      if (!pin) return;
+      raw = pin;
+      side = pin.position === "left" || pin.position === "right";
+      gap = n.kind === "io" ? 5 : n.kind === "power" ? 10 : side
+        ? pin.position === "left" ? 40 - first.dx : 20 - (pin.dx - first.dx)
+        : 30 - Math.abs(pin.dy - h / 2);
+    }
     const { dx, dy } = transformPin(raw, w, h, o);
-    const pin = { x: positions[key].x + dx, y: positions[key].y + dy };
-    const side = raw.position === "left" || raw.position === "right";
+    const pin = { x: origin.x + dx, y: origin.y + dy };
     const horizontal = side !== (o?.rot === 90 || o?.rot === 270);
-    const gap = n.kind === "io" ? 5 : n.kind === "power" ? 10 : side
-      ? raw.position === "left" ? 40 - template.pins[0].dx : 20 - (raw.dx - template.pins[0].dx)
-      : 30 - Math.abs(raw.dy - h / 2);
     const end = { x: snap(pin.x + (horizontal ? Math.sign(dx - w / 2) * gap : 0)),
       y: snap(pin.y + (horizontal ? 0 : Math.sign(dy - h / 2) * gap)) };
     return { key, terminal, pin, end, via: horizontal ? { x: end.x, y: pin.y } : { x: pin.x, y: end.y } };
@@ -61,15 +78,19 @@ export function routeEditedTrees(nodes: SceneNode[], positions: Record<string, P
     const roots = new Map<string, Tree>();
     for (const edge of wire.edges ?? []) {
       const { toKey, toTerminal, fromKey, fromTerminal } = edge;
+      // A stale trace may reference a hidden port. Keep the original routes
+      // until all endpoints are available rather than rebuild a partial tree.
+      const source = access(fromKey, fromTerminal);
+      if (!source) return original;
       let tree = roots.get(toKey);
       if (!tree) {
         const target = access(toKey, toTerminal);
+        if (!target) return original;
         compare(net, target, edge.polylines.at(-1)?.at(-1));
         tree = { net, pins: [target], railY: byKey.get(toKey)?.kind === "power" ? target.end.y : undefined };
         roots.set(toKey, tree);
         trees.push(tree);
       }
-      const source = access(fromKey, fromTerminal);
       compare(net, source, edge.polylines[0]?.[0]);
       tree.pins.push(source);
     }

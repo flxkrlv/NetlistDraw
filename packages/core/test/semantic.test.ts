@@ -144,6 +144,27 @@ V1 enable 0 1`;
     }
   });
 
+  it("keeps hierarchy ports wired after restoring edited positions", async () => {
+    const result = await api.generateSchematic(`.subckt inv a y vdd vss
+MP y a vdd vdd pch
+MN y a vss vss nch
+.ends inv
+X1 in out VDD 0 inv
+CL out 0 10f`, { layout: { engine: "semantic" } });
+    expect(result.layout.engine).toBe("semantic");
+    const block = result.scene.nodes.find(node => node.kind === "block")!;
+    const { x, y } = result.scene.positions.CL;
+    const origin = result.scene.positions[block.key];
+    for (const positions of [
+      { CL: { x: x + 23.4, y: y + 11.79 } },
+      { [block.key]: { x: origin.x + 37.5, y: origin.y + 13.25 } },
+    ]) {
+      const edited = api.buildScene(result.circuit, result.layout, { positions });
+      expect(edited.wires).not.toBe(result.scene.wires);
+      checkDrawing(edited);
+    }
+  });
+
   it("reroutes a moved BJT without disturbing distant nets", async () => {
     const r = await api.generateSchematic(example("lm2937-bandgap.cir"), { cells: true });
     const original = r.cells![0].scene;
