@@ -66,6 +66,34 @@ The engine is published as three npm packages:
 | [`@netlistdraw/react`](https://www.npmjs.com/package/@netlistdraw/react) | interactive React canvas: pan/zoom, drag, rotate, flip, lock, find, exports |
 | [`@netlistdraw/cli`](https://www.npmjs.com/package/@netlistdraw/cli) | the `netlistdraw` command for scripts and CI |
 
+### Install from npm
+
+Install the headless engine in a Node.js project:
+
+```sh
+npm install netlistdraw
+```
+
+Install the command-line tool globally and render a local SPICE/CDL/Spectre
+netlist:
+
+```sh
+npm install --global @netlistdraw/cli
+netlistdraw ./circuit.sp --engine auto --rails auto --out ./circuit.svg
+```
+
+Or run it once without a global install:
+
+```sh
+npx @netlistdraw/cli ./circuit.sp --engine auto --out ./circuit.svg
+```
+
+To embed the interactive canvas in a React application:
+
+```sh
+npm install netlistdraw @netlistdraw/react react react-dom zustand
+```
+
 The React canvas accepts a host store, so another application can reuse the
 same rendering and editing code while keeping its own persistence and project
 model:
