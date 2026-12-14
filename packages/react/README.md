@@ -65,6 +65,7 @@ not require a CSS import or a specific build-tool setup.
 | `scopeKey` | Persistence slot; layouts are isolated per key |
 | `store` | Host Zustand store (defaults to the bundled one) |
 | `engine`, `rails` | Layout engine/rail mode for re-layout |
+| `showSemanticOverlay` | Label recognized analog structures on the canvas, including current mirrors and differential pairs (off by default) |
 | `blocks`, `cells`, `onOpenBlock`, `regionPins` | Hierarchy/floorplan support |
 | `buildCells` | Lazily build child cell scenes only when exporting a hierarchy |
 | `theme`, `labelFontSize`, `valueFontSize` | Appearance |

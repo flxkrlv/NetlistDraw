@@ -1,6 +1,6 @@
 {
   "name": "@netlistdraw/react",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Interactive React canvas for NetlistDraw analog schematics.",
   "license": "MIT",
   "author": "NetlistDraw contributors",

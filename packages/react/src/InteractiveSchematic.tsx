@@ -29,6 +29,7 @@ import {
   nodeLabels,
   artTransform,
   railKind,
+  recognizeAnalogStructures,
   type SchematicScene,
   type LayoutOptions,
   INTERACTIVE_SCHEMATIC_CSS,
@@ -63,6 +64,7 @@ import {
   type LayoutDirection,
   type CompactionLevel,
 } from "netlistdraw";
+import { SemanticOverlay, semanticFrames } from "./semanticOverlay";
 import {
   useInteractiveSchematic as defaultInteractiveSchematicStore,
   effectivePositions,
@@ -79,6 +81,8 @@ interface Props {
   scene: SchematicScene;
   /** Use the supplied scene layout as the automatic placement and routing. */
   useSceneLayout?: boolean;
+  /** Draw labelled frames around the recognized analog structures. */
+  showSemanticOverlay?: boolean;
   compactToolbar?: boolean;
   focusDevice?: { name: string };
   /** Called when the user clicks or finds one device, without dragging it. */
@@ -190,7 +194,7 @@ export function InteractiveAnalogSchematic({
   labelFontSize = 10, valueFontSize = 9,
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
-  store, capDensity, sheetR, className, useSceneLayout, compactToolbar, focusDevice, onDeviceSelect,
+  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, compactToolbar, focusDevice, onDeviceSelect,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
   const opts = useMemo(
@@ -414,6 +418,17 @@ export function InteractiveAnalogSchematic({
     }
     return out;
   }, [elkResult, positions, devices, powers, ioNets, blocks, table, opts, scene, namedNets]);
+
+  const structures = useMemo(() => {
+    if (!showSemanticOverlay || !elkResult || (useSceneLayout && elkResult !== scene.layout)) return [];
+    // Semantic layout already supplies the exact matches it used for placement.
+    // With ELK or grid, annotate the same scope using the same recognizer.
+    return elkResult.structures ?? recognizeAnalogStructures(devices, namedNets, { vdd, gnd });
+  }, [showSemanticOverlay, useSceneLayout, scene.layout, elkResult, devices, namedNets, vdd, gnd]);
+  const frames = useMemo(
+    () => semanticFrames(structures, nodes, positions, orientations),
+    [structures, nodes, positions, orientations],
+  );
 
   useEffect(() => {
     if (!elkResult) return;
@@ -770,6 +785,10 @@ export function InteractiveAnalogSchematic({
       for (const line of wire.polylines) for (const point of line) include(point.x, point.y);
       for (const point of wire.junctions) include(point.x, point.y);
     }
+    for (const frame of frames) {
+      include(frame.x, frame.y);
+      include(frame.x + frame.width, frame.y + frame.height);
+    }
     if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
     const width = Math.max(1, maxX - minX);
     const height = Math.max(1, maxY - minY);
@@ -785,7 +804,7 @@ export function InteractiveAnalogSchematic({
       ty: size.h / 2 - centerY * scale,
       scale,
     });
-  }, [nodes, positions, orientations, wires, size.w, size.h]);
+  }, [nodes, positions, orientations, wires, frames, size.w, size.h]);
 
   useEffect(() => {
     if (!elkResult || size.w === 0 || size.h === 0) return;
@@ -1598,6 +1617,7 @@ export function InteractiveAnalogSchematic({
               onOpenBlock={onOpenBlock}
             />
           ))}
+          {frames.length > 0 && <SemanticOverlay frames={frames} theme={theme} />}
           {/* Marquee select rect (world space, inside the transform) */}
           {marquee && (
             <rect
@@ -1614,6 +1634,12 @@ export function InteractiveAnalogSchematic({
           )}
         </g>
       </svg>
+
+      {showSemanticOverlay && !laying && frames.length === 0 && (
+        <div role="status" style={{ position: "absolute", bottom: 20, left: 6, fontSize: 10, color: "var(--ink3)", pointerEvents: "none" }}>
+          No analog structures recognized in this view
+        </div>
+      )}
 
       {/* Status line */}
       <div style={{ position: "absolute", bottom: 6, left: 6, zIndex: 1, fontSize: 10, color: "var(--ink3)", pointerEvents: "none" }}>
