@@ -1,0 +1,1696 @@
+{
+  "schemaVersion": 58,
+  "id": "mmo-Differential_pair",
+  "name": "Differential pair",
+  "topDocumentId": "document-main",
+  "documents": [
+    {
+      "id": "document-main",
+      "name": "Differential pair",
+      "netlist": {
+        "formalParameters": [],
+        "name": "Differential_pair",
+        "terminals": [
+          {
+            "id": "terminal-io_8",
+            "name": "nbias",
+            "netId": "net-8",
+            "direction": "input",
+            "interfaceInstanceIds": [
+              "io_8"
+            ]
+          }
+        ]
+      },
+      "presentation": {
+        "compactness": "normal",
+        "grid": 10,
+        "styleProfileId": "razavi-textbook-v1"
+      },
+      "instances": [
+        {
+          "id": "VDD",
+          "reference": "VDD",
+          "symbolId": "voltage-source",
+          "placement": {
+            "position": {
+              "x": 120,
+              "y": 210
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "parameters": {
+              "dc": "1.8"
+            }
+          }
+        },
+        {
+          "id": "VCM",
+          "reference": "VCM",
+          "symbolId": "voltage-source",
+          "placement": {
+            "position": {
+              "x": 300,
+              "y": 330
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "parameters": {
+              "dc": "0.9"
+            }
+          }
+        },
+        {
+          "id": "VIN",
+          "reference": "VIN",
+          "symbolId": "voltage-source",
+          "placement": {
+            "position": {
+              "x": 840,
+              "y": 330
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "parameters": {
+              "dc": "0.9"
+            }
+          }
+        },
+        {
+          "id": "M1",
+          "reference": "M1",
+          "symbolId": "nmos",
+          "placement": {
+            "position": {
+              "x": 470,
+              "y": 330
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "binding": {
+              "kind": "model",
+              "deviceClass": "mos",
+              "name": "nch"
+            },
+            "parameters": {
+              "w": "4u",
+              "l": "0.5u",
+              "nf": "1",
+              "m": "1"
+            }
+          }
+        },
+        {
+          "id": "M2",
+          "reference": "M2",
+          "symbolId": "nmos",
+          "placement": {
+            "position": {
+              "x": 670,
+              "y": 330
+            },
+            "rotation": 0,
+            "mirror": "horizontal"
+          },
+          "netlist": {
+            "binding": {
+              "kind": "model",
+              "deviceClass": "mos",
+              "name": "nch"
+            },
+            "parameters": {
+              "w": "4u",
+              "l": "0.5u",
+              "nf": "1",
+              "m": "1"
+            }
+          }
+        },
+        {
+          "id": "M3",
+          "reference": "M3",
+          "symbolId": "nmos",
+          "placement": {
+            "position": {
+              "x": 560,
+              "y": 450
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "binding": {
+              "kind": "model",
+              "deviceClass": "mos",
+              "name": "nch"
+            },
+            "parameters": {
+              "w": "8u",
+              "l": "1u",
+              "nf": "1",
+              "m": "1"
+            }
+          }
+        },
+        {
+          "id": "R1",
+          "reference": "R1",
+          "symbolId": "resistor",
+          "placement": {
+            "position": {
+              "x": 480,
+              "y": 210
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "parameters": {
+              "value": "5000"
+            }
+          }
+        },
+        {
+          "id": "R2",
+          "reference": "R2",
+          "symbolId": "resistor",
+          "placement": {
+            "position": {
+              "x": 660,
+              "y": 210
+            },
+            "rotation": 0,
+            "mirror": "none"
+          },
+          "netlist": {
+            "parameters": {
+              "value": "5000"
+            }
+          }
+        },
+        {
+          "id": "vdd_1",
+          "symbolId": "vdd-port",
+          "placement": {
+            "position": {
+              "x": 390,
+              "y": 120
+            },
+            "rotation": 0,
+            "mirror": "none"
+          }
+        },
+        {
+          "id": "0_2",
+          "symbolId": "ground",
+          "placement": {
+            "position": {
+              "x": 480,
+              "y": 540
+            },
+            "rotation": 0,
+            "mirror": "none"
+          }
+        },
+        {
+          "id": "io_8",
+          "symbolId": "port",
+          "placement": {
+            "position": {
+              "x": 510,
+              "y": 450
+            },
+            "rotation": 0,
+            "mirror": "none"
+          }
+        }
+      ],
+      "routes": [
+        {
+          "id": "route-1",
+          "netId": "net-8",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "io_8",
+            "pinName": "P"
+          },
+          "legs": [
+            {
+              "id": "route-1-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "M3",
+                  "pinName": "G"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-2",
+          "netId": "net-5",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "R1",
+            "pinName": "2"
+          },
+          "legs": [
+            {
+              "id": "route-2-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "M1",
+                  "pinName": "D"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-3",
+          "netId": "net-7",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "R2",
+            "pinName": "2"
+          },
+          "legs": [
+            {
+              "id": "route-3-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "M2",
+                  "pinName": "D"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-4",
+          "netId": "net-3",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M1",
+            "pinName": "G"
+          },
+          "legs": [
+            {
+              "id": "route-4-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-4-bend-0",
+                "position": {
+                  "x": 390,
+                  "y": 330
+                }
+              }
+            },
+            {
+              "id": "route-4-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-4-bend-1",
+                "position": {
+                  "x": 390,
+                  "y": 300
+                }
+              }
+            },
+            {
+              "id": "route-4-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-4-bend-2",
+                "position": {
+                  "x": 300,
+                  "y": 300
+                }
+              }
+            },
+            {
+              "id": "route-4-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "VCM",
+                  "pinName": "+"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-5",
+          "netId": "net-4",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M2",
+            "pinName": "G"
+          },
+          "legs": [
+            {
+              "id": "route-5-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-5-bend-0",
+                "position": {
+                  "x": 810,
+                  "y": 330
+                }
+              }
+            },
+            {
+              "id": "route-5-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-5-bend-1",
+                "position": {
+                  "x": 810,
+                  "y": 300
+                }
+              }
+            },
+            {
+              "id": "route-5-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-5-bend-2",
+                "position": {
+                  "x": 840,
+                  "y": 300
+                }
+              }
+            },
+            {
+              "id": "route-5-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "VIN",
+                  "pinName": "+"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-6",
+          "netId": "net-6",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M3",
+            "pinName": "D"
+          },
+          "legs": [
+            {
+              "id": "route-6-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-6-bend-0",
+                "position": {
+                  "x": 570,
+                  "y": 360
+                }
+              }
+            },
+            {
+              "id": "route-6-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-6-bend-1",
+                "position": {
+                  "x": 480,
+                  "y": 360
+                }
+              }
+            },
+            {
+              "id": "route-6-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "M1",
+                  "pinName": "S"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-7",
+          "netId": "net-6",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M2",
+            "pinName": "S"
+          },
+          "legs": [
+            {
+              "id": "route-7-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-7-bend-0",
+                "position": {
+                  "x": 660,
+                  "y": 360
+                }
+              }
+            },
+            {
+              "id": "route-7-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-7-bend-1",
+                "position": {
+                  "x": 480,
+                  "y": 360
+                }
+              }
+            },
+            {
+              "id": "route-7-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "M1",
+                  "pinName": "S"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-8",
+          "netId": "net-1",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "R1",
+            "pinName": "1"
+          },
+          "legs": [
+            {
+              "id": "route-8-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-8-bend-0",
+                "position": {
+                  "x": 480,
+                  "y": 170
+                }
+              }
+            },
+            {
+              "id": "route-8-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-8-bend-1",
+                "position": {
+                  "x": 390,
+                  "y": 170
+                }
+              }
+            },
+            {
+              "id": "route-8-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "vdd_1",
+                  "pinName": "P"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-9",
+          "netId": "net-1",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "R2",
+            "pinName": "1"
+          },
+          "legs": [
+            {
+              "id": "route-9-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-9-bend-0",
+                "position": {
+                  "x": 660,
+                  "y": 170
+                }
+              }
+            },
+            {
+              "id": "route-9-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-9-bend-1",
+                "position": {
+                  "x": 390,
+                  "y": 170
+                }
+              }
+            },
+            {
+              "id": "route-9-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "vdd_1",
+                  "pinName": "P"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-10",
+          "netId": "net-1",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "VDD",
+            "pinName": "+"
+          },
+          "legs": [
+            {
+              "id": "route-10-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-10-bend-0",
+                "position": {
+                  "x": 120,
+                  "y": 170
+                }
+              }
+            },
+            {
+              "id": "route-10-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-10-bend-1",
+                "position": {
+                  "x": 390,
+                  "y": 170
+                }
+              }
+            },
+            {
+              "id": "route-10-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "vdd_1",
+                  "pinName": "P"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-11",
+          "netId": "net-2",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M3",
+            "pinName": "S"
+          },
+          "legs": [
+            {
+              "id": "route-11-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-11-bend-0",
+                "position": {
+                  "x": 570,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-11-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-11-bend-1",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-11-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-12",
+          "netId": "net-2",
+          "presentation": "bulk-dashed",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M3",
+            "pinName": "B"
+          },
+          "legs": [
+            {
+              "id": "route-12-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-12-bend-0",
+                "position": {
+                  "x": 590,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": "route-12-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-12-bend-1",
+                "position": {
+                  "x": 590,
+                  "y": 480
+                }
+              }
+            },
+            {
+              "id": "route-12-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-12-bend-2",
+                "position": {
+                  "x": 570,
+                  "y": 480
+                }
+              }
+            },
+            {
+              "id": "route-12-leg-3",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-12-bend-3",
+                "position": {
+                  "x": 570,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-12-leg-4",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-12-bend-4",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-12-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-13",
+          "netId": "net-2",
+          "presentation": "bulk-dashed",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M1",
+            "pinName": "B"
+          },
+          "legs": [
+            {
+              "id": "route-13-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-13-bend-0",
+                "position": {
+                  "x": 500,
+                  "y": 330
+                }
+              }
+            },
+            {
+              "id": "route-13-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-13-bend-1",
+                "position": {
+                  "x": 500,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-13-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-13-bend-2",
+                "position": {
+                  "x": 470,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-13-leg-3",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-13-bend-3",
+                "position": {
+                  "x": 470,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-13-leg-4",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-13-bend-4",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-13-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-14",
+          "netId": "net-2",
+          "presentation": "bulk-dashed",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "M2",
+            "pinName": "B"
+          },
+          "legs": [
+            {
+              "id": "route-14-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-0",
+                "position": {
+                  "x": 640,
+                  "y": 330
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-1",
+                "position": {
+                  "x": 640,
+                  "y": 300
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-2",
+                "position": {
+                  "x": 500,
+                  "y": 300
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-3",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-3",
+                "position": {
+                  "x": 500,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-4",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-4",
+                "position": {
+                  "x": 470,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-5",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-5",
+                "position": {
+                  "x": 470,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-6",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-14-bend-6",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-14-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-15",
+          "netId": "net-2",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "VCM",
+            "pinName": "-"
+          },
+          "legs": [
+            {
+              "id": "route-15-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-15-bend-0",
+                "position": {
+                  "x": 300,
+                  "y": 370
+                }
+              }
+            },
+            {
+              "id": "route-15-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-15-bend-1",
+                "position": {
+                  "x": 500,
+                  "y": 370
+                }
+              }
+            },
+            {
+              "id": "route-15-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-15-bend-2",
+                "position": {
+                  "x": 500,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-15-leg-3",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-15-bend-3",
+                "position": {
+                  "x": 470,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-15-leg-4",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-15-bend-4",
+                "position": {
+                  "x": 470,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-15-leg-5",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-15-bend-5",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-15-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-16",
+          "netId": "net-2",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "VIN",
+            "pinName": "-"
+          },
+          "legs": [
+            {
+              "id": "route-16-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-16-bend-0",
+                "position": {
+                  "x": 840,
+                  "y": 480
+                }
+              }
+            },
+            {
+              "id": "route-16-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-16-bend-1",
+                "position": {
+                  "x": 570,
+                  "y": 480
+                }
+              }
+            },
+            {
+              "id": "route-16-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-16-bend-2",
+                "position": {
+                  "x": 570,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-16-leg-3",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-16-bend-3",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-16-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "route-17",
+          "netId": "net-2",
+          "start": {
+            "kind": "terminal",
+            "instanceId": "VDD",
+            "pinName": "-"
+          },
+          "legs": [
+            {
+              "id": "route-17-leg-0",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-0",
+                "position": {
+                  "x": 120,
+                  "y": 360
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-1",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-1",
+                "position": {
+                  "x": 300,
+                  "y": 360
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-2",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-2",
+                "position": {
+                  "x": 300,
+                  "y": 370
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-3",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-3",
+                "position": {
+                  "x": 500,
+                  "y": 370
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-4",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-4",
+                "position": {
+                  "x": 500,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-5",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-5",
+                "position": {
+                  "x": 470,
+                  "y": 410
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-6",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-6",
+                "position": {
+                  "x": 470,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-7",
+              "mode": "manual",
+              "to": {
+                "kind": "bend",
+                "bendId": "route-17-bend-7",
+                "position": {
+                  "x": 480,
+                  "y": 490
+                }
+              }
+            },
+            {
+              "id": "route-17-leg-end",
+              "mode": "manual",
+              "to": {
+                "kind": "endpoint",
+                "endpoint": {
+                  "kind": "terminal",
+                  "instanceId": "0_2",
+                  "pinName": "0"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "nets": [
+        {
+          "id": "net-1",
+          "terminals": [
+            {
+              "instanceId": "VDD",
+              "pinName": "+"
+            },
+            {
+              "instanceId": "R1",
+              "pinName": "1"
+            },
+            {
+              "instanceId": "R2",
+              "pinName": "1"
+            },
+            {
+              "instanceId": "vdd_1",
+              "pinName": "P"
+            }
+          ]
+        },
+        {
+          "id": "net-2",
+          "terminals": [
+            {
+              "instanceId": "VDD",
+              "pinName": "-"
+            },
+            {
+              "instanceId": "VCM",
+              "pinName": "-"
+            },
+            {
+              "instanceId": "VIN",
+              "pinName": "-"
+            },
+            {
+              "instanceId": "M1",
+              "pinName": "B"
+            },
+            {
+              "instanceId": "M2",
+              "pinName": "B"
+            },
+            {
+              "instanceId": "M3",
+              "pinName": "S"
+            },
+            {
+              "instanceId": "M3",
+              "pinName": "B"
+            },
+            {
+              "instanceId": "0_2",
+              "pinName": "0"
+            }
+          ]
+        },
+        {
+          "id": "net-3",
+          "terminals": [
+            {
+              "instanceId": "VCM",
+              "pinName": "+"
+            },
+            {
+              "instanceId": "M1",
+              "pinName": "G"
+            }
+          ]
+        },
+        {
+          "id": "net-4",
+          "terminals": [
+            {
+              "instanceId": "VIN",
+              "pinName": "+"
+            },
+            {
+              "instanceId": "M2",
+              "pinName": "G"
+            }
+          ]
+        },
+        {
+          "id": "net-5",
+          "terminals": [
+            {
+              "instanceId": "M1",
+              "pinName": "D"
+            },
+            {
+              "instanceId": "R1",
+              "pinName": "2"
+            }
+          ]
+        },
+        {
+          "id": "net-6",
+          "terminals": [
+            {
+              "instanceId": "M1",
+              "pinName": "S"
+            },
+            {
+              "instanceId": "M2",
+              "pinName": "S"
+            },
+            {
+              "instanceId": "M3",
+              "pinName": "D"
+            }
+          ]
+        },
+        {
+          "id": "net-7",
+          "terminals": [
+            {
+              "instanceId": "M2",
+              "pinName": "D"
+            },
+            {
+              "instanceId": "R2",
+              "pinName": "2"
+            }
+          ]
+        },
+        {
+          "id": "net-8",
+          "terminals": [
+            {
+              "instanceId": "M3",
+              "pinName": "G"
+            },
+            {
+              "instanceId": "io_8",
+              "pinName": "P"
+            }
+          ]
+        }
+      ],
+      "junctions": [],
+      "annotations": [
+        {
+          "id": "label-VDD",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "VDD"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "VDD",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 130,
+              "y": 180
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-VCM",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "VCM"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "VCM",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 310,
+              "y": 300
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-VIN",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "VIN"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "VIN",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 850,
+              "y": 300
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-M1",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "M1"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "M1",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 480,
+              "y": 300
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-M2",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "M2"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "M2",
+            "localOffset": {
+              "x": -10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 660,
+              "y": 300
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-M3",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "M3"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "M3",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 570,
+              "y": 420
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-R1",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "R1"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "R1",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 490,
+              "y": 180
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        },
+        {
+          "id": "label-R2",
+          "kind": "instance-label",
+          "binding": {
+            "kind": "instance-reference",
+            "instanceId": "R2"
+          },
+          "anchor": {
+            "kind": "object",
+            "objectId": "R2",
+            "localOffset": {
+              "x": 10,
+              "y": -30
+            },
+            "fallbackPosition": {
+              "x": 670,
+              "y": 180
+            }
+          },
+          "alignment": "middle",
+          "rotation": 0,
+          "locked": false
+        }
+      ],
+      "connectivityEvidence": [
+        {
+          "id": "claim-vdd_1",
+          "kind": "name-claim",
+          "netId": "net-1",
+          "name": "vdd",
+          "scope": "global",
+          "powerDomain": "vdd",
+          "owner": {
+            "kind": "power-marker",
+            "objectId": "vdd_1"
+          }
+        },
+        {
+          "id": "claim-0_2",
+          "kind": "name-claim",
+          "netId": "net-2",
+          "name": "0",
+          "scope": "global",
+          "powerDomain": "ground",
+          "owner": {
+            "kind": "power-marker",
+            "objectId": "0_2"
+          }
+        },
+        {
+          "id": "hint-net-1",
+          "kind": "net-name-hint",
+          "netId": "net-1",
+          "sourceName": "vdd",
+          "origin": "legacy-explicit-net-property"
+        },
+        {
+          "id": "hint-net-3",
+          "kind": "net-name-hint",
+          "netId": "net-3",
+          "sourceName": "inp",
+          "origin": "legacy-explicit-net-property"
+        },
+        {
+          "id": "hint-net-4",
+          "kind": "net-name-hint",
+          "netId": "net-4",
+          "sourceName": "inn",
+          "origin": "legacy-explicit-net-property"
+        },
+        {
+          "id": "hint-net-5",
+          "kind": "net-name-hint",
+          "netId": "net-5",
+          "sourceName": "d1",
+          "origin": "legacy-explicit-net-property"
+        },
+        {
+          "id": "hint-net-6",
+          "kind": "net-name-hint",
+          "netId": "net-6",
+          "sourceName": "tail",
+          "origin": "legacy-explicit-net-property"
+        },
+        {
+          "id": "hint-net-7",
+          "kind": "net-name-hint",
+          "netId": "net-7",
+          "sourceName": "d2",
+          "origin": "legacy-explicit-net-property"
+        },
+        {
+          "id": "hint-net-8",
+          "kind": "net-name-hint",
+          "netId": "net-8",
+          "sourceName": "nbias",
+          "origin": "legacy-explicit-net-property"
+        }
+      ],
+      "constraints": [],
+      "layoutGroups": [],
+      "noConnects": [],
+      "drafting": {
+        "objects": []
+      },
+      "sourceStatus": "in-sync",
+      "revision": 0
+    }
+  ],
+  "externalSubcircuitDefinitions": [],
+  "simulationFolders": [],
+  "source": {
+    "dialect": "none",
+    "entry": null,
+    "files": [],
+    "sourcePolicy": "copy"
+  },
+  "symbolLibrary": {
+    "hash": "razavi-reference-v1",
+    "id": "razavi-symbols",
+    "version": "1"
+  },
+  "structureRevision": 0
+}

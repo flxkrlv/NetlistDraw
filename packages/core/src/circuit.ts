@@ -466,8 +466,10 @@ export function buildCircuitModel(document: NetlistDocument, options: CircuitOpt
           );
           continue;
         }
-        const nets = blockNets(instance, child, allocator, vdd, gnd, bag);
-        blocks.push({ regionId: instance.name, name: instance.name, nets });
+        const bindings = blockNets(instance, child, allocator, bag);
+        const nets = bindings.filter((net) => !isPowerNet(net.name, vdd, gnd));
+        const supplyNets = bindings.filter((net) => isPowerNet(net.name, vdd, gnd));
+        blocks.push({ regionId: instance.name, name: instance.name, nets, ...(supplyNets.length ? { supplyNets } : {}) });
         blockModules.set(instance.name, child.name);
         continue;
       }
@@ -517,8 +519,6 @@ function blockNets(
   instance: ParsedInstance,
   child: { name: string; ports: string[]; instances: ParsedInstance[] },
   allocator: NetAllocator,
-  vdd: string,
-  gnd: string,
   bag: DiagnosticBag,
 ): HierarchyBlock["nets"] {
   const nets: HierarchyBlock["nets"] = [];
@@ -532,7 +532,6 @@ function blockNets(
   const count = Math.min(child.ports.length, instance.nodes.length);
   for (let i = 0; i < count; i++) {
     const name = instance.nodes[i];
-    if (isPowerNet(name, vdd, gnd)) continue;
     nets.push({
       netId: allocator.id(name),
       name,

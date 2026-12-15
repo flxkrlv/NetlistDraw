@@ -3,13 +3,22 @@
 **Automatic Schematic Generation from SPICE Netlists**
 
 [Live demo](https://flxkrlv.github.io/NetlistDraw/) ·
-[GitHub repository](https://github.com/flxkrlv/NetlistDraw) ·
+[Editable Analog Canvas export](#continue-editing-in-analog-canvas) ·
 [Related project: mmo-chip-a](https://github.com/flxkrlv/mmo-chip-a)
 
-NetlistDraw parses SPICE, CDL, and Spectre netlists, lays out analog circuits
-using transistor connectivity and ELK, and exports schematics to SVG, PNG, Analog Canvas, and
-RNL. Its browser app is a static single-page application; netlists are
-processed locally in the browser.
+NetlistDraw turns SPICE, CDL, and Spectre netlists into readable schematics.
+It recognizes analog structures from device and terminal connectivity, uses
+them to guide placement and wiring, and falls back to ELK when the semantic
+layout doesn't apply. Export to SVG, PNG, Analog Canvas, or RNL. The browser
+app processes netlists locally.
+
+![Side by side in Analog Canvas: native netlist import and NetlistDraw auto-layout for AMSchem Bandgap 14, DISO easy 01, LDO medium 02, and a bipolar OTA](docs/images/analog-canvas-layout-examples.gif)
+
+Both views are captured in the published Analog Canvas editor. The left shows
+the native **SPICE / SCS** import with routing guides; the right opens the
+editable, placed-and-wired Project that NetlistDraw generated from the same
+file. The [AMSchem demo copies](examples/amschem/README.md#analog-canvas-comparison)
+add generic device models and placeholder values so both tools can open them.
 
 ## Try it online
 
@@ -22,8 +31,11 @@ Each push to `main` deploys the static app.
 
 ## Analog layout
 
-**Automatic** is the default. It aligns current paths, turns differential
-inputs outward and faces mirror devices toward their shared control net.
+**Automatic** tries the semantic engine first. It aligns current paths, turns
+differential inputs outward and faces mirror devices toward their shared
+control net. When it cannot lay out a circuit, Auto uses ELK's layered layout
+and orthogonal routing. The two-section RC ladder is an example of this path.
+If every ELK configuration fails, a basic grid layout is the last fallback.
 The same transistor can participate in several structures. In this example
 Q5 is both the pair's tail and part of the bias mirror:
 
@@ -126,20 +138,35 @@ Releases are published from tags (`v*`) by `.github/workflows/release.yml`.
 
 ## Continue editing in Analog Canvas
 
-NetlistDraw can export a generated schematic as an **Analog Canvas project**.
-Choose **Analog Canvas project** in the export selector and download the
-`.icproj.json` file, then import it at
-[analog-canvas.tokenzhang.com](https://analog-canvas.tokenzhang.com/). You can
-continue editing the schematic there as a full project, rather than only viewing
-the SVG.
+NetlistDraw exports placed symbols, wires and Cells as an editable
+[Analog Canvas](https://analog-canvas.tokenzhang.com/editor) project.
+Try these examples:
 
-Analog Canvas is also experimenting with exports to commercial EDA tools such
-as Virtuoso. Those downstream EDA export paths are experimental features of
-Analog Canvas; NetlistDraw exports the editable Analog Canvas project format.
+| Circuit | Auto layout | Files |
+|---|---|---|
+| AMSchem Bandgap 14 | Semantic | [Demo Spectre](examples/amschem/canvas-demo/AMSchem-Bandgap-14-demo.scs) · [Analog Canvas](examples/amschem/canvas-demo/AMSchem-Bandgap-14.icproj.json) |
+| AMSchem DISO easy 01 | Semantic | [Demo Spectre](examples/amschem/canvas-demo/AMSchem-DISO-easy-01-demo.scs) · [Analog Canvas](examples/amschem/canvas-demo/AMSchem-DISO-easy-01.icproj.json) |
+| AMSchem LDO medium 02 | Semantic | [Demo Spectre](examples/amschem/canvas-demo/AMSchem-LDO-medium-02-demo.scs) · [Analog Canvas](examples/amschem/canvas-demo/AMSchem-LDO-medium-02.icproj.json) |
+| Bipolar OTA | Semantic | [SPICE](examples/bipolar-ota.sp) · [Analog Canvas](examples/bipolar-ota.icproj.json) |
 
-Many thanks and respect to the Analog Canvas authors for building the project
-format and editor that make this handoff possible:
-[Analog Canvas](https://analog-canvas.tokenzhang.com/).
+1. In NetlistDraw, choose **Export → Analog Canvas project** and click **Download**.
+2. In Analog Canvas, choose **File → Import → Project File…** and select the
+   `.icproj.json`. Edit it there and use **File → Export → Project File…** to
+   save a local copy.
+
+The CLI can generate the same project:
+
+```sh
+npx @netlistdraw/cli examples/diff-pair.sp --name "Differential pair" -o diff-pair.icproj.json
+```
+
+Explicit MOS body connections use Analog Canvas's dashed bulk leads and
+retain their electrical net, including when bulk and source are on different
+nets. The examples use generic devices; SKY130 and other PDK-specific device
+mappings have not been validated. Use the original netlist for
+simulation: model cards and library dependencies are not carried over, and
+Analog Canvas can reorder formal supply pins and their matching call arguments
+when it writes SPICE.
 
 ## Example: Bandgap 06
 

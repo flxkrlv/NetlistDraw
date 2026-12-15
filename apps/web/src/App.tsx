@@ -30,8 +30,11 @@ import amsDidoMedium02 from "../../../examples/amschem/AMSchem-DIDO-medium-02.sc
 import amsDisoEasy01 from "../../../examples/amschem/AMSchem-DISO-easy-01.scs?raw";
 import amsLdoMedium02 from "../../../examples/amschem/AMSchem-LDO-medium-02.scs?raw";
 import amsSiso01 from "../../../examples/amschem/AMSchem-SISO-01.scs?raw";
+import diffPair from "../../../examples/diff-pair.sp?raw";
+import hierarchicalInverter from "../../../examples/hierarchical-inverter.sp?raw";
 import ota from "../../../examples/bipolar-ota.sp?raw";
 import cascode from "../../../examples/cascode-mirror.sp?raw";
+import rcLadder from "../../../examples/rc-ladder.sp?raw";
 import opamp from "../../../examples/opamp-2stage.sp?raw";
 import bandgap from "../../../examples/bandgap.sp?raw";
 import commonSource from "../../../examples/common-source.sp?raw";
@@ -47,24 +50,11 @@ M1 d1 d1 0 nch w=2u l=0.18u
 M2 out d1 0 nch w=2u l=0.18u
 RLOAD vdd out 10k
 `,
-  "Differential pair": `VDD vdd 0 1.8
-VINP inp 0 0.9
-VINN inn 0 0.9
-M1 d1 inp tail nch w=4u l=0.5u
-M2 d2 inn tail nch w=4u l=0.5u
-M3 tail nbias 0 nch w=8u l=1u
-R1 vdd d1 5k
-R2 vdd d2 5k
-`,
-  "Hierarchical inverter": `.subckt inv a y vdd vss
-MP y a vdd vdd pch w=4u l=0.18u
-MN y a vss vss nch w=2u l=0.18u
-.ends inv
-X1 in out VDD 0 inv
-CL out 0 10f
-`,
+  "Differential pair": diffPair,
+  "Hierarchical inverter": hierarchicalInverter,
   "Bipolar OTA": ota,
   "Cascoded mirror": cascode,
+  "Two-section RC filter": rcLadder,
   "Two-stage op amp": opamp,
   "Common source": commonSource,
   "Bandgap": bandgap,
@@ -110,12 +100,17 @@ export function App() {
   const [result, setResult] = useState<GenerateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [exportError, setExportError] = useState("");
   const [format, setFormat] = useState<ExportFormat>("svg");
   const [theme, setTheme] = usePersistentState<Theme>("theme", "dark");
 
   const [scopeKey, setScopeKey] = useState("");
   const activeCell = activeCellId ? result?.cells?.find((cell) => cell.id === activeCellId) : undefined;
   const canvasCircuit = activeCell?.scene.circuit ?? result?.circuit;
+  const generatedLayout = activeCell?.scene.layout ?? result?.layout;
+  const appliedEngine = generatedLayout?.usedFallback ? "Grid fallback"
+    : generatedLayout?.engine === "semantic" ? "Semantic layout"
+    : generatedLayout?.engine === "elk" ? "ELK" : undefined;
   const exportCells = activeCell ? [] : result?.cells?.map(cell => ({
     ...cell, scene: drawings.get(cell.scene) ?? cell.scene,
   }));
@@ -141,6 +136,7 @@ export function App() {
   async function generate(sourceText = source, showHierarchyOverride = showHierarchy) {
     setBusy(true);
     setError("");
+    setExportError("");
     try {
       const generated = await generateSchematic(sourceText, {
         flatten: !showHierarchyOverride,
@@ -172,6 +168,7 @@ export function App() {
 
   function download() {
     if (!result) return;
+    setExportError("");
     const original = activeCell?.scene ?? result.scene;
     const scene = drawings.get(original) ?? original;
     let data: string;
@@ -182,7 +179,7 @@ export function App() {
       filename = `${safeName(scene.title)}.svg`;
       mime = "image/svg+xml";
     } else {
-      const { project, warnings } = exportAnalogCanvas(scene, { cells: exportCells });
+      const { project, warnings, incomplete } = exportAnalogCanvas(scene, { cells: exportCells });
       setResult({
         ...result,
         diagnostics: [
@@ -190,6 +187,10 @@ export function App() {
           ...warnings.map(message => ({ code: "export/analog-canvas", severity: "warning" as const, message })),
         ],
       });
+      if (incomplete.length) {
+        setExportError(incomplete.join("\n"));
+        return;
+      }
       data = JSON.stringify(project, null, 2);
       filename = `${safeName(scene.title)}.icproj.json`;
       mime = "application/json";
@@ -231,7 +232,8 @@ export function App() {
 
           <section className="panel settings">
             <div className="panel-heading">
-              <div><h2>Layout</h2><p>{engine === "elk" ? "ELK" : engine === "semantic" ? "Analog" : "Automatic"} placement</p></div>
+               <div><h2>Layout</h2><p>{engine === "auto" && appliedEngine ? `Auto · ${appliedEngine}`
+                 : engine === "elk" ? "ELK placement" : engine === "semantic" ? "Analog placement" : "Automatic placement"}</p></div>
               <button
                 type="button"
                 className={`icon-button ${settingsOpen ? "active" : ""}`}
@@ -303,7 +305,7 @@ export function App() {
             {result && <div className="stats"><span><b>{result.stats.devices}</b> devices</span><span><b>{result.stats.nets}</b> nets</span><span><b>{result.stats.blocks}</b> blocks</span></div>}
           </section>
 
-          {(error || result?.diagnostics.some((d) => d.severity === "warning")) && <section className={`diagnostics ${error ? "has-error" : ""}`}><h2>{error ? "Could not generate" : "Diagnostics"}</h2>{error && <pre>{error}</pre>}{result?.diagnostics.filter((d) => d.severity === "warning" || d.severity === "error").map((d, index) => <p key={`${d.code}-${index}`}><b>{d.code}</b> {d.message}</p>)}</section>}
+           {(error || exportError || result?.diagnostics.some((d) => d.severity === "warning")) && <section className={`diagnostics ${error || exportError ? "has-error" : ""}`}><h2>{error ? "Could not generate" : exportError ? "Analog Canvas export incomplete" : "Diagnostics"}</h2>{(error || exportError) && <pre>{error || exportError}</pre>}{result?.diagnostics.filter((d) => d.severity === "warning" || d.severity === "error").map((d, index) => <p key={`${d.code}-${index}`}><b>{d.code}</b> {d.message}</p>)}</section>}
         </aside>
 
         <section className="canvas-area">

@@ -1,6 +1,6 @@
 {
   "name": "@netlistdraw/cli",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Headless command-line interface for NetlistDraw.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "netlistdraw": "0.2.1",
+    "netlistdraw": "0.2.2",
     "sharp": "0.34.2"
   }
 }

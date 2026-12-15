@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { generateSchematic } from "../src/generate";
 
@@ -76,11 +77,91 @@ R1 out 0 10k
 `;
     const result = await generateSchematic(text, { output: { format: "analog-canvas" } });
     expect(result.cells).toHaveLength(1);
-    const project = result.project as { documents: Array<{ name: string; netlist: { terminals: unknown[] } }> };
+    const project = result.project as { documents: Array<{ netlist: { terminals: Array<{ name: string }> } }> };
     expect(project.documents.length).toBe(2);
+    expect(project.documents[1].netlist.terminals.map(({ name }) => name)).toEqual(["a", "y", "vdd", "vss"]);
     const cell = result.cells![0];
     expect(cell.name).toBe("X1");
     expect(cell.scene.circuit.devices.map((d) => d.instanceName)).toEqual(["M1", "M2"]);
     expect(cell.scene.circuit.ports.map((p) => p.name).sort()).toEqual(["a", "vdd", "vss", "y"]);
+  });
+
+  it("exports a supply-only Cell call and a scaled current source", async () => {
+    const result = await generateSchematic(`.subckt bias vdd vss
+I1 vdd vss 20u
+.ends
+X1 VDD 0 bias
+V1 VDD 0 1.8`, { output: { format: "analog-canvas" } });
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+    const docs = result.project!.documents as Array<{
+      instances: Array<{ id: string; reference?: string; netlist?: { parameters: Record<string, string> } }>;
+      nets: Array<{ terminals: Array<{ instanceId: string; pinName: string }> }>;
+    }>;
+    const parent = docs[0];
+    const block = parent.instances.find(({ reference }) => reference === "X1")!;
+    const source = parent.instances.find(({ reference }) => reference === "V1")!;
+    expect(parent.nets.map(({ terminals }) => terminals)).toEqual(expect.arrayContaining([
+      expect.arrayContaining([{ instanceId: block.id, pinName: "vdd" }, { instanceId: source.id, pinName: "+" }]),
+      expect.arrayContaining([{ instanceId: block.id, pinName: "vss" }, { instanceId: source.id, pinName: "-" }]),
+    ]));
+    expect(docs[1].instances.find(({ reference }) => reference === "I1")?.netlist?.parameters.dc).toBe("20u");
+  });
+
+  it("does not return an Analog Canvas project when an instance was omitted", async () => {
+    const result = await generateSchematic("R1 vin 0 1k\nX1 vin 0 missing", { output: { format: "analog-canvas" } });
+    expect(result.ok).toBe(false);
+    expect(result.project).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      code: "export/analog-canvas-incomplete",
+      severity: "error",
+      message: expect.stringContaining("X1"),
+    }));
+  });
+
+  it("exports explicit MOS body connections as Canvas bulk leads without changing BJT base wires", async () => {
+    const result = await generateSchematic(`.subckt stage in out vss bias
+M1 out in vss bias nch w=1u l=0.18u
+Q1 out in vss npn
+.ends`, { output: { format: "analog-canvas" } });
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+    type Pin = { instanceId: string; pinName: string };
+    const [doc] = result.project!.documents as Array<{
+      nets: Array<{ id: string; terminals: Pin[] }>;
+      netlist: { terminals: Array<{ name: string; netId: string }> };
+      routes: Array<{ start: Pin; legs: Array<{ to: { endpoint?: Pin } }>; presentation?: string }>;
+    }>;
+    const body = { instanceId: "M1", pinName: "B" };
+    const base = { instanceId: "Q1", pinName: "B" };
+    const bias = doc.netlist.terminals.find(({ name }) => name === "bias")!;
+    expect(doc.nets.find(({ id }) => id === bias.netId)?.terminals).toContainEqual(body);
+    const routesAt = (pin: Pin) => doc.routes.filter((route) =>
+      [route.start, route.legs.at(-1)?.to.endpoint].some((endpoint) =>
+        endpoint?.instanceId === pin.instanceId && endpoint.pinName === pin.pinName),
+    );
+    expect(routesAt(body).map(({ presentation }) => presentation)).toEqual(["bulk-dashed"]);
+    expect(routesAt(base).map(({ presentation }) => presentation)).toEqual([undefined]);
+  });
+
+  it("uses one interface owner per drawn copy of a distributed formal supply", async () => {
+    const text = readFileSync(new URL("../../../examples/amschem/AMSchem-LDO-medium-02.scs", import.meta.url), "utf8");
+    const result = await generateSchematic(text, { layout: { rails: "distributed" }, output: { format: "analog-canvas" } });
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+    const [doc] = result.project!.documents as Array<{
+      netlist: { terminals: Array<{ name: string; netId: string; interfaceInstanceIds: string[] }> };
+    }>;
+    const supplies = doc.netlist.terminals.filter(({ name }) => name === "VSS");
+    expect(supplies.length).toBeGreaterThan(1);
+    expect(new Set(supplies.map(({ netId }) => netId)).size).toBe(1);
+    expect(supplies.every(({ interfaceInstanceIds }) => interfaceInstanceIds.length === 1)).toBe(true);
+  });
+
+  it("exports the DC value of a Spectre current source without the assignment prefix", async () => {
+    const result = await generateSchematic(`subckt test p n
+Iss (p n) isource dc=20u
+ends test`, { output: { format: "analog-canvas" } });
+    const [doc] = result.project!.documents as Array<{
+      instances: Array<{ reference: string; netlist: { parameters: Record<string, string> } }>;
+    }>;
+    expect(doc.instances.find(({ reference }) => reference === "Iss")?.netlist.parameters.dc).toBe("20u");
   });
 });

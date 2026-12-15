@@ -1,0 +1,25 @@
+simulator lang=spectre
+// AMSchem Core40 topology. Generic models and values added for the visual comparison.
+model pmos mos1 type=p
+model nmos mos1 type=n
+
+subckt base_LDO__ldo_medium_02 VSS Vbias Vhias net1 Vrias
+    Ma1_1 (net4 net25 net1 net1) pmos w=2u l=1u
+    Ma2 (net10 net24 net29 net29) nmos w=2u l=1u
+    Ma1_2 (net2 net25 net29 net29) nmos w=2u l=1u
+    Ma4 (net10 net2 net1 net1) pmos w=2u l=1u
+    Ms (Vou net10 net1 net1) pmos w=2u l=1u
+    Mp4 (net28 Vhias VSS VSS) nmos w=2u l=1u
+    Mp (net13 net4 net1 net1) pmos w=2u l=1u
+    Mys (net4 net28 VSS VSS) nmos w=2u l=1u
+    Ma3 (net2 net2 net1 net1) pmos w=2u l=1u
+    Mp2 (net4 net4 net1 net1) pmos w=2u l=1u
+    Mas (net29 Vrias VSS VSS) nmos w=2u l=1u
+    C (net13 net24) capacitor c=1p
+    Ma7 (Vou Vbias VSS VSS) nmos w=2u l=1u
+    Rc (net46 net13) resistor r=1k
+    Rp2 (net24 VSS) resistor r=1k
+    Rp1 (net13 net24) resistor r=1k
+    Mna (net28 Vou net4 net4) pmos w=2u l=1u
+    Cc (Vou net46) capacitor c=1p
+ends base_LDO__ldo_medium_02

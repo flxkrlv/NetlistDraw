@@ -169,10 +169,15 @@ export async function generateSchematic(text: string, options: GenerateOptions =
       cells,
       name: options.output?.canvas?.name ?? scene.title,
     });
-    result.project = exported.project as Record<string, unknown>;
+    if (result.ok && exported.incomplete.length === 0) result.project = exported.project;
     for (const warning of exported.warnings) {
       result.diagnostics.push({ severity: "warning", code: "export/analog-canvas", message: warning });
     }
+    for (const message of exported.incomplete) {
+      result.diagnostics.push({ severity: "error", code: "export/analog-canvas-incomplete", message });
+    }
+    result.stats.errors += exported.incomplete.length;
+    result.ok = result.ok && exported.incomplete.length === 0;
     result.warnings.push(...exported.warnings);
     result.stats.warnings = result.warnings.length;
   }

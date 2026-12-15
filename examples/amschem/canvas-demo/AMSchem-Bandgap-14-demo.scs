@@ -1,0 +1,21 @@
+simulator lang=spectre
+// AMSchem Core40 topology. Generic models and values added for the visual comparison.
+model pmos mos1 type=p
+model nmos mos1 type=n
+model pnp bjt type=pnp
+
+subckt base_Bandgap__Bandgap_14 VDD Vbg
+    M2 (net21 net19 VDD VDD) pmos w=2u l=1u
+    M5 (net23 net21 VDD VDD) pmos w=2u l=1u
+    M7 (Vbg net21 VDD VDD) pmos w=2u l=1u
+    M4 (net21 net23 net25 net25) nmos w=2u l=1u
+    M6 (net23 net23 net26 net26) nmos w=2u l=1u
+    M3 (net19 net23 net27 net27) nmos w=2u l=1u
+    Q3 (net28 net28 net26) pnp
+    R2_1 (Vbg net29) resistor r=1k
+    Q4 (net28 net28 net29) pnp
+    Q2 (net28 net28 net25) pnp
+    R2_2 (net27 net30) resistor r=1k
+    Q1 (net28 net28 net30) pnp
+    M1 (net19 net19 VDD VDD) pmos w=2u l=1u
+ends base_Bandgap__Bandgap_14

@@ -20,7 +20,6 @@ import manifest from "../package.json";
 import {
   generateSchematic,
   renderSchematicSvg,
-  exportAnalogCanvas,
   type GenerateOptions,
   type GenerateResult,
   type LayoutDirection,
@@ -561,10 +560,12 @@ async function run(options: CliOptions): Promise<number> {
 
   const failed = !result.ok;
   if (failed) {
+    const message = result.diagnostics.find((d) => d.severity === "error")?.message ?? "generation failed";
+    if (!options.verbose || options.quiet) process.stderr.write(`netlistdraw: ${message}\n`);
     emitReport(
       {
         ok: false,
-        error: { code: "generate/failed", message: result.diagnostics.find((d) => d.severity === "error")?.message ?? "generation failed" },
+        error: { code: "generate/failed", message },
         diagnostics: result.diagnostics,
         warnings: result.warnings,
       },
@@ -600,15 +601,8 @@ async function run(options: CliOptions): Promise<number> {
     if (outputPath) writeFileSync(outputPath, result.png);
     else process.stdout.write(result.png);
   } else if (format === "analog-canvas") {
-    const project =
-      result.project ??
-      (exportAnalogCanvas(result.scene, {
-        grid: options.grid,
-        routes: options.routes,
-        name: options.name,
-        cells: result.cells,
-      }).project as Record<string, unknown>);
-    const json = `${JSON.stringify(project, null, 2)}\n`;
+    if (!result.project) throw new Error("Analog Canvas export produced no project");
+    const json = `${JSON.stringify(result.project, null, 2)}\n`;
     if (outputPath) writeFileSync(outputPath, json, "utf8");
     else process.stdout.write(json);
   } else if (format === "rnl") {

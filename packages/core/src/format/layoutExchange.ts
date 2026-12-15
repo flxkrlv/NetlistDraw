@@ -155,10 +155,13 @@ export interface LayoutExchangeDocument {
   instances: ExchangeInstance[];
   nets: ExchangeNet[];
   routes: ExchangeRoute[];
+  /** Source order for explicitly declared Cell pins. */
+  portOrder?: string[];
   /** Child Cells of the hierarchy blocks this document places. */
   cells?: LayoutExchangeCell[];
   /** Things that were dropped or approximated, for the user to review. */
   warnings: string[];
+  incomplete?: string[];
 }
 
 // ── Inputs ──────────────────────────────────────────────────────
@@ -207,6 +210,7 @@ export interface LayoutExchangeInput {
   orientations: Record<string, DeviceOrientationLike>;
   wires: Map<number, WireData>;
   namedNets: Map<number, string>;
+  portOrder?: number[];
   /** Child Cells referenced by this document's hierarchy blocks. */
   cells?: LayoutExchangeCell[];
   /** Technology values the canvas already uses for R/C labels. */
@@ -607,6 +611,7 @@ export function buildLayoutExchange(
   const { table, nodes, positions, orientations, wires, namedNets } = input;
   const cells = input.cells ?? [];
   const cellIds = new Set(cells.map((cell) => cell.id));
+  const incomplete: string[] = [];
   const grid = input.grid ?? 10;
   const scale = input.scale ?? 1;
   const now = input.now ?? (() => new Date());
@@ -651,15 +656,18 @@ export function buildLayoutExchange(
     const pos = positions[node.key];
     if (!pos) {
       warn(`node ${node.key} has no position — left out`);
+      incomplete.push(`Node ${node.key} has no position.`);
       continue;
     }
     const terminals = nodeTerminals(node);
 
     if (node.kind === "block") {
-      if (node.cellId && !cellIds.has(node.cellId))
+      if (node.cellId && !cellIds.has(node.cellId)) {
         warn(
           `hierarchy block ${node.key} names cell "${node.cellId}" that this document does not carry — the block is left out of the project`,
         );
+        incomplete.push(`Hierarchy block ${node.key} has no exported Cell.`);
+      }
       const id = `mmo:block:${sanitizeId(node.key.replace(/^blk:/, ""))}`;
       const symbol: ExchangeSymbol = {
         id,
@@ -708,6 +716,7 @@ export function buildLayoutExchange(
     const template = templateOf(node);
     if (!template) {
       warn(`node ${node.key} has no symbol template — left out`);
+      incomplete.push(`Node ${node.key} has no symbol template.`);
       continue;
     }
     const symbol = symbolForTemplate(template);
@@ -731,6 +740,7 @@ export function buildLayoutExchange(
         warn(
           `terminal ${term.name} of ${node.key} has no symbol pin — it is unwired in the export`,
         );
+        incomplete.push(`Terminal ${term.name} of ${node.key} has no symbol pin.`);
         continue;
       }
       const direction = directionOf(skinPin, template);
@@ -922,6 +932,7 @@ export function buildLayoutExchange(
     if (symbol.pins.length > 0) continue;
     dropped.add(symbol.id);
     warn(`symbol ${symbol.name} has no resolvable pins — dropped`);
+    incomplete.push(`Symbol ${symbol.name} has no resolvable pins.`);
   }
   const keptInstances = instances.filter((i) => !dropped.has(i.symbolId));
   const keptIds = new Set(keptInstances.map((i) => i.id));
@@ -944,6 +955,8 @@ export function buildLayoutExchange(
     },
     grid,
     scale,
+    ...(input.portOrder ? { portOrder: input.portOrder.map((id) => `net-${id}`) } : {}),
+    ...(incomplete.length ? { incomplete } : {}),
     symbols: [...symbols.values()].filter((s) => !dropped.has(s.id)),
     instances: keptInstances,
     nets: keptNets,

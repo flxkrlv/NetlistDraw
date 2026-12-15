@@ -1,4 +1,5 @@
 * Self-biased cascoded NMOS mirror with explicit bulk nodes
+.model nch NMOS
 .subckt cascode out VDD VSS
 M1 a a VSS VSS nch w=10u l=1u
 M2 b a VSS VSS nch w=10u l=1u

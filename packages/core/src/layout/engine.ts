@@ -169,6 +169,8 @@ export interface HierarchyBlock {
   /** External nets this block exposes as ports:
    *  direction input → pin on the LEFT (WEST), output → RIGHT (EAST). */
   nets: Array<{ netId: number; name: string; formalName?: string; direction: "input" | "output" }>;
+  /** Supply bindings omitted from the drawing, but required to export a Cell call. */
+  supplyNets?: HierarchyBlock["nets"];
 }
 
 /**

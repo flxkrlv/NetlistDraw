@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netlistdraw/react": "0.2.3",
-    "netlistdraw": "0.2.1",
+    "@netlistdraw/react": "0.2.4",
+    "netlistdraw": "0.2.2",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "zustand": "5.0.2"

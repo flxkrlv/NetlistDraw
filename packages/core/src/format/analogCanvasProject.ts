@@ -63,6 +63,8 @@ export interface ConvertStats {
 export interface ConvertResult {
   project: Record<string, unknown>;
   warnings: string[];
+  /** Source components or connections that the Project could not represent. */
+  incomplete: string[];
   stats: ConvertStats;
 }
 
@@ -341,7 +343,8 @@ const STOCK: Record<string, StockSymbol> = {
       { name: "D", at: { x: 10, y: -20 }, direction: "north" },
       { name: "G", at: { x: -20, y: 0 }, direction: "west" },
       { name: "S", at: { x: 10, y: 20 }, direction: "south" },
-      { name: "B", at: { x: 20, y: 0 }, direction: "east" },
+      // The default textbook variant exposes B through an auxiliary landing.
+      { name: "B", at: { x: 0, y: 0 }, direction: "east" },
     ],
     aliases: { D: "D", G: "G", S: "S", B: "B" },
     base: 0,
@@ -354,7 +357,7 @@ const STOCK: Record<string, StockSymbol> = {
       { name: "D", at: { x: 10, y: 20 }, direction: "south" },
       { name: "G", at: { x: -20, y: 0 }, direction: "west" },
       { name: "S", at: { x: 10, y: -20 }, direction: "north" },
-      { name: "B", at: { x: 20, y: 0 }, direction: "east" },
+      { name: "B", at: { x: 0, y: 0 }, direction: "east" },
     ],
     aliases: { D: "D", G: "G", S: "S", B: "B" },
     base: 0,
@@ -797,8 +800,13 @@ export function convertLayoutToProject(
   }
 
   const warnings = [...(layout.warnings ?? [])];
+  const incomplete = new Set(layout.incomplete ?? []);
   const warn = (message: string) => {
     if (!warnings.includes(message)) warnings.push(message);
+  };
+  const omit = (message: string) => {
+    warn(message);
+    incomplete.add(message);
   };
 
   const grid = Math.max(1, Math.round(num(options.grid ?? layout.grid, 10)));
@@ -823,6 +831,7 @@ export function convertLayoutToProject(
     document: Record<string, unknown>;
     terminals: CellInterfaceTerminal[];
     geometry: CellGeometry;
+    usesDeclaredPorts: boolean;
   }
   const convertedCells = new Map<string, ConvertedCell>();
   const usedCellNames = new Set<string>([cellName(title).toLowerCase()]);
@@ -831,7 +840,7 @@ export function convertLayoutToProject(
     for (const cell of layout.cells ?? []) {
       if (!cell?.document) continue;
       if (cell.document.format !== "mmo.schematic-layout") {
-        warn(
+        omit(
           `hierarchy cell "${cell.name || cell.id}" is not an mmo.schematic-layout document — left out`,
         );
         continue;
@@ -847,6 +856,7 @@ export function convertLayoutToProject(
       );
       for (const message of sub.warnings)
         if (!warnings.includes(message)) warnings.push(message);
+      for (const message of sub.incomplete) incomplete.add(`${cell.name || cell.id}: ${message}`);
       const document = (
         sub.project.documents as Array<Record<string, unknown>>
       )[0]!;
@@ -861,7 +871,13 @@ export function convertLayoutToProject(
         name,
       };
       document.netlist = netlist;
-      const terminals = (netlist.terminals ?? []) as CellInterfaceTerminal[];
+      const terminalNames = new Set<string>();
+      const terminals = ((netlist.terminals ?? []) as CellInterfaceTerminal[]).filter((terminal) => {
+        const key = terminal.name.toLowerCase();
+        if (terminalNames.has(key)) return false;
+        terminalNames.add(key);
+        return true;
+      });
       const geometry = cellGeometry(terminals);
       document.presentation = {
         ...((document.presentation as Record<string, unknown> | undefined) ?? {}),
@@ -874,6 +890,7 @@ export function convertLayoutToProject(
         document,
         terminals,
         geometry,
+        usesDeclaredPorts: cell.document.portOrder !== undefined,
       });
     }
   }
@@ -955,19 +972,26 @@ export function convertLayoutToProject(
         const netNumber = blockPinNet.get(`${instance.id}\u0000${pin.name}`);
         // Parsed modules have independent numeric net allocators. Match
         // the formal pin name first; legacy region documents share IDs.
-        const terminal = cell.terminals.find(t => t.name === pin.name.replace(/^(in|out)_/, "")) ??
-          (netNumber === undefined
+        const formalName = netlistName(pin.name.replace(/^(in|out)_/, ""), "");
+        const terminal = cell.terminals.find(t => t.name === formalName) ??
+          (cell.usesDeclaredPorts || netNumber === undefined
             ? undefined
             : cell.terminals.find(
                 (item) => item.netId === `net-${netNumber}`,
                ));
         if (!terminal) {
-          warn(
+          omit(
             `hierarchy block ${instance.reference || id}: pin "${pin.name}" has no Cell terminal in ${cell.netlistName}`,
           );
           continue;
         }
         aliases[pin.name] = terminal.name;
+      }
+      if (cell.usesDeclaredPorts) {
+        const connected = new Set(Object.values(aliases));
+        for (const terminal of cell.terminals) {
+          if (!connected.has(terminal.name)) omit(`Hierarchy block ${instance.reference || id}: no binding for Cell pin "${terminal.name}".`);
+        }
       }
       const stock: StockSymbol = {
         id: hierarchicalSymbolId(cell.netlistName),
@@ -1010,9 +1034,11 @@ export function convertLayoutToProject(
     const mappedName = templateName === "gnd" && layout.nets.some(n =>
       n.name && n.name !== "0" && (!/^gnd$/i.test(n.name) || layout.nets.some(other => other.name === "0"))
       && n.terminals.some(t => t.instance === instance.id)) ? "vee" : templateName;
-    const mapping = TEMPLATES[mappedName];
+    const mapping = instance.kind === "io" && (templateName === "vcc" || templateName === "vee" || templateName === "gnd")
+      ? { stock: "port", base: templateName === "vcc" ? 90 : 270 }
+      : TEMPLATES[mappedName];
     if (!mapping) {
-      warn(
+      omit(
         `left out ${instance.reference || id}: symbol "${templateName}" has no stock analog-canvas counterpart`,
       );
       continue;
@@ -1083,7 +1109,7 @@ export function convertLayoutToProject(
   }
 
   for (const name of blocks)
-    warn(
+    omit(
       `hierarchy block "${name}" is not drawn: this layout carries no child Cell for it (re-export from the current build)`,
     );
 
@@ -1108,7 +1134,7 @@ export function convertLayoutToProject(
     const name = item.stock.aliases[mmoPin];
     const at = name ? item.pins.get(name) : undefined;
     if (!name || !at) {
-      warn(
+      omit(
         `${item.neutral.reference || instanceId}: terminal "${mmoPin}" has no pin on ${item.symbolId}`,
       );
       return undefined;
@@ -1176,7 +1202,8 @@ export function convertLayoutToProject(
   }
 
   // ── Ports (Cell terminals) ────────────────────────────────────
-  const portTerminals: Record<string, unknown>[] = [];
+  const portTerminals: Array<CellInterfaceTerminal & { interfaceInstanceIds: string[] }> = [];
+  const terminalByNet = new Map<string, typeof portTerminals[number]>();
   const portNames = new Set<string>();
   let portIndex = 0;
   for (const item of placed) {
@@ -1184,26 +1211,36 @@ export function convertLayoutToProject(
     const instanceId = idByNeutral.get(item.neutral.id)!;
     const memberships = membership.get(instanceId) ?? [];
     if (memberships.length === 0) {
-      warn(
+      omit(
         `io pin "${item.neutral.reference}" is not connected to any Net — left out of the Cell interface`,
       );
       continue;
     }
+    const netId = memberships[0]!.netId;
+    const existing = layout.portOrder && terminalByNet.get(netId);
     portIndex += 1;
-    let name = netlistName(
-      netNameById.get(memberships[0]!.netId) || item.neutral.reference,
+    let name = existing?.name ?? netlistName(
+      netNameById.get(netId) || item.neutral.reference,
       `IO${portIndex}`,
     );
-    // Cell Pins are grouped by name without case, so uniqueness must be too.
-    if (portNames.has(name.toLowerCase())) name = `${name}_${portIndex}`;
+    // Each drawn port owns its own declaration. Canvas folds repeated names
+    // into one formal pin, including distributed markers on an authored supply.
+    if (!existing && portNames.has(name.toLowerCase())) name = `${name}_${portIndex}`;
     portNames.add(name.toLowerCase());
-    portTerminals.push({
+    const terminal = {
       id: `terminal-${instanceId}`,
       name,
-      netId: memberships[0]!.netId,
+      netId,
       direction: item.neutral.ioDirection ?? "inout",
       interfaceInstanceIds: [instanceId],
-    });
+    };
+    portTerminals.push(terminal);
+    if (!terminalByNet.has(netId)) terminalByNet.set(netId, terminal);
+  }
+  if (layout.portOrder) {
+    const order = new Map(layout.portOrder.map((id, index) => [id, index]));
+    for (const id of order.keys()) if (!terminalByNet.has(id)) omit(`Cell pin ${id} has no port symbol.`);
+    portTerminals.sort((a, b) => (order.get(a.netId) ?? order.size) - (order.get(b.netId) ?? order.size));
   }
 
   // ── Power markers declare their Net name and domain ───────────
@@ -1273,6 +1310,8 @@ export function convertLayoutToProject(
 
   // ── Routes ────────────────────────────────────────────────────
   const routes: Record<string, unknown>[] = [];
+  const isMosBulk = (id: string, pin: string) =>
+    pin === "B" && placedById.get(id)?.stock.modelClass === "mos";
   let routeIndex = 0;
   const makeRoute = (
     netId: string,
@@ -1306,6 +1345,7 @@ export function convertLayoutToProject(
     return {
       id: `route-${routeIndex}`,
       netId,
+      ...(isMosBulk(fromId, fromPin) || isMosBulk(toId, toPin) ? { presentation: "bulk-dashed" } : {}),
       start: { kind: "terminal", instanceId: fromId, pinName: fromPin },
       legs,
     };
@@ -1475,6 +1515,7 @@ export function convertLayoutToProject(
   return {
     project,
     warnings,
+    incomplete: [...incomplete],
     stats: {
       symbols: usedSymbols.size,
       instances: instances.length,
@@ -1501,9 +1542,9 @@ function deviceParameters(
   }
   const raw = instance.value?.trim();
   if (stock.valueParameter === "dc") {
-    // mmo keeps the source specification verbatim ("DC 5", "SINE(0 1 1k)").
-    const dc = /^dc\s+(\S+)/i.exec(raw ?? "")?.[1] ?? raw;
-    parameters.dc = dc && Number.isFinite(Number(dc)) ? dc : "0";
+    // Canvas accepts the raw source specification in dc, including scaled
+    // SPICE values and waveform text. An empty source keeps its zero default.
+    parameters.dc = raw?.replace(/^dc(?:\s*=\s*|\s+)/i, "") || "0";
     return parameters;
   }
   parameters.value =

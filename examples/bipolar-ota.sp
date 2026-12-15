@@ -1,4 +1,6 @@
 * Differential amplifier with mirror load and mirrored tail current
+.model npn NPN
+.model pnp PNP
 .subckt ota plus minus out VCC VEE
 Q1 ref plus tail npn
 Q2 out minus tail npn
