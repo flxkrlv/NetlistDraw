@@ -3,6 +3,7 @@
 **Automatic Schematic Generation from SPICE Netlists**
 
 [Live demo](https://flxkrlv.github.io/NetlistDraw/) ·
+[Gallery benchmark](https://flxkrlv.github.io/NetlistDraw/benchmark/) ·
 [Editable Analog Canvas export](#continue-editing-in-analog-canvas) ·
 [Related project: mmo-chip-a](https://github.com/flxkrlv/mmo-chip-a)
 

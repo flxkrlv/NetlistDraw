@@ -1,0 +1,16 @@
+simulator lang=spectre
+
+subckt Main (VDD VSS Vip Vin Vop Von)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+I1 (net3 net2) isource dc=200u
+M1 (Vop net2 VSS VSS) NMOS l=0.5u m=1 nf=4 w=12u
+M2 (Von net2 VSS VSS) NMOS l=0.5u m=1 nf=4 w=12u
+M3 (net2 net2 VSS VSS) NMOS l=0.5u m=1 nf=4 w=12u
+M4 (net0 Vip Vop VSS) NMOS l=0.18u m=1 nf=12 w=48u
+M5 (net1 Vin Von VSS) NMOS l=0.18u m=1 nf=12 w=48u
+M6 (net3 net3 VDD VDD) PMOS l=0.5u m=1 nf=6 w=24u
+M7 (net0 net3 VDD VDD) PMOS l=0.5u m=1 nf=9 w=36u
+M8 (net1 net3 VDD VDD) PMOS l=0.5u m=1 nf=9 w=36u
+R1 (Von Vop) resistor r=5k
+ends Main

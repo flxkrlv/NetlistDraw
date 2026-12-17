@@ -1,0 +1,64 @@
+{
+  "id": "xnjc69vr35",
+  "title": "Symmetric/Diode-Clamped Pseudo-Differential Delay Cell",
+  "author": "索罗斯的猫",
+  "category": "pseudo-differential delay cell",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/xnjc69vr35",
+  "revisionId": "01a304bb-354a-4755-852f-d915502f7395",
+  "componentCount": 8,
+  "runtimeMs": 3.85,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 9,
+    "resultNets": 9,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 15,
+      "nets": 9,
+      "routes": 27,
+      "junctions": 9,
+      "annotations": 14,
+      "viewBox": [
+        -266.641184,
+        -205.8718,
+        353.64877984,
+        352.8718
+      ]
+    },
+    "svgSha256": "bdd61977c9ddb7a58670e4b285533950629fc44cb0b9523e2b439160a6539f3a",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 8,
+    "netCount": 9,
+    "portCount": 7,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 7,
+      "bends": 33,
+      "length": 3739,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 2,
+      "recognizedAnalogMotifs": 2,
+      "errors": []
+    },
+    "svgSha256": "3e1ae793770a872f38ac4b505e17e70d806a48a8936196ab40a4e5e322585ba0",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

@@ -1,0 +1,789 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T20:03:51.003Z",
+  "toolchain": {
+    "analogCanvasVersion": "0.17.170",
+    "analogCanvasHeadlessBundleSha256": "09eaf55eff93f9099bc14a14ac2cbe2bdacd92ef60420bc881668593153beb2c",
+    "netlistdrawVersion": "0.2.2",
+    "netlistdrawGitCommit": "b305bab1c19db6e391e91552b5ab604e784d91c1",
+    "netlistdrawCoreSha256": "eaecfaa739b4f112d8056a99e9751bf3f5ca9d2efd964c3758b6c5bb4e03dc93",
+    "netlistdrawLayoutOptions": {
+      "engine": "auto",
+      "rails": "auto"
+    },
+    "nodeVersion": "v24.15.0",
+    "pngDensityDpi": 144,
+    "parameterRelativeTolerance": 1e-8
+  },
+  "datasetIndexSha256": "8bb05027a9cdfae8236e59a728892989de543f6007c949d2d2a55cf22957a86c",
+  "results": [
+    {
+      "id": "efx8jakksk",
+      "title": "Five-transistor OTA with current-mirror bias",
+      "author": "Zhishuai Zhang",
+      "category": "OTA / current mirror",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/efx8jakksk",
+      "revisionId": "44dcbf41-5480-4269-8fe9-6e36caee6323",
+      "componentCount": 6,
+      "runtimeMs": 12.558,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 12,
+          "nets": 9,
+          "routes": 23,
+          "junctions": 10,
+          "annotations": 11,
+          "viewBox": [
+            -85.76877936,
+            -85.87180000000001,
+            415.51706736,
+            322.8718
+          ]
+        },
+        "svgSha256": "a32d41a63d8c6780044860d476efa71382708af7be1d2368362026e472d30a49",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 8,
+        "portCount": 6,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 2,
+          "bends": 20,
+          "length": 2338,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 3,
+          "recognizedAnalogMotifs": 3,
+          "errors": []
+        },
+        "svgSha256": "433787ff40451735e29d044326ceee5bd097315981f3d62eb7f81a8b1e941449",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "5rfesjhe2f",
+      "title": "constant gm w/ startup",
+      "author": "陳恩宇",
+      "category": "constant-gm bias with startup",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rfesjhe2f",
+      "revisionId": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
+      "componentCount": 6,
+      "runtimeMs": 5.377,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 5,
+        "resultNets": 5,
+        "sourcePorts": 2,
+        "resultPorts": 2,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 10,
+          "nets": 7,
+          "routes": 13,
+          "junctions": 6,
+          "annotations": 8,
+          "viewBox": [
+            -90.97556624,
+            24.128199999999993,
+            260.0218672,
+            322.8718
+          ]
+        },
+        "svgSha256": "e20b6da4b16de05b923e4378d9c34c93e1b726327a9272e90a9609a78a168121",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 5,
+        "portCount": 2,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 2,
+          "bends": 23,
+          "length": 2720,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 1,
+          "recognizedAnalogMotifs": 1,
+          "errors": []
+        },
+        "svgSha256": "caea977411f33f91d9ab0ffe128fbae0cbcc3d0602d2ae8798e2e3ae7b28d977",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "2bqpr5kx5c",
+      "title": "LevelShifter",
+      "author": "Zhangfm",
+      "category": "level shifter",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c",
+      "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
+      "componentCount": 10,
+      "runtimeMs": 3.629,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 15,
+          "nets": 11,
+          "routes": 53,
+          "junctions": 23,
+          "annotations": 17,
+          "viewBox": [
+            -60,
+            134.1282,
+            490,
+            568.9265904
+          ]
+        },
+        "svgSha256": "a0e5fd2be59b3879986b44a2c793d4090a43b8ce4e933790e27a749ada07b99f",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 10,
+        "netCount": 11,
+        "portCount": 7,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 7,
+          "bends": 40,
+          "length": 4765,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "85fa2bcb7454eb16de1f53ed5522dfafc23640b258b10e0847febdafe612ce27",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "59gjj8gczh",
+      "title": "Differential Source Follower IB",
+      "author": "Magic Li",
+      "category": "differential source follower",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/59gjj8gczh",
+      "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
+      "componentCount": 8,
+      "runtimeMs": 3.11,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 14,
+          "nets": 8,
+          "routes": 26,
+          "junctions": 9,
+          "annotations": 13,
+          "viewBox": [
+            370.251712,
+            44.12819999999999,
+            489.496576,
+            322.8718
+          ]
+        },
+        "svgSha256": "c87af43c3422865166c25b3c9cd7fc60b7cd37fcbbc3aff619e1c1ccb1b0265d",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 8,
+        "netCount": 8,
+        "portCount": 6,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 3,
+          "bends": 16,
+          "length": 3484,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "84da6c2b6fbabca9db985adbdac6957273018ab1d97dfe50f771b64a7d6092ad",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "fs89889q47",
+      "title": "NMOS source-follower input buffer with current feedback",
+      "author": "Magic Li",
+      "category": "source-follower input buffer",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/fs89889q47",
+      "revisionId": "07095c08-f4ef-4aa2-9e71-d6d85737b2d8",
+      "componentCount": 7,
+      "runtimeMs": 2.725,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 14,
+          "nets": 11,
+          "routes": 19,
+          "junctions": 5,
+          "annotations": 13,
+          "viewBox": [
+            274.037504,
+            14.1282,
+            321.96443456,
+            382.8718
+          ]
+        },
+        "svgSha256": "4f65bb1fcd3a088eabade4cfd39b1e3feeb6c46d385ecc59f6c671b6caeaecf2",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 7,
+        "netCount": 11,
+        "portCount": 7,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 5,
+          "bends": 17,
+          "length": 2651,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "08b777df403bcd7bc61836fbe907ca4dbcf749bfba5ef8e1bb3bf58f9567da99",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "k62rb9a48j",
+      "title": "Cascaded Source Follower with Vgs control",
+      "author": "Magic Li",
+      "category": "cascaded source follower",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/k62rb9a48j",
+      "revisionId": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+      "componentCount": 7,
+      "runtimeMs": 2.232,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 12,
+          "nets": 8,
+          "routes": 26,
+          "junctions": 7,
+          "annotations": 11,
+          "viewBox": [
+            222.144608,
+            24.128199999999993,
+            408.25729584000004,
+            342.8718
+          ]
+        },
+        "svgSha256": "79340a91c1f15bc96ec4b8a3cb1f7423456c37da2aea84ce713cd47a66a214b8",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 7,
+        "netCount": 8,
+        "portCount": 5,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 3,
+          "bends": 22,
+          "length": 3021,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 2,
+          "recognizedAnalogMotifs": 2,
+          "errors": []
+        },
+        "svgSha256": "1d3df4202619749ed09f29da28f9f12dc3187c88eb74cbc071b14e35390b34d7",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "czmmfvytar",
+      "title": "Self-Biased Ring Amplifier",
+      "author": "Magic Li",
+      "category": "self-biased ring amplifier",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/czmmfvytar",
+      "revisionId": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+      "componentCount": 10,
+      "runtimeMs": 3.452,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 19,
+          "nets": 13,
+          "routes": 27,
+          "junctions": 12,
+          "annotations": 15,
+          "viewBox": [
+            167.144608,
+            39.12819999999999,
+            548.2572958400001,
+            377.8718
+          ]
+        },
+        "svgSha256": "d742761ffa9eae5e65e4e482984fff75343f8e2b066d59543e9c61f6336d2e56",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 10,
+        "netCount": 8,
+        "portCount": 4,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 0,
+          "bends": 30,
+          "length": 4528,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "4156ad6818919da9ac902f77994a223b9d263638dfd730b2981232c53ae42365",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "xnjc69vr35",
+      "title": "Symmetric/Diode-Clamped Pseudo-Differential Delay Cell",
+      "author": "索罗斯的猫",
+      "category": "pseudo-differential delay cell",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/xnjc69vr35",
+      "revisionId": "01a304bb-354a-4755-852f-d915502f7395",
+      "componentCount": 8,
+      "runtimeMs": 3.85,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 9,
+        "resultNets": 9,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 15,
+          "nets": 9,
+          "routes": 27,
+          "junctions": 9,
+          "annotations": 14,
+          "viewBox": [
+            -266.641184,
+            -205.8718,
+            353.64877984,
+            352.8718
+          ]
+        },
+        "svgSha256": "bdd61977c9ddb7a58670e4b285533950629fc44cb0b9523e2b439160a6539f3a",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 8,
+        "netCount": 9,
+        "portCount": 7,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 7,
+          "bends": 33,
+          "length": 3739,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 2,
+          "recognizedAnalogMotifs": 2,
+          "errors": []
+        },
+        "svgSha256": "3e1ae793770a872f38ac4b505e17e70d806a48a8936196ab40a4e5e322585ba0",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "4d9avxn5f5",
+      "title": "Self-biased Inverter using pseudo resistor",
+      "author": "KIBA",
+      "category": "self-biased inverter / pseudo-resistor",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/4d9avxn5f5",
+      "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+      "componentCount": 6,
+      "runtimeMs": 2.423,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 11,
+          "nets": 7,
+          "routes": 19,
+          "junctions": 4,
+          "annotations": 9,
+          "viewBox": [
+            -142.855392,
+            -105.87180000000001,
+            539.7595944,
+            332.8718
+          ]
+        },
+        "svgSha256": "ed4b6e9d6509eab47ba4589e41256b0b78d2ee7f4d3ff0f5aa8ef0612a8600d9",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 6,
+        "portCount": 4,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 2,
+          "bends": 18,
+          "length": 2072,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "ce8696fc1715ff41ef4a13c8ab3d603b0a93533e491eb7ed1217d4a706209480",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "varchfngzy",
+      "title": "Source follower with source degeneration",
+      "author": "Zhishuai Zhang",
+      "category": "source follower with degeneration",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/varchfngzy",
+      "revisionId": "8e9292b7-adee-45fa-b690-86cad4dad992",
+      "componentCount": 10,
+      "runtimeMs": 4.175,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 10,
+        "resultNets": 10,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 17,
+          "nets": 12,
+          "routes": 32,
+          "junctions": 19,
+          "annotations": 15,
+          "viewBox": [
+            204.51842464,
+            4.1282,
+            408.33696736,
+            362.8718
+          ]
+        },
+        "svgSha256": "710aebb58373a0331329178545f94e2bcd789aec905b1c516506fc50f20f74d7",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 10,
+        "netCount": 10,
+        "portCount": 6,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 11,
+          "bends": 24,
+          "length": 4012,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 2,
+          "recognizedAnalogMotifs": 2,
+          "errors": []
+        },
+        "svgSha256": "82d4c53babdefa9ea6b9c648812d177ddf659af507736f912867bb83a5693867",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "sahr77a4gy",
+      "title": "5T-LDO",
+      "author": "Zhishuai Zhang",
+      "category": "5-transistor LDO",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/sahr77a4gy",
+      "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
+      "componentCount": 6,
+      "runtimeMs": 1.86,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 7,
+        "resultNets": 7,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 11,
+          "nets": 7,
+          "routes": 18,
+          "junctions": 6,
+          "annotations": 12,
+          "viewBox": [
+            105,
+            -92.87180000000001,
+            507.63149344,
+            379.8718
+          ]
+        },
+        "svgSha256": "f30c36e5ef3d13c81c518bf85fe2c0d5da6db403a48497401bf3864bec8654db",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 7,
+        "portCount": 5,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 4,
+          "bends": 21,
+          "length": 2085,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "dcae2e4d24484c86173bda91d6ec611ca0f76e8d7bc4aa0b85b438e9b8d3da1b",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "5rq68yynfp",
+      "title": "Regulated-Cascode Transimpedance Amplifier with Source-Follower Output",
+      "author": "Zhishuai Zhang",
+      "category": "regulated-cascode TIA",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rq68yynfp",
+      "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+      "componentCount": 7,
+      "runtimeMs": 2.164,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "warnings": [],
+      "original": {
+        "metrics": {
+          "instances": 11,
+          "nets": 6,
+          "routes": 24,
+          "junctions": 9,
+          "annotations": 11,
+          "viewBox": [
+            41.8608,
+            -27.8718,
+            462.014156,
+            432.9265904
+          ]
+        },
+        "svgSha256": "8239e5d90756d1fa02b33854d0fe3a44e49570c1dd3ae257ded7cdd3ecfc7610",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 7,
+        "netCount": 6,
+        "portCount": 4,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 3,
+          "bends": 19,
+          "length": 2554,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "d5bd6779f6a1d0caa3c8ee0f2fb54220db51321f92991b60ed0622b965153d03",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    }
+  ]
+}

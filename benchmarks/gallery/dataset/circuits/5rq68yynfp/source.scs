@@ -1,0 +1,12 @@
+simulator lang=spectre
+
+subckt dut (VDD VSS IN OUT)
+model NMOS bsim4 type=n
+M1 (net0 net1 IN VSS) NMOS l=0.25u m=1 nf=4 w=20u
+M2 (VDD net0 OUT VSS) NMOS l=0.25u m=1 nf=4 w=20u
+MB (net1 IN VSS VSS) NMOS l=0.25u m=1 nf=6 w=30u
+RB (VDD net1) resistor r=4.7k
+RD (VDD net0) resistor r=8.2k
+RS (OUT VSS) resistor r=2.7k
+RSS (IN VSS) resistor r=6.8k
+ends dut

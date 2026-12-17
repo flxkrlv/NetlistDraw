@@ -1,0 +1,64 @@
+{
+  "id": "5rq68yynfp",
+  "title": "Regulated-Cascode Transimpedance Amplifier with Source-Follower Output",
+  "author": "Zhishuai Zhang",
+  "category": "regulated-cascode TIA",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rq68yynfp",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/5rq68yynfp",
+  "publicationRevision": 20145,
+  "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+  "schemaVersion": 93,
+  "componentCount": 7,
+  "electricalNodeCount": 6,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "Zhishuai Zhang",
+    "contributions": [
+      {
+        "revision": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "c7b25894bf588ddb36a2606ee80a7b6550a005c2fa359c359654401d6b81e426",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T18:14:08.489Z"
+      }
+    ],
+    "revision": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "c7b25894bf588ddb36a2606ee80a7b6550a005c2fa359c359654401d6b81e426",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T18:14:08.489Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T18:14:21.444Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "63992adc2b1a96dbd94bafc2885061b2a85a6de8eeee7cfeb43a548aa8185753",
+    "sourceNetlistSha256": "394fb6dd57afbde4fb0e32c355fa57994f8763b1bbc6816817f80a1c1e998e11",
+    "originalSvgSha256": "8239e5d90756d1fa02b33854d0fe3a44e49570c1dd3ae257ded7cdd3ecfc7610"
+  }
+}

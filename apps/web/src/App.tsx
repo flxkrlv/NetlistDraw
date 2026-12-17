@@ -206,7 +206,7 @@ export function App() {
   return (
     <main className={`app-shell theme-${theme}`}>
       <header className="topbar">
-        <div className="brand"><span className="brand-mark">N</span><div><strong>NetlistDraw</strong><small>Automatic schematic generation from SPICE · <a href="https://github.com/flxkrlv/NetlistDraw" target="_blank" rel="noreferrer">GitHub</a> · <a href="https://github.com/flxkrlv/mmo-chip-a" target="_blank" rel="noreferrer">mmo-chip-a</a></small></div></div>
+        <div className="brand"><span className="brand-mark">N</span><div><strong>NetlistDraw</strong><small>Automatic schematic generation from SPICE · <a href={`${import.meta.env.BASE_URL}benchmark/`}>Gallery benchmark</a> · <a href="https://github.com/flxkrlv/NetlistDraw" target="_blank" rel="noreferrer">GitHub</a> · <a href="https://github.com/flxkrlv/mmo-chip-a" target="_blank" rel="noreferrer">mmo-chip-a</a></small></div></div>
         <div className="top-actions">
           <button className="button" onClick={() => setTheme((current) => current === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>{theme === "light" ? "Dark theme" : "Light theme"}</button>
           <label className="select-wrap"><span>Export</span><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="svg">SVG</option><option value="analog-canvas">Analog Canvas project</option></select></label>

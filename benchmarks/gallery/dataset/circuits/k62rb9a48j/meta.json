@@ -1,0 +1,89 @@
+{
+  "id": "k62rb9a48j",
+  "title": "Cascaded Source Follower with Vgs control",
+  "author": "Magic Li",
+  "category": "cascaded source follower",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/k62rb9a48j",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/k62rb9a48j",
+  "publicationRevision": 20016,
+  "revisionId": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+  "schemaVersion": 93,
+  "componentCount": 7,
+  "electricalNodeCount": 8,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "Magic Li",
+    "contributions": [
+      {
+        "revision": "34a3c0aa-0739-46a3-b99d-3e6ef528a76b",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details"
+        ],
+        "content": "bf1575d7137eac67605bc2525e099b4f7a077bc9e9f32287b438bd475487fec7",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T09:53:30.478Z"
+      },
+      {
+        "revision": "4da8c0b1-3dfa-47ce-a16e-975cab488696",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "fd38bf6ac00c396931e9598cf8c48442d34ce908bc63c0e4a15b5159b203de4c",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T09:56:46.341Z"
+      },
+      {
+        "revision": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "35e5c13b53e17dd7b03f53801d4bb246ca929fa41fe0f40ea54f150a40a40f6e",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T12:40:42.768Z"
+      }
+    ],
+    "revision": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "35e5c13b53e17dd7b03f53801d4bb246ca929fa41fe0f40ea54f150a40a40f6e",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T12:40:42.768Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T12:42:17.592Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "ee48453730647796ce186736730b5034f34568c723bcc97829383c3736cedff1",
+    "sourceNetlistSha256": "a0c5c09dba3363a6dac766d794dc018cbe7db5c88f234886ee900c163d1960a1",
+    "originalSvgSha256": "79340a91c1f15bc96ec4b8a3cb1f7423456c37da2aea84ce713cd47a66a214b8"
+  }
+}

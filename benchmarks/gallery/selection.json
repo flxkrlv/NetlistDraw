@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "source": "https://analog-canvas.tokenzhang.com/",
+  "selectionRule": "Verified, netlistable, unwithdrawn Analog Canvas community entries with active open-circuit CC0-1.0 rights; no AI-generated entries; transistor-level analog circuits; 5–15 components; Abstract Spectre export and NetlistDraw-to-Analog-Canvas export both preserve devices, connectivity, ports, and parameters.",
+  "netlistExport": {
+    "format": "spectre",
+    "process": "abstract",
+    "producer": "Analog Canvas 0.17.170 headless",
+    "rationale": "Abstract Spectre avoids PDK-specific subcircuit calls, emits ASCII SI values, and is consumed without circuit-specific changes by NetlistDraw."
+  },
+  "circuits": [
+    { "id": "efx8jakksk", "category": "OTA / current mirror" },
+    { "id": "5rfesjhe2f", "category": "constant-gm bias with startup" },
+    { "id": "2bqpr5kx5c", "category": "level shifter" },
+    { "id": "59gjj8gczh", "category": "differential source follower" },
+    { "id": "fs89889q47", "category": "source-follower input buffer" },
+    { "id": "k62rb9a48j", "category": "cascaded source follower" },
+    { "id": "czmmfvytar", "category": "self-biased ring amplifier" },
+    { "id": "xnjc69vr35", "category": "pseudo-differential delay cell" },
+    { "id": "4d9avxn5f5", "category": "self-biased inverter / pseudo-resistor" },
+    { "id": "varchfngzy", "category": "source follower with degeneration" },
+    { "id": "sahr77a4gy", "category": "5-transistor LDO" },
+    { "id": "5rq68yynfp", "category": "regulated-cascode TIA" }
+  ]
+}

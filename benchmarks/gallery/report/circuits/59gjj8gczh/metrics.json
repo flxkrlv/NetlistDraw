@@ -1,0 +1,64 @@
+{
+  "id": "59gjj8gczh",
+  "title": "Differential Source Follower IB",
+  "author": "Magic Li",
+  "category": "differential source follower",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/59gjj8gczh",
+  "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
+  "componentCount": 8,
+  "runtimeMs": 3.11,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 14,
+      "nets": 8,
+      "routes": 26,
+      "junctions": 9,
+      "annotations": 13,
+      "viewBox": [
+        370.251712,
+        44.12819999999999,
+        489.496576,
+        322.8718
+      ]
+    },
+    "svgSha256": "c87af43c3422865166c25b3c9cd7fc60b7cd37fcbbc3aff619e1c1ccb1b0265d",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 8,
+    "netCount": 8,
+    "portCount": 6,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 3,
+      "bends": 16,
+      "length": 3484,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "84da6c2b6fbabca9db985adbdac6957273018ab1d97dfe50f771b64a7d6092ad",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

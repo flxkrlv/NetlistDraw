@@ -1,0 +1,64 @@
+{
+  "id": "sahr77a4gy",
+  "title": "5T-LDO",
+  "author": "Zhishuai Zhang",
+  "category": "5-transistor LDO",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/sahr77a4gy",
+  "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
+  "componentCount": 6,
+  "runtimeMs": 1.86,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 7,
+    "resultNets": 7,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 11,
+      "nets": 7,
+      "routes": 18,
+      "junctions": 6,
+      "annotations": 12,
+      "viewBox": [
+        105,
+        -92.87180000000001,
+        507.63149344,
+        379.8718
+      ]
+    },
+    "svgSha256": "f30c36e5ef3d13c81c518bf85fe2c0d5da6db403a48497401bf3864bec8654db",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 6,
+    "netCount": 7,
+    "portCount": 5,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 4,
+      "bends": 21,
+      "length": 2085,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "dcae2e4d24484c86173bda91d6ec611ca0f76e8d7bc4aa0b85b438e9b8d3da1b",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

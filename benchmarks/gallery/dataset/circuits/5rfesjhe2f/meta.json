@@ -1,0 +1,64 @@
+{
+  "id": "5rfesjhe2f",
+  "title": "constant gm w/ startup",
+  "author": "陳恩宇",
+  "category": "constant-gm bias with startup",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rfesjhe2f",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/5rfesjhe2f",
+  "publicationRevision": 20031,
+  "revisionId": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
+  "schemaVersion": 93,
+  "componentCount": 6,
+  "electricalNodeCount": 5,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "陳恩宇",
+    "contributions": [
+      {
+        "revision": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "c796ed83b59849c8a87c1eca44e887a3f7f09fb7f2de07708c6339dda70a95d9",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T12:41:00.193Z"
+      }
+    ],
+    "revision": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "c796ed83b59849c8a87c1eca44e887a3f7f09fb7f2de07708c6339dda70a95d9",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T12:41:00.193Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T12:42:42.735Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "74a46674aae0aa5eb085187020f6d31a9d5156d144fe9053a37c7e7a5607bbaa",
+    "sourceNetlistSha256": "4e8e4f088468a0c956ae65da23a3e7e1b7f9f2053cb4e44e9107f5d13f5e808f",
+    "originalSvgSha256": "e20b6da4b16de05b923e4378d9c34c93e1b726327a9272e90a9609a78a168121"
+  }
+}

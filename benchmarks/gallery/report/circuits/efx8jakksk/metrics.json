@@ -1,0 +1,64 @@
+{
+  "id": "efx8jakksk",
+  "title": "Five-transistor OTA with current-mirror bias",
+  "author": "Zhishuai Zhang",
+  "category": "OTA / current mirror",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/efx8jakksk",
+  "revisionId": "44dcbf41-5480-4269-8fe9-6e36caee6323",
+  "componentCount": 6,
+  "runtimeMs": 12.558,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 12,
+      "nets": 9,
+      "routes": 23,
+      "junctions": 10,
+      "annotations": 11,
+      "viewBox": [
+        -85.76877936,
+        -85.87180000000001,
+        415.51706736,
+        322.8718
+      ]
+    },
+    "svgSha256": "a32d41a63d8c6780044860d476efa71382708af7be1d2368362026e472d30a49",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 6,
+    "netCount": 8,
+    "portCount": 6,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 2,
+      "bends": 20,
+      "length": 2338,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 3,
+      "recognizedAnalogMotifs": 3,
+      "errors": []
+    },
+    "svgSha256": "433787ff40451735e29d044326ceee5bd097315981f3d62eb7f81a8b1e941449",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

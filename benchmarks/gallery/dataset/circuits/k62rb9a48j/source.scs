@@ -1,0 +1,13 @@
+simulator lang=spectre
+
+subckt dut (VDD VSS VBP Vin Vout)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+M1 (net0 VBP VDD VDD) PMOS l=0.5u m=1 nf=2 w=8u
+M2 (net1 Vin net0 net0) PMOS l=0.5u m=1 nf=2 w=8u
+M3 (net1 net2 VSS VSS) NMOS l=0.5u m=1 nf=1 w=4u
+M4 (net2 Vout net0 net0) PMOS l=0.5u m=1 nf=2 w=8u
+M5 (net2 net2 VSS VSS) NMOS l=0.5u m=1 nf=1 w=4u
+M6 (VDD net0 Vout Vout) NMOS l=0.25u m=1 nf=4 w=12u
+M7 (Vout net1 VSS VSS) NMOS l=0.5u m=1 nf=2 w=6u
+ends dut

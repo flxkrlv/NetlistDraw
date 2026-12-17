@@ -1,0 +1,64 @@
+{
+  "id": "sahr77a4gy",
+  "title": "5T-LDO",
+  "author": "Zhishuai Zhang",
+  "category": "5-transistor LDO",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/sahr77a4gy",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/sahr77a4gy",
+  "publicationRevision": 20148,
+  "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
+  "schemaVersion": 93,
+  "componentCount": 6,
+  "electricalNodeCount": 7,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "Zhishuai Zhang",
+    "contributions": [
+      {
+        "revision": "0dd7679d-528d-475e-acbd-957dd1507961",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "07b0636a1d319ce18a1392c454e6581497baf89c075ee7ab5a7d5d01aba6319c",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T18:14:09.623Z"
+      }
+    ],
+    "revision": "0dd7679d-528d-475e-acbd-957dd1507961",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "07b0636a1d319ce18a1392c454e6581497baf89c075ee7ab5a7d5d01aba6319c",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T18:14:09.623Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T18:14:24.603Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "56f8c65f89eb1edec7e800dc319fbd78d544e5babfff619963b5c5418b881259",
+    "sourceNetlistSha256": "0b7955ad54b394c74a879039e1d83b99984244cf33854dd51311fc10edfbe3fd",
+    "originalSvgSha256": "f30c36e5ef3d13c81c518bf85fe2c0d5da6db403a48497401bf3864bec8654db"
+  }
+}

@@ -38,6 +38,9 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
 
+      - name: Stage Gallery benchmark page
+        run: node benchmarks/gallery/stage-pages.mjs
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

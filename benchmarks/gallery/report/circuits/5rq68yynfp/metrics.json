@@ -1,0 +1,64 @@
+{
+  "id": "5rq68yynfp",
+  "title": "Regulated-Cascode Transimpedance Amplifier with Source-Follower Output",
+  "author": "Zhishuai Zhang",
+  "category": "regulated-cascode TIA",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rq68yynfp",
+  "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+  "componentCount": 7,
+  "runtimeMs": 2.164,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 11,
+      "nets": 6,
+      "routes": 24,
+      "junctions": 9,
+      "annotations": 11,
+      "viewBox": [
+        41.8608,
+        -27.8718,
+        462.014156,
+        432.9265904
+      ]
+    },
+    "svgSha256": "8239e5d90756d1fa02b33854d0fe3a44e49570c1dd3ae257ded7cdd3ecfc7610",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 7,
+    "netCount": 6,
+    "portCount": 4,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 3,
+      "bends": 19,
+      "length": 2554,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "d5bd6779f6a1d0caa3c8ee0f2fb54220db51321f92991b60ed0622b965153d03",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

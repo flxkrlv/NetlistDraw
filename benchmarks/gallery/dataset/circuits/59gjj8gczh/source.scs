@@ -1,0 +1,14 @@
+simulator lang=spectre
+
+subckt dut (VDD VSS Vinp Vinn Vop Von)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+I1 (VDD Vop) isource dc=10u
+I2 (net1 VSS) isource dc=20u
+I3 (VDD Von) isource dc=10u
+I4 (net0 VSS) isource dc=20u
+M1 (net1 Vinp Vop Vop) PMOS l=500n m=1 nf=1 w=4u
+M2 (VDD Vop net0 VSS) NMOS l=150n m=1 nf=1 w=2u
+M3 (net0 Vinn Von Von) PMOS l=500n m=1 nf=1 w=4u
+M4 (VDD Von net1 VSS) NMOS l=150n m=1 nf=1 w=2u
+ends dut

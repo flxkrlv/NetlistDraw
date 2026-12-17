@@ -1,0 +1,64 @@
+{
+  "id": "czmmfvytar",
+  "title": "Self-Biased Ring Amplifier",
+  "author": "Magic Li",
+  "category": "self-biased ring amplifier",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/czmmfvytar",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/czmmfvytar",
+  "publicationRevision": 20149,
+  "revisionId": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+  "schemaVersion": 93,
+  "componentCount": 10,
+  "electricalNodeCount": 8,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "Magic Li",
+    "contributions": [
+      {
+        "revision": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "41da8de2c72eb24a1294df94880e223b7644d7db4874a27ed0794fe0a561f8a8",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T18:14:10.332Z"
+      }
+    ],
+    "revision": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "41da8de2c72eb24a1294df94880e223b7644d7db4874a27ed0794fe0a561f8a8",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T18:14:10.332Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T18:14:25.606Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "129b6d3f72d69d21d82f700824a929770d993a23a405a3e9176a396eaa8d65cc",
+    "sourceNetlistSha256": "085c8654d403c5c180c689311c57f0d145620fb51850dcfe112bc0077820dc8d",
+    "originalSvgSha256": "d742761ffa9eae5e65e4e482984fff75343f8e2b066d59543e9c61f6336d2e56"
+  }
+}

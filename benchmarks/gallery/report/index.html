@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analog Canvas Gallery — NetlistDraw baseline</title>
+<style>
+:root{color-scheme:light;--ink:#17202b;--muted:#596575;--line:#dce2e9;--blue:#1257a6}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:auto;padding:28px 24px 64px}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;margin:.25em 0}
+h2{font-size:1.3rem;line-height:1.25;margin:0}.lede{max-width:1000px;color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:24px 0}
+.stat,.method,.circuit{background:#fff;border:1px solid var(--line);border-radius:12px}
+.stat{padding:14px 16px}.stat strong{display:block;font-size:1.45rem}.stat span,.meta{color:var(--muted)}
+.method{padding:18px 20px;margin:12px 0}.method h2{margin-bottom:6px}.method p{margin:6px 0}
+.circuit{padding:18px;margin:18px 0;box-shadow:0 2px 8px #1320330b}.circuit header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.meta{margin:5px 0 0}.source,a{color:var(--blue)}.source{white-space:nowrap}
+.comparison{display:block;background:white}.comparison img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:650}dl{display:grid;grid-template-columns:minmax(210px,260px) 1fr;gap:4px 14px}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.pass{color:#087443}.fail{color:#b42318}.warning{color:#805400}
+code{font-size:.9em;overflow-wrap:anywhere}.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
+@media(max-width:700px){main{padding:18px 10px 40px}.circuit{padding:12px}.circuit header{display:block}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}
+</style></head>
+<body><main>
+<p>Reproducible benchmark · Analog Canvas 0.17.170 · NetlistDraw 0.2.2</p>
+<h1>Analog Canvas Gallery vs. NetlistDraw</h1>
+<p class="lede">A visual baseline on 12 verified, netlistable, open-circuit CC0 transistor-level analog designs. The authored Gallery drawing is shown only as a reference. NetlistDraw receives the same frozen Abstract Spectre netlist for each circuit; it receives no original coordinates, drawing-derived hints, manual edits, or LLM refinement. No RNL result is included.</p>
+<section class="summary">
+<div class="stat"><strong>12</strong><span>frozen circuits</span></div>
+<div class="stat"><strong>12/12</strong><span>electrical checks passed</span></div>
+<div class="stat"><strong>4.1 ms</strong><span>mean NetlistDraw generation time*</span></div>
+<div class="stat"><strong>49</strong><span>NetlistDraw visible wire crossings</span></div>
+<div class="stat"><strong>0</strong><span>NetlistDraw component-box overlaps</span></div>
+<div class="stat"><strong>0</strong><span>NetlistDraw scene-integrity findings</span></div>
+</section>
+<section class="method"><h2>Baseline analysis</h2>
+<p><strong>Objective observations:</strong> all 12 electrically accepted layouts have no component-box overlaps, wire intrusions, or inspector connectivity errors. They produce 49 visible orthogonal-wire crossings in total (maximum 11 in one circuit). The mean generation time is 4.14 ms; the median is 3.44 ms. The symmetry counter recognizes and aligns 10 selected differential-pair/current-mirror motifs across the set; it is not a general schematic symmetry score.</p>
+<p><strong>Subjective visual review:</strong> Subjective visual review of all 12 combined panels at the same report-panel size; inspect the linked full-resolution SVG/PNG before using these observations as a design judgment.</p>
+<h3>Observed strengths</h3><ul><li>The automatic results are compact and use orthogonal wires. The independent inspector found zero component-box overlaps, zero wire-to-symbol intrusions, and zero connectivity/geometry errors in this set.</li><li>NetlistDraw&#39;s semantic pass aligned 10 detected differential-pair/current-mirror motifs across 5 circuits. In the OTA and pseudo-differential delay cell, the paired devices remain visually recognizable.</li><li>For several small circuits the layout is composed in a readable top-to-bottom or left-to-right order, and all 12 selected circuits retained device identity, topology, formal ports, and parsed numeric parameters through the Canvas export/re-import check.</li></ul>
+<h3>Observed weaknesses and recurring issues</h3><ul><li>The most consistent readability loss is at the interface: the generated panels show formal pins as open circles without the source drawing&#39;s signal names. The original drawings often identify inputs, outputs, bias pins, VDD, and VSS directly; the generated panels therefore make signal direction and supply identity harder to infer.</li><li>MOS bulk connections are drawn as dashed loops around many symbols. They preserve the checked electrical connectivity, but visually add repeated clutter and can compete with the main signal paths.</li><li>The 49 reported visible wire crossings are concentrated in a few circuits rather than evenly distributed: the source-follower-with-degeneration result has 11; LevelShifter and the pseudo-differential delay cell have 7 each. Long shared nets and outer feedback runs are visually prominent in several results.</li><li>Zero component-box overlap does not imply label clearance. Text-to-wire proximity and label collisions were not measured by the objective inspector and remain a subjective limitation of this baseline.</li></ul>
+<p>These are visual judgments on this small, curated set, not universal claims about the layout engine. Electrical pass means structural/netlist equivalence within the stated check; it does not mean the generated drawings are as readable or functionally annotated as the originals.</p></section>
+<section class="method"><h2>Method and limits</h2>
+<p><strong>Netlist input:</strong> Analog Canvas 0.17.170 Abstract Spectre export, frozen by hash. It avoids PDK-specific subcircuit definitions and ASCII numeric values are understood consistently by the current NetlistDraw parser. The source Project is not read by the automatic layout stage.</p>
+<p><strong>Rendering:</strong> both Project files are rendered with the same Analog Canvas formal SVG renderer and embedded font assets. The white background, output pixel density, and comparison-panel fit are shared. Aspect ratio is preserved; drawing extents are not distorted or cropped to force equal schematic scale. Open an SVG/PNG link below for full-resolution inspection.</p>
+<p><strong>Electrical equivalence:</strong> device identity/family, model names, terminal-to-net membership, formal ports, and extracted numeric parameters are compared after NetlistDraw's Analog Canvas export/re-import. Numeric values allow relative error up to 1e-8. This is a structural check, not a simulator run or proof of model semantics.</p>
+<p><strong>Objective measures:</strong> NetlistDraw crossings, overlaps, wire length, bends, and inspector errors are calculated from its generated scene. Original drawings report component/net/route/junction/annotation counts; no claim is made that these route-count measures are directly equivalent to NetlistDraw's simplified orthogonal-scene measures. Subjective visual judgments are not folded into these numbers.</p>
+<p><strong>*Runtime:</strong> NetlistDraw generation/layout only; network access, Canvas export/render, validation, rasterization, and report generation are excluded. Results are hardware/runtime-environment dependent.</p></section>
+<h2>Per-circuit comparisons</h2>
+<article class="circuit" id="efx8jakksk">
+      <header><div><h2>Five-transistor OTA with current-mirror bias</h2>
+      <p class="meta">OTA / current mirror · 6 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/efx8jakksk" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/efx8jakksk/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/efx8jakksk/comparison.png" alt="Side-by-side view: Five-transistor OTA with current-mirror bias — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/efx8jakksk/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/efx8jakksk/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/efx8jakksk/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/efx8jakksk/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>12.18 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>6 / 8</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>2 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>2338 / 20</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>23 / 10</dd>
+        <dt>Source revision</dt><dd><code>44dcbf41-5480-4269-8fe9-6e36caee6323</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The differential pair and upper current-mirror pair are recognizable and aligned. The bias branch is pushed to the far side of the result, while the unlabeled external pins remove the original&#39;s clear VDD, bias, input, and output cues.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="5rfesjhe2f">
+      <header><div><h2>constant gm w/ startup</h2>
+      <p class="meta">constant-gm bias with startup · 6 components · by 陳恩宇</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/5rfesjhe2f" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/5rfesjhe2f/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/5rfesjhe2f/comparison.png" alt="Side-by-side view: constant gm w/ startup — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/5rfesjhe2f/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/5rfesjhe2f/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/5rfesjhe2f/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/5rfesjhe2f/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>4.88 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>6 / 5</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>2 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>2720 / 23</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>13 / 6</dd>
+        <dt>Source revision</dt><dd><code>b4d1bd73-714d-40ea-b15d-d365e53041a8</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The automatic layout separates the mirror devices into an upper row and the remaining devices below. Dashed bulk routes and a long shared connection make the central relationship less immediate than in the compact authored drawing.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="2bqpr5kx5c">
+      <header><div><h2>LevelShifter</h2>
+      <p class="meta">level shifter · 10 components · by Zhangfm</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/2bqpr5kx5c/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/2bqpr5kx5c/comparison.png" alt="Side-by-side view: LevelShifter — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/2bqpr5kx5c/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/2bqpr5kx5c/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/2bqpr5kx5c/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/2bqpr5kx5c/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>3.83 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>10 / 11</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>7 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>4765 / 40</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>53 / 23</dd>
+        <dt>Source revision</dt><dd><code>a3086c90-0faa-4138-9bd1-81733baebd54</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The authored drawing communicates its upper and lower supply domains as a vertical structure. NetlistDraw spreads the devices into two horizontal banks; several long over-under routes cross the drawing, and the unlabeled ports obscure the level-shift signals.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="59gjj8gczh">
+      <header><div><h2>Differential Source Follower IB</h2>
+      <p class="meta">differential source follower · 8 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/59gjj8gczh" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/59gjj8gczh/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/59gjj8gczh/comparison.png" alt="Side-by-side view: Differential Source Follower IB — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/59gjj8gczh/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/59gjj8gczh/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/59gjj8gczh/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/59gjj8gczh/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>3.16 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>8 / 8</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>3 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>3484 / 16</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>26 / 9</dd>
+        <dt>Source revision</dt><dd><code>4726459c-a456-4e99-b909-c4e4146becdd</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The paired device branches remain broadly symmetric. The generated view is wider and its current-source symbols and open pins are not annotated with the original&#39;s input/output and supply names.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="fs89889q47">
+      <header><div><h2>NMOS source-follower input buffer with current feedback</h2>
+      <p class="meta">source-follower input buffer · 7 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/fs89889q47" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/fs89889q47/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/fs89889q47/comparison.png" alt="Side-by-side view: NMOS source-follower input buffer with current feedback — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/fs89889q47/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/fs89889q47/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/fs89889q47/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/fs89889q47/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>2.31 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>7 / 11</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>5 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>2651 / 17</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>19 / 5</dd>
+        <dt>Source revision</dt><dd><code>07095c08-f4ef-4aa2-9e71-d6d85737b2d8</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The generated vertical stack is reasonably compact and preserves the main cascade. The visible dashed bulk loops and the lack of bias/input/output labels make it less self-explanatory than the authored compact schematic.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="k62rb9a48j">
+      <header><div><h2>Cascaded Source Follower with Vgs control</h2>
+      <p class="meta">cascaded source follower · 7 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/k62rb9a48j" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/k62rb9a48j/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/k62rb9a48j/comparison.png" alt="Side-by-side view: Cascaded Source Follower with Vgs control — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/k62rb9a48j/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/k62rb9a48j/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/k62rb9a48j/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/k62rb9a48j/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>2.53 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>7 / 8</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>3 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>3021 / 22</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>26 / 7</dd>
+        <dt>Source revision</dt><dd><code>edd8533a-b786-4f79-b7a2-f9decb1d94cc</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The generated placement retains two visually paired device groups, which helps expose the repeated structure. The authored VGS-control and supply labels are absent, so the intended control and cascade direction are less obvious.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="czmmfvytar">
+      <header><div><h2>Self-Biased Ring Amplifier</h2>
+      <p class="meta">self-biased ring amplifier · 10 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/czmmfvytar" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/czmmfvytar/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/czmmfvytar/comparison.png" alt="Side-by-side view: Self-Biased Ring Amplifier — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/czmmfvytar/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/czmmfvytar/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/czmmfvytar/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/czmmfvytar/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>3.71 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>10 / 8</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>0 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>4528 / 30</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>27 / 12</dd>
+        <dt>Source revision</dt><dd><code>31039980-5ec0-47dd-9d4f-d2721013f06b</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The generated result has no measured crossings or overlaps and its left-to-right device sequence is legible. A large outer feedback loop and unlabeled interface pins still make the feedback function less explicit than in the authored drawing.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="xnjc69vr35">
+      <header><div><h2>Symmetric/Diode-Clamped Pseudo-Differential Delay Cell</h2>
+      <p class="meta">pseudo-differential delay cell · 8 components · by 索罗斯的猫</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/xnjc69vr35" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/xnjc69vr35/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/xnjc69vr35/comparison.png" alt="Side-by-side view: Symmetric/Diode-Clamped Pseudo-Differential Delay Cell — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/xnjc69vr35/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/xnjc69vr35/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/xnjc69vr35/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/xnjc69vr35/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>6.83 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>8 / 9</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>7 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>3739 / 33</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>27 / 9</dd>
+        <dt>Source revision</dt><dd><code>01a304bb-354a-4755-852f-d915502f7395</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The generated result keeps some left/right pairing, but it spreads the devices across the page and routes multiple long feedback paths across the top. The seven crossings and missing differential signal labels reduce the clarity of the pseudo-differential structure.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="4d9avxn5f5">
+      <header><div><h2>Self-biased Inverter using pseudo resistor</h2>
+      <p class="meta">self-biased inverter / pseudo-resistor · 6 components · by KIBA</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/4d9avxn5f5" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/4d9avxn5f5/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/4d9avxn5f5/comparison.png" alt="Side-by-side view: Self-biased Inverter using pseudo resistor — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/4d9avxn5f5/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/4d9avxn5f5/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/4d9avxn5f5/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/4d9avxn5f5/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>2.43 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>6 / 6</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>2 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>2072 / 18</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>19 / 4</dd>
+        <dt>Source revision</dt><dd><code>fb7d1b89-1018-429b-84fc-9aa1432bedaf</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The inverter devices are grouped, but the input capacitor is detached to the left and the remaining long horizontal paths make the feedback relationship less compact than the original. Input and output pin names are absent.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="varchfngzy">
+      <header><div><h2>Source follower with source degeneration</h2>
+      <p class="meta">source follower with degeneration · 10 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/varchfngzy" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/varchfngzy/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/varchfngzy/comparison.png" alt="Side-by-side view: Source follower with source degeneration — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/varchfngzy/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/varchfngzy/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/varchfngzy/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/varchfngzy/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>4.19 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>10 / 10</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>11 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>4012 / 24</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>32 / 19</dd>
+        <dt>Source revision</dt><dd><code>8e9292b7-adee-45fa-b690-86cad4dad992</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The result separates the circuit into horizontal device groups, but its 11 crossings are the highest in this set. Several long shared routes compete with the functional path; the authored signal and supply labels make that path easier to follow.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="sahr77a4gy">
+      <header><div><h2>5T-LDO</h2>
+      <p class="meta">5-transistor LDO · 6 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/sahr77a4gy" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/sahr77a4gy/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/sahr77a4gy/comparison.png" alt="Side-by-side view: 5T-LDO — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/sahr77a4gy/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/sahr77a4gy/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/sahr77a4gy/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/sahr77a4gy/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>1.57 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>6 / 7</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>4 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>2085 / 21</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>18 / 6</dd>
+        <dt>Source revision</dt><dd><code>0dd7679d-528d-475e-acbd-957dd1507961</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The devices form a compact automatic group with no measured overlaps, but the pass-device/control relationship and supply/reference pins are clearer in the authored drawing because those nets are named.</p>
+
+      </details>
+    </article>
+<article class="circuit" id="5rq68yynfp">
+      <header><div><h2>Regulated-Cascode Transimpedance Amplifier with Source-Follower Output</h2>
+      <p class="meta">regulated-cascode TIA · 7 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/5rq68yynfp" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/5rq68yynfp/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/5rq68yynfp/comparison.png" alt="Side-by-side view: Regulated-Cascode Transimpedance Amplifier with Source-Follower Output — original Analog Canvas and automatic NetlistDraw"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/5rq68yynfp/original.svg" target="_blank" rel="noreferrer">Original SVG</a> · <a href="circuits/5rq68yynfp/original.png" target="_blank" rel="noreferrer">Original PNG</a> · <a href="circuits/5rq68yynfp/netlistdraw.svg" target="_blank" rel="noreferrer">NetlistDraw SVG</a> · <a href="circuits/5rq68yynfp/netlistdraw.png" target="_blank" rel="noreferrer">NetlistDraw PNG</a></p>
+        <dl><dt>Electrical preservation</dt><dd class="pass">PASS</dd>
+        <dt>Generation time</dt><dd>2.02 ms (layout/generation only)</dd>
+        <dt>NetlistDraw devices / nets</dt><dd>7 / 6</dd>
+        <dt>NetlistDraw visible crossings / overlaps</dt><dd>3 / 0</dd>
+        <dt>NetlistDraw wire length / bends</dt><dd>2554 / 19</dd>
+        <dt>NetlistDraw wire intrusions / inspector errors</dt><dd>0 / 0</dd>
+        <dt>Original routes / junctions</dt><dd>24 / 9</dd>
+        <dt>Source revision</dt><dd><code>3746ecc8-17b0-4926-bd13-e81ee7b63f9c</code></dd></dl>
+        <p><strong>Subjective visual note:</strong> The result has three crossings and keeps the cascode and output devices in distinguishable groups. Long supply/shared-net runs and unnamed external pins weaken the original&#39;s clear input-to-output and bias cues.</p>
+
+      </details>
+    </article>
+<p class="foot">Snapshot prepared 2026-12-17T19:46:53.945Z. Tool bundle SHA-256 values and complete per-circuit objective results are in <a href="results.json">results.json</a>; the frozen source Projects, rights receipts, netlists, and hashes are available in the <a href="../dataset/index.json">dataset index</a> and its linked circuit records.</p>
+</main></body></html>

@@ -1,0 +1,64 @@
+{
+  "id": "2bqpr5kx5c",
+  "title": "LevelShifter",
+  "author": "Zhangfm",
+  "category": "level shifter",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/2bqpr5kx5c",
+  "publicationRevision": 19742,
+  "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
+  "schemaVersion": 93,
+  "componentCount": 10,
+  "electricalNodeCount": 11,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "Zhangfm",
+    "contributions": [
+      {
+        "revision": "a3086c90-0faa-4138-9bd1-81733baebd54",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "c088b63985c567e35e3cd235d5802eb14319d6454b021e8e8a4d7db6cc010c33",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T10:27:18.996Z"
+      }
+    ],
+    "revision": "a3086c90-0faa-4138-9bd1-81733baebd54",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "c088b63985c567e35e3cd235d5802eb14319d6454b021e8e8a4d7db6cc010c33",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T10:27:18.996Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T10:28:03.837Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "aa4c2025ad8cd2c28acc828d3072c0f0a46dae40edf7e3ee6c30f6c6d93bd220",
+    "sourceNetlistSha256": "96e5a792c4f15a9825218a44ef796b23ccebadbff380675b36aea0544f018f37",
+    "originalSvgSha256": "a0e5fd2be59b3879986b44a2c793d4090a43b8ce4e933790e27a749ada07b99f"
+  }
+}

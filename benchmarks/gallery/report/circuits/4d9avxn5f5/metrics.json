@@ -1,0 +1,64 @@
+{
+  "id": "4d9avxn5f5",
+  "title": "Self-biased Inverter using pseudo resistor",
+  "author": "KIBA",
+  "category": "self-biased inverter / pseudo-resistor",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/4d9avxn5f5",
+  "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+  "componentCount": 6,
+  "runtimeMs": 2.423,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 11,
+      "nets": 7,
+      "routes": 19,
+      "junctions": 4,
+      "annotations": 9,
+      "viewBox": [
+        -142.855392,
+        -105.87180000000001,
+        539.7595944,
+        332.8718
+      ]
+    },
+    "svgSha256": "ed4b6e9d6509eab47ba4589e41256b0b78d2ee7f4d3ff0f5aa8ef0612a8600d9",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 6,
+    "netCount": 6,
+    "portCount": 4,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 2,
+      "bends": 18,
+      "length": 2072,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "ce8696fc1715ff41ef4a13c8ab3d603b0a93533e491eb7ed1217d4a706209480",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

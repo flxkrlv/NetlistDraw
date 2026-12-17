@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "preparedAt": "2026-12-17T19:46:53.945Z",
+  "source": "https://analog-canvas.tokenzhang.com",
+  "analogCanvas": {
+    "version": "0.17.170",
+    "headlessBundleSha256": "09eaf55eff93f9099bc14a14ac2cbe2bdacd92ef60420bc881668593153beb2c"
+  },
+  "netlistdraw": {
+    "packageVersion": "0.2.2",
+    "gitCommit": "b305bab1c19db6e391e91552b5ab604e784d91c1"
+  },
+  "netlistExport": {
+    "format": "spectre",
+    "process": "abstract",
+    "producer": "Analog Canvas 0.17.170 headless",
+    "rationale": "Abstract Spectre avoids PDK-specific subcircuit calls, emits ASCII SI values, and is consumed without circuit-specific changes by NetlistDraw."
+  },
+  "circuits": [
+    {
+      "id": "efx8jakksk",
+      "title": "Five-transistor OTA with current-mirror bias",
+      "author": "Zhishuai Zhang",
+      "category": "OTA / current mirror",
+      "componentCount": 6,
+      "electricalNodeCount": 8,
+      "revisionId": "44dcbf41-5480-4269-8fe9-6e36caee6323",
+      "projectTextSha256": "04a80f03b5f8420430d105374a41cd35558789d588c9f691b48f61ae9e577ebe",
+      "sourceNetlistSha256": "0159fc8e97dff027300d577227f4ed27cd19119f9b86a4b59556cb82381d80d7"
+    },
+    {
+      "id": "5rfesjhe2f",
+      "title": "constant gm w/ startup",
+      "author": "陳恩宇",
+      "category": "constant-gm bias with startup",
+      "componentCount": 6,
+      "electricalNodeCount": 5,
+      "revisionId": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
+      "projectTextSha256": "74a46674aae0aa5eb085187020f6d31a9d5156d144fe9053a37c7e7a5607bbaa",
+      "sourceNetlistSha256": "4e8e4f088468a0c956ae65da23a3e7e1b7f9f2053cb4e44e9107f5d13f5e808f"
+    },
+    {
+      "id": "2bqpr5kx5c",
+      "title": "LevelShifter",
+      "author": "Zhangfm",
+      "category": "level shifter",
+      "componentCount": 10,
+      "electricalNodeCount": 11,
+      "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
+      "projectTextSha256": "aa4c2025ad8cd2c28acc828d3072c0f0a46dae40edf7e3ee6c30f6c6d93bd220",
+      "sourceNetlistSha256": "96e5a792c4f15a9825218a44ef796b23ccebadbff380675b36aea0544f018f37"
+    },
+    {
+      "id": "59gjj8gczh",
+      "title": "Differential Source Follower IB",
+      "author": "Magic Li",
+      "category": "differential source follower",
+      "componentCount": 8,
+      "electricalNodeCount": 8,
+      "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
+      "projectTextSha256": "63bd71277b455282b5335b2484cec5614f3037ee6795597f68157dbd6e46fc33",
+      "sourceNetlistSha256": "fc6a1aa3bdca7af9094f1cca58c9e6b189294ec46543709a04cd2b42403205eb"
+    },
+    {
+      "id": "fs89889q47",
+      "title": "NMOS source-follower input buffer with current feedback",
+      "author": "Magic Li",
+      "category": "source-follower input buffer",
+      "componentCount": 7,
+      "electricalNodeCount": 11,
+      "revisionId": "07095c08-f4ef-4aa2-9e71-d6d85737b2d8",
+      "projectTextSha256": "3f9ea915463f9a2f28ce71958c897e6c67ae903b8b14c34c44930ba17a4b4918",
+      "sourceNetlistSha256": "7d4aa408ca854a50cd59fa38544d157e9189e9f3f294dd02bb2b967becbb4da5"
+    },
+    {
+      "id": "k62rb9a48j",
+      "title": "Cascaded Source Follower with Vgs control",
+      "author": "Magic Li",
+      "category": "cascaded source follower",
+      "componentCount": 7,
+      "electricalNodeCount": 8,
+      "revisionId": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+      "projectTextSha256": "ee48453730647796ce186736730b5034f34568c723bcc97829383c3736cedff1",
+      "sourceNetlistSha256": "a0c5c09dba3363a6dac766d794dc018cbe7db5c88f234886ee900c163d1960a1"
+    },
+    {
+      "id": "czmmfvytar",
+      "title": "Self-Biased Ring Amplifier",
+      "author": "Magic Li",
+      "category": "self-biased ring amplifier",
+      "componentCount": 10,
+      "electricalNodeCount": 8,
+      "revisionId": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+      "projectTextSha256": "129b6d3f72d69d21d82f700824a929770d993a23a405a3e9176a396eaa8d65cc",
+      "sourceNetlistSha256": "085c8654d403c5c180c689311c57f0d145620fb51850dcfe112bc0077820dc8d"
+    },
+    {
+      "id": "xnjc69vr35",
+      "title": "Symmetric/Diode-Clamped Pseudo-Differential Delay Cell",
+      "author": "索罗斯的猫",
+      "category": "pseudo-differential delay cell",
+      "componentCount": 8,
+      "electricalNodeCount": 9,
+      "revisionId": "01a304bb-354a-4755-852f-d915502f7395",
+      "projectTextSha256": "cf715c4d62b011de6311e37c387d4824d3aa33d4ba44df0eba6f84aa7b3b2f27",
+      "sourceNetlistSha256": "5b99c8b4a467b428c86779bcba07e5067445905e222696bf59be5c2cb598015e"
+    },
+    {
+      "id": "4d9avxn5f5",
+      "title": "Self-biased Inverter using pseudo resistor",
+      "author": "KIBA",
+      "category": "self-biased inverter / pseudo-resistor",
+      "componentCount": 6,
+      "electricalNodeCount": 6,
+      "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+      "projectTextSha256": "a9bde29ae274911b544175f6764654c0300f60eb09183feb71147e3befee4768",
+      "sourceNetlistSha256": "da5e875f60cbd363a24ccb5df958cc036fecce7ae086fdd6116ae61d524f6e02"
+    },
+    {
+      "id": "varchfngzy",
+      "title": "Source follower with source degeneration",
+      "author": "Zhishuai Zhang",
+      "category": "source follower with degeneration",
+      "componentCount": 10,
+      "electricalNodeCount": 10,
+      "revisionId": "8e9292b7-adee-45fa-b690-86cad4dad992",
+      "projectTextSha256": "539f9e2161dd539bc3067f4393474c44a7544f79009eba48dfc677314f35aad4",
+      "sourceNetlistSha256": "000bb3f528f182a24573197a6adc51311bd07da836cabfe7339fe8fb2e34d523"
+    },
+    {
+      "id": "sahr77a4gy",
+      "title": "5T-LDO",
+      "author": "Zhishuai Zhang",
+      "category": "5-transistor LDO",
+      "componentCount": 6,
+      "electricalNodeCount": 7,
+      "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
+      "projectTextSha256": "56f8c65f89eb1edec7e800dc319fbd78d544e5babfff619963b5c5418b881259",
+      "sourceNetlistSha256": "0b7955ad54b394c74a879039e1d83b99984244cf33854dd51311fc10edfbe3fd"
+    },
+    {
+      "id": "5rq68yynfp",
+      "title": "Regulated-Cascode Transimpedance Amplifier with Source-Follower Output",
+      "author": "Zhishuai Zhang",
+      "category": "regulated-cascode TIA",
+      "componentCount": 7,
+      "electricalNodeCount": 6,
+      "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+      "projectTextSha256": "63992adc2b1a96dbd94bafc2885061b2a85a6de8eeee7cfeb43a548aa8185753",
+      "sourceNetlistSha256": "394fb6dd57afbde4fb0e32c355fa57994f8763b1bbc6816817f80a1c1e998e11"
+    }
+  ]
+}

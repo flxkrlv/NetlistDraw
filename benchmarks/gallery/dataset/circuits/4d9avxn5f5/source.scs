@@ -1,0 +1,12 @@
+simulator lang=spectre
+
+subckt dut (VDD VSS VIN VOUT)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+CIN (VIN net1) capacitor c=5p
+CLOAD (VOUT VSS) capacitor c=1p
+M1 (VOUT net1 VSS VSS) NMOS l=0.5u m=1 nf=2 w=4u
+M2 (VOUT net1 VDD VDD) PMOS l=0.5u m=1 nf=6 w=24u
+M3 (net1 net0 net0 net0) PMOS l=2u m=1 nf=1 w=0.5u
+M4 (VOUT net0 net0 net0) PMOS l=2u m=1 nf=1 w=0.5u
+ends dut

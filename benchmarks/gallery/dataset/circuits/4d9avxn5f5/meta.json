@@ -1,0 +1,64 @@
+{
+  "id": "4d9avxn5f5",
+  "title": "Self-biased Inverter using pseudo resistor",
+  "author": "KIBA",
+  "category": "self-biased inverter / pseudo-resistor",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/4d9avxn5f5",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/4d9avxn5f5",
+  "publicationRevision": 20010,
+  "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+  "schemaVersion": 93,
+  "componentCount": 6,
+  "electricalNodeCount": 6,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "KIBA",
+    "contributions": [
+      {
+        "revision": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "1a1aa9406bcaae707d62fe5946a5b4f79f0519e9abf78f0fed86a068d22b85e2",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T12:40:35.377Z"
+      }
+    ],
+    "revision": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "1a1aa9406bcaae707d62fe5946a5b4f79f0519e9abf78f0fed86a068d22b85e2",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T12:40:35.377Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T12:42:09.455Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "a9bde29ae274911b544175f6764654c0300f60eb09183feb71147e3befee4768",
+    "sourceNetlistSha256": "da5e875f60cbd363a24ccb5df958cc036fecce7ae086fdd6116ae61d524f6e02",
+    "originalSvgSha256": "ed4b6e9d6509eab47ba4589e41256b0b78d2ee7f4d3ff0f5aa8ef0612a8600d9"
+  }
+}

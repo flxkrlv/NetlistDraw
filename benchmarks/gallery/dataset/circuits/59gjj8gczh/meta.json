@@ -1,0 +1,77 @@
+{
+  "id": "59gjj8gczh",
+  "title": "Differential Source Follower IB",
+  "author": "Magic Li",
+  "category": "differential source follower",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/59gjj8gczh",
+  "apiUrl": "https://analog-canvas.tokenzhang.com/api/gallery/59gjj8gczh",
+  "publicationRevision": 20018,
+  "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
+  "schemaVersion": 93,
+  "componentCount": 8,
+  "electricalNodeCount": 8,
+  "verified": true,
+  "netlistable": true,
+  "aiGenerated": false,
+  "rights": {
+    "originalAuthor": "Magic Li",
+    "contributions": [
+      {
+        "revision": "ad8f6cbc-0c83-4d4b-80ff-28d484cca521",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "477224a20ece39cd28bbd34e44957a94ad98f39aea4b44405455baec4c85380e",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T10:27:16.123Z"
+      },
+      {
+        "revision": "4726459c-a456-4e99-b909-c4e4146becdd",
+        "author": "Zhishuai Zhang",
+        "scope": [
+          "drawing",
+          "details",
+          "testbenches"
+        ],
+        "content": "b5436100ca7b10ffa980f517040cde1c724d7fc34f25f4089d7ebf6dab902a18",
+        "terms": "open-circuit-v1",
+        "license": "CC0-1.0",
+        "date": "2026-12-14T12:40:44.859Z"
+      }
+    ],
+    "revision": "4726459c-a456-4e99-b909-c4e4146becdd",
+    "author": "Zhishuai Zhang",
+    "scope": [
+      "drawing",
+      "details",
+      "testbenches"
+    ],
+    "content": "b5436100ca7b10ffa980f517040cde1c724d7fc34f25f4089d7ebf6dab902a18",
+    "terms": "open-circuit-v1",
+    "license": "CC0-1.0",
+    "date": "2026-12-14T12:40:44.859Z",
+    "mode": "open-circuit",
+    "citation": "Citation is appreciated, but not required under CC0.",
+    "exclusions": [
+      "third-party rights",
+      "models",
+      "attachments",
+      "prior grants"
+    ]
+  },
+  "simulationCheck": {
+    "status": "pass",
+    "simulator": "ngspice ngspice-46",
+    "checkedAt": "2026-12-14T12:42:20.346Z"
+  },
+  "exportWarnings": [],
+  "hashes": {
+    "projectTextSha256": "63bd71277b455282b5335b2484cec5614f3037ee6795597f68157dbd6e46fc33",
+    "sourceNetlistSha256": "fc6a1aa3bdca7af9094f1cca58c9e6b189294ec46543709a04cd2b42403205eb",
+    "originalSvgSha256": "c87af43c3422865166c25b3c9cd7fc60b7cd37fcbbc3aff619e1c1ccb1b0265d"
+  }
+}

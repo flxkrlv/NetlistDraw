@@ -1,0 +1,64 @@
+{
+  "id": "czmmfvytar",
+  "title": "Self-Biased Ring Amplifier",
+  "author": "Magic Li",
+  "category": "self-biased ring amplifier",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/czmmfvytar",
+  "revisionId": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+  "componentCount": 10,
+  "runtimeMs": 3.452,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 10,
+    "resultDevices": 10,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 19,
+      "nets": 13,
+      "routes": 27,
+      "junctions": 12,
+      "annotations": 15,
+      "viewBox": [
+        167.144608,
+        39.12819999999999,
+        548.2572958400001,
+        377.8718
+      ]
+    },
+    "svgSha256": "d742761ffa9eae5e65e4e482984fff75343f8e2b066d59543e9c61f6336d2e56",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 10,
+    "netCount": 8,
+    "portCount": 4,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 0,
+      "bends": 30,
+      "length": 4528,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "4156ad6818919da9ac902f77994a223b9d263638dfd730b2981232c53ae42365",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

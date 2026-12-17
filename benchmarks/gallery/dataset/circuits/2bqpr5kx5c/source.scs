@@ -1,0 +1,16 @@
+simulator lang=spectre
+
+subckt dut (VDDH VDDL Vin VSSH VSSL ohp ohn)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+M1 (net1 net3 VDDH VDDH) PMOS l=150n m=1 nf=1 w=1u
+M10 (net0 net3 VDDL VDDL) PMOS l=150n m=1 nf=1 w=1u
+M2 (net2 net0 VDDH VDDH) PMOS l=150n m=1 nf=1 w=1u
+M3 (ohp ohn net1 VDDH) PMOS l=150n m=1 nf=1 w=1u
+M4 (ohn ohp net2 VDDH) PMOS l=150n m=1 nf=1 w=1u
+M5 (ohp net3 VSSH VSSH) NMOS l=150n m=1 nf=1 w=1u
+M6 (ohn net0 VSSH VSSH) NMOS l=150n m=1 nf=1 w=1u
+M7 (net3 Vin VSSL VSSL) NMOS l=150n m=1 nf=1 w=1u
+M8 (net3 Vin VDDL VDDL) PMOS l=150n m=1 nf=1 w=1u
+M9 (net0 net3 VSSL VSSL) NMOS l=150n m=1 nf=1 w=1u
+ends dut

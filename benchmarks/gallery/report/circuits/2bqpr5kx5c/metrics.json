@@ -1,0 +1,64 @@
+{
+  "id": "2bqpr5kx5c",
+  "title": "LevelShifter",
+  "author": "Zhangfm",
+  "category": "level shifter",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c",
+  "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
+  "componentCount": 10,
+  "runtimeMs": 3.629,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 10,
+    "resultDevices": 10,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "warnings": [],
+  "original": {
+    "metrics": {
+      "instances": 15,
+      "nets": 11,
+      "routes": 53,
+      "junctions": 23,
+      "annotations": 17,
+      "viewBox": [
+        -60,
+        134.1282,
+        490,
+        568.9265904
+      ]
+    },
+    "svgSha256": "a0e5fd2be59b3879986b44a2c793d4090a43b8ce4e933790e27a749ada07b99f",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 10,
+    "netCount": 11,
+    "portCount": 7,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 7,
+      "bends": 40,
+      "length": 4765,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "85fa2bcb7454eb16de1f53ed5522dfafc23640b258b10e0847febdafe612ce27",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}
