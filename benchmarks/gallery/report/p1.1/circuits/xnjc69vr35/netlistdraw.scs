@@ -1,0 +1,14 @@
+simulator lang=spectre
+
+subckt Symmetric_Diode_Clamped_Pseudo_Differential_Delay_Cell (VDD VSS VBN Vinp Vinn Voutp Voutn)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+M1 (Voutp Vinp net0 VSS) NMOS l=0.15u m=1 nf=2 w=8u
+M2 (Voutn Vinn net1 VSS) NMOS l=0.15u m=1 nf=2 w=8u
+M3 (net1 VBN VSS VSS) NMOS l=0.35u m=1 nf=2 w=8u
+M4 (net0 VBN VSS VSS) NMOS l=0.35u m=1 nf=2 w=8u
+M5 (Voutn Voutp VDD VDD) PMOS l=0.25u m=1 nf=1 w=4u
+M6 (Voutp Voutn VDD VDD) PMOS l=0.25u m=1 nf=1 w=4u
+M7 (Voutp Voutp VDD VDD) PMOS l=0.25u m=1 nf=1 w=4u
+M8 (Voutn Voutn VDD VDD) PMOS l=0.25u m=1 nf=1 w=4u
+ends Symmetric_Diode_Clamped_Pseudo_Differential_Delay_Cell

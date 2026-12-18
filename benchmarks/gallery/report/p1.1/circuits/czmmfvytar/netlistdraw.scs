@@ -1,0 +1,16 @@
+simulator lang=spectre
+
+subckt Self_Biased_Ring_Amplifier (VDD VSS Vin Vout)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+C1 (net3 Vin) capacitor c=2p
+C2 (Vout VSS) capacitor c=2p
+Cfb (Vout net3) capacitor c=2p
+M1 (net1 net3 VDD VDD) PMOS l=0.25u m=1 nf=4 w=16u
+M2 (net1 net3 VSS VSS) NMOS l=0.25u m=1 nf=2 w=8u
+M3 (net2 net1 VDD VDD) PMOS l=0.25u m=1 nf=4 w=16u
+M4 (net0 net1 VSS VSS) NMOS l=0.25u m=1 nf=2 w=8u
+M5 (Vout net2 VDD VDD) PMOS l=0.25u m=1 nf=6 w=24u
+M6 (Vout net0 VSS VSS) NMOS l=0.25u m=1 nf=4 w=12u
+R1 (net2 net0) resistor r=1500
+ends Self_Biased_Ring_Amplifier

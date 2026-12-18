@@ -4,6 +4,8 @@ import { generateSchematic } from "../src/generate";
 import { loadCircuit } from "../src/circuit";
 import { layoutCircuit } from "../src/layout";
 import { buildScene } from "../src/scene";
+import { exportAnalogCanvas } from "../src/export/analogCanvas";
+import { nodeLabels } from "../src/render/labels";
 
 const mirror = `* NMOS current mirror
 VDD vdd 0 1.8
@@ -14,6 +16,59 @@ R2 vdd out 10k
 `;
 
 describe("generateSchematic", () => {
+  it("uses collision-aware label anchors in SVG scenes and Analog Canvas exports", async () => {
+    const result = await generateSchematic(`.subckt labeltest in out
+R1 in out 10k
+R2 out 0 2k
+.ends
+`, { format: "spice" });
+    expect(result.ok).toBe(true);
+    const scene = result.scene;
+    const devices = scene.nodes.filter((node) => node.kind === "device");
+    expect(devices.length).toBe(2);
+    for (const node of devices) {
+      expect(node.labelPlacement?.length).toBeGreaterThan(0);
+      expect(nodeLabels(node, scene.orientations[node.key], scene.values)[0]).toMatchObject({
+        x: node.labelPlacement![0].x,
+        y: node.labelPlacement![0].y,
+      });
+    }
+
+    const project = exportAnalogCanvas(scene).project;
+    const annotations = project.documents[0].annotations;
+    for (const node of devices) {
+      const position = scene.positions[node.key];
+      const expected = node.labelPlacement![0];
+      const annotation = annotations.find((item) => item.id === `label-${node.key}`);
+      expect(annotation?.anchor).toMatchObject({
+        fallbackPosition: {
+          x: Math.round(position.x + expected.x),
+          y: Math.round(position.y + expected.y),
+        },
+      });
+    }
+
+    const mos = await generateSchematic(`VDD vdd 1 1.8
+M1 out gate 0 0 nch w=1u l=0.18u
+M2 out gate vdd vdd pch w=2u l=0.18u
+`, { format: "spice" });
+    const mirrored = buildScene(mos.circuit, mos.layout, {
+      orientations: { M2: { rot: 0, flip: "h" } },
+    });
+    const mirroredNode = mirrored.nodes.find((node) => node.key === "M2")!;
+    const mirroredAnchor = mirrored.positions.M2;
+    const mirroredLabel = mirroredNode.labelPlacement![0];
+    const mirroredProject = exportAnalogCanvas(mirrored).project;
+    const mirroredAnnotation = mirroredProject.documents[0].annotations
+      .find((item) => item.id === "label-M2");
+    expect(mirroredAnnotation?.anchor).toMatchObject({
+      fallbackPosition: {
+        x: Math.round(mirroredAnchor.x + mirroredLabel.x),
+        y: Math.round(mirroredAnchor.y + mirroredLabel.y),
+      },
+    });
+  });
+
   it("uses three-terminal canvas artwork only for standard supply-tied bulk", async () => {
     const circuit = loadCircuit(`VDD vdd 1 1.8
 VSS vss 1 0

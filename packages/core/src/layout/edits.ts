@@ -19,8 +19,9 @@ export function routeEditedTrees(nodes: SceneNode[], positions: Record<string, P
     const swap = o?.rot === 90 || o?.rot === 270;
     const box = deviceObstacle({ x: p.x + (swap ? (w - h) / 2 : 0), y: p.y + (swap ? (h - w) / 2 : 0) }, n.size, o);
     const labels = nodeLabels(n, o).map(l => ({
-      x: p.x + l.x - l.text.length * l.size * .32 - 2, y: p.y + l.y - l.size,
-      w: l.text.length * l.size * .64 + 4, h: l.size + 3,
+      x: p.x + l.x + (l.anchor === "start" ? 0 : l.anchor === "end" ? -l.text.length * l.size * .8 : -l.text.length * l.size * .4) - 2,
+      y: p.y + l.y - l.size,
+      w: l.text.length * l.size * .8 + 4, h: l.size + 3,
     }));
     return [box, ...labels].map(b => ({ ...b, key: n.key }));
   });

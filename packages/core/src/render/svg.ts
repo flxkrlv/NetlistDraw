@@ -164,8 +164,8 @@ function measureScene(scene: SchematicDrawing, padding: number, options: RenderO
     include(x + size.w, y + size.h);
     for (const l of nodeLabels(node, scene.orientations[node.key], scene.values, options.labelFontSize, options.valueFontSize)) {
       const half = l.size * l.text.length * 0.34;
-      include(position.x + l.x - half, position.y + l.y - l.size);
-      include(position.x + l.x + half, position.y + l.y + 3);
+      include(position.x + l.x + (l.anchor === "start" ? 0 : l.anchor === "end" ? -2 * half : -half), position.y + l.y - l.size);
+      include(position.x + l.x + (l.anchor === "start" ? 2 * half : l.anchor === "end" ? 0 : half), position.y + l.y + 3);
     }
   }
   for (const [, wire] of scene.wires) {
@@ -234,7 +234,7 @@ function renderNode(
 
   for (const l of nodeLabels(node, orient, scene.values, labelFontSize, valueFontSize)) {
     parts.push(
-      `<text x="${fmt(l.x)}" y="${fmt(l.y)}" font-size="${l.size}" font-weight="${l.value ? 400 : 600}" text-anchor="middle" fill="${l.value ? colors.muted : colors.ink}" font-family="${escapeXml(fontFamily)}">${escapeXml(l.text)}</text>`,
+      `<text x="${fmt(l.x)}" y="${fmt(l.y)}" font-size="${l.size}" font-weight="${l.value ? 400 : 600}" text-anchor="${l.anchor}" fill="${l.value ? colors.muted : colors.ink}" font-family="${escapeXml(fontFamily)}">${escapeXml(l.text)}</text>`,
     );
   }
 

@@ -1,0 +1,103 @@
+{
+  "id": "4d9avxn5f5",
+  "title": "Self-biased Inverter using pseudo resistor",
+  "author": "KIBA",
+  "category": "self-biased inverter / pseudo-resistor",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/4d9avxn5f5",
+  "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+  "componentCount": 6,
+  "runtimeMs": 1.41,
+  "baselineRuntimeMs": 1.17,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 0,
+      "visibleLength": 1008,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 2,
+      "dashedBulkRoutes": 2
+    },
+    "baseline": {
+      "crossings": 2,
+      "visibleLength": 2226,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 4,
+      "dashedBulkRoutes": 4
+    },
+    "p1_1": {
+      "crossings": 2,
+      "visibleLength": 2058,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 2,
+      "dashedBulkRoutes": 2
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "ed4b6e9d6509eab47ba4589e41256b0b78d2ee7f4d3ff0f5aa8ef0612a8600d9",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 6,
+    "netCount": 6,
+    "portCount": 4,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 2,
+      "bends": 18,
+      "length": 2072,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "5d4cc1aaaa0cd7e67625d93b5f5684cfeb41a218f1eb7d4afc4508a336299a02",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

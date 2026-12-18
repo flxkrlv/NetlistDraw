@@ -30,6 +30,7 @@ import {
   isStandardMosBulkConnection,
   mosBulkTerminalKey,
   nodeLabels,
+  placeSceneLabels,
   artTransform,
   railKind,
   recognizeAnalogStructures,
@@ -451,6 +452,10 @@ export function InteractiveAnalogSchematic({
     for (const node of nodes) if (node.template) byType.set(node.template.type, node.template);
     return [...byType.values()];
   }, [table, nodes]);
+  const displayNodes = useMemo(
+    () => placeSceneLabels(nodes, positions, orientations, wires, { capDensity, sheetR }),
+    [nodes, positions, orientations, wires, capDensity, sheetR],
+  );
 
   const structures = useMemo(() => {
     if (!showSemanticOverlay || !elkResult || (useSceneLayout && elkResult !== scene.layout)) return [];
@@ -468,9 +473,9 @@ export function InteractiveAnalogSchematic({
     drawings.set(scene, {
       ...scene, positions, orientations, wires, bbox: elkResult.bbox,
       values: { capDensity, sheetR },
-      nodes: nodes.map(n => n.kind === "block" ? scene.nodes.find(s => s.key === n.key) ?? n : n),
+      nodes: displayNodes.map(n => n.kind === "block" ? scene.nodes.find(s => s.key === n.key) ?? n : n),
     });
-  }, [drawings, scene, nodes, positions, orientations, wires, elkResult, capDensity, sheetR]);
+  }, [drawings, scene, displayNodes, positions, orientations, wires, elkResult, capDensity, sheetR]);
 
   /** Nets touched by the given node keys. */
   const netsTouched = useCallback(
@@ -1637,7 +1642,7 @@ export function InteractiveAnalogSchematic({
             />
           ))}
           {/* Devices */}
-          {nodes.map((n) => (
+          {displayNodes.map((n) => (
             <DeviceNode
               key={n.key}
               node={n}
@@ -1918,7 +1923,7 @@ const DeviceNode = memo(function DeviceNode({
             x={line.x}
             y={line.y}
             className={line.value ? "valuelabel" : "nodelabel"}
-            style={{ fontSize: `${line.size}px`, fontWeight: line.value ? 400 : 600 }}
+            style={{ fontSize: `${line.size}px`, fontWeight: line.value ? 400 : 600, textAnchor: line.anchor }}
             pointerEvents="none"
           >
             {line.text}

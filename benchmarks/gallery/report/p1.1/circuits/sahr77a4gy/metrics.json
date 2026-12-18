@@ -1,0 +1,103 @@
+{
+  "id": "sahr77a4gy",
+  "title": "5T-LDO",
+  "author": "Zhishuai Zhang",
+  "category": "5-transistor LDO",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/sahr77a4gy",
+  "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
+  "componentCount": 6,
+  "runtimeMs": 1.322,
+  "baselineRuntimeMs": 1.168,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 7,
+    "resultNets": 7,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 7,
+    "resultNets": 7,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 7,
+    "resultNets": 7,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 0,
+      "visibleLength": 1000,
+      "componentOverlaps": 0,
+      "labelOverlaps": 1,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    },
+    "baseline": {
+      "crossings": 4,
+      "visibleLength": 2250,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 5,
+      "dashedBulkRoutes": 5
+    },
+    "p1_1": {
+      "crossings": 2,
+      "visibleLength": 1804,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 1,
+      "dashedBulkRoutes": 1
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "f30c36e5ef3d13c81c518bf85fe2c0d5da6db403a48497401bf3864bec8654db",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 6,
+    "netCount": 7,
+    "portCount": 5,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 4,
+      "bends": 21,
+      "length": 2085,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "53a9a9a7d525986d9090d51e8acdc119f580b72d991b664c5a71d4bab4e9dadc",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "id": "2bqpr5kx5c",
+  "title": "LevelShifter",
+  "author": "Zhangfm",
+  "category": "level shifter",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c",
+  "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
+  "componentCount": 10,
+  "runtimeMs": 4.547,
+  "baselineRuntimeMs": 3.698,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 10,
+    "resultDevices": 10,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 10,
+    "resultDevices": 10,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 10,
+    "resultDevices": 10,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 2,
+      "visibleLength": 3285.4,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 6,
+      "dashedBulkRoutes": 6
+    },
+    "baseline": {
+      "crossings": 7,
+      "visibleLength": 5020,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 10,
+      "explicitBulk": 10,
+      "dashedBulkRoutes": 10
+    },
+    "p1_1": {
+      "crossings": 7,
+      "visibleLength": 5020,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 4,
+      "explicitBulk": 10,
+      "dashedBulkRoutes": 10
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "a0e5fd2be59b3879986b44a2c793d4090a43b8ce4e933790e27a749ada07b99f",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 10,
+    "netCount": 11,
+    "portCount": 7,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 7,
+      "bends": 40,
+      "length": 4765,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "d11086f1af8e6057334f25f4007fb00c23abde652fdf027e2f7e66af844178b0",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

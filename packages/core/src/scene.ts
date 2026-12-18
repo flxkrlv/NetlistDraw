@@ -18,6 +18,7 @@ import type { SymbolTable, SymbolTemplate } from "./symbols/templates";
 import { templateForDevice } from "./symbols/templates";
 import { threeTerminalMosTemplate } from "./symbols/templates";
 import { isStandardMosBulkConnection } from "./model/presentation";
+import { placeSceneLabels } from "./render/labels";
 
 export interface SceneBlockPort {
   terminal: string;
@@ -48,6 +49,10 @@ export interface SceneNode {
   cellId?: string;
   /** Hierarchy block terminals (needed by the Analog Canvas exporter). */
   terminals?: Array<{ name: string; netId: number }>;
+  /** Collision-aware, screen-aligned label baselines in scene-local coordinates. */
+  labelPlacement?: Array<{ x: number; y: number }>;
+  /** Shared SVG/Canvas/Analog Canvas text anchoring. */
+  labelAlignment?: "start" | "middle" | "end";
 }
 
 export interface SceneValues {
@@ -101,7 +106,7 @@ export interface CellScene {
 export function buildScene(circuit: CircuitModel, layout: LayoutResult, options: SceneOptions = {}): SchematicScene {
   const positions = { ...layout.positions, ...(options.positions ?? {}) };
   const orientations = { ...layout.orientations, ...options.orientations };
-  const nodes: SceneNode[] = [];
+  let nodes: SceneNode[] = [];
 
   for (const device of circuit.devices) {
     const key = deviceKey(device);
@@ -175,6 +180,7 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
 
   const wires = options.wires ?? (layout.engine === "semantic" && (options.positions || options.orientations)
     ? routeEditedTrees(nodes, positions, orientations, layout.wires) : layout.wires);
+  nodes = placeSceneLabels(nodes, positions, orientations, wires, options.values);
   return {
     title: options.title ?? circuit.moduleName,
     nodes,

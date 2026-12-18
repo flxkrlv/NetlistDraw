@@ -1,0 +1,12 @@
+simulator lang=spectre
+
+subckt _5T_LDO (VDD VSS VREF VBN V_DDREG)
+model NMOS bsim4 type=n
+model PMOS bsim4 type=p
+C1 (VDD V_DDREG) capacitor c=50p
+M1 (V_DDREG VGATE VDD VDD) PMOS l=1u m=1 nf=60 w=600u
+M2 (VGATE VREFSF V_DDREG V_DDREG) PMOS l=1.5u m=1 nf=20 w=80u
+M3 (V_DDREG VREF VREFSF VSS) NMOS l=1.5u m=1 nf=20 w=80u
+M4 (VREFSF VBN VSS VSS) NMOS l=2u m=1 nf=4 w=16u
+M5 (VGATE VBN VSS VSS) NMOS l=2u m=1 nf=4 w=16u
+ends _5T_LDO

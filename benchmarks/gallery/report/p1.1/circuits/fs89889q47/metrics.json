@@ -1,0 +1,103 @@
+{
+  "id": "fs89889q47",
+  "title": "NMOS source-follower input buffer with current feedback",
+  "author": "Magic Li",
+  "category": "source-follower input buffer",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/fs89889q47",
+  "revisionId": "07095c08-f4ef-4aa2-9e71-d6d85737b2d8",
+  "componentCount": 7,
+  "runtimeMs": 1.667,
+  "baselineRuntimeMs": 1.307,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 11,
+    "resultNets": 11,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 1,
+      "visibleLength": 680,
+      "componentOverlaps": 0,
+      "labelOverlaps": 1,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    },
+    "baseline": {
+      "crossings": 5,
+      "visibleLength": 2838,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 7,
+      "explicitBulk": 7,
+      "dashedBulkRoutes": 7
+    },
+    "p1_1": {
+      "crossings": 2,
+      "visibleLength": 1790,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "4f65bb1fcd3a088eabade4cfd39b1e3feeb6c46d385ecc59f6c671b6caeaecf2",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 7,
+    "netCount": 11,
+    "portCount": 7,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 5,
+      "bends": 17,
+      "length": 2651,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "3ccb3001cabc9ceb23687c521e093cfa7ddd530ea9786523ceebfc3e661d683d",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

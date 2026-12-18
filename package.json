@@ -25,6 +25,7 @@
     "gallery": "node scripts/generate-gallery.mjs",
     "gallery:baseline": "node benchmarks/gallery/run.mjs",
     "gallery:p0": "node benchmarks/gallery/run-p0.mjs",
+    "gallery:p1.1": "node benchmarks/gallery/run-p1.1.mjs",
     "gallery:prepare": "node benchmarks/gallery/prepare.mjs"
   },
   "devDependencies": {

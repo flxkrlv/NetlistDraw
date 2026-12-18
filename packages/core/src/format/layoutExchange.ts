@@ -87,6 +87,9 @@ export interface ExchangeInstance {
   cellId?: string;
   /** Symbol origin in mmo canvas units (not the box top-left when rotated). */
   position: Point;
+  /** Optional world-space baseline anchor for the collision-placed reference. */
+  labelPosition?: Point;
+  labelAlignment?: "start" | "middle" | "end";
   rotation: 0 | 90 | 180 | 270;
   mirror: "none" | "horizontal" | "vertical" | "both";
   /** The mmo node key this instance came from (audit trail). */
@@ -180,6 +183,8 @@ export interface LayoutExchangeNode {
   kind: "device" | "power" | "io" | "block";
   template?: SymbolTemplate;
   size: { w: number; h: number };
+  labelPlacement?: Array<{ x: number; y: number }>;
+  labelAlignment?: "start" | "middle" | "end";
   device?: AnalogDevice;
   /** Display label for io pins and hierarchy blocks. */
   label?: string;
@@ -841,6 +846,15 @@ export function buildLayoutExchange(
         ? { cellId: node.cellId }
         : {}),
       position: { x: round(origin.x), y: round(origin.y) },
+      ...(node.labelPlacement?.[0]
+        ? {
+            labelPosition: {
+              x: Math.round(pos.x + node.labelPlacement[0].x),
+              y: Math.round(pos.y + node.labelPlacement[0].y),
+            },
+            labelAlignment: node.labelAlignment,
+          }
+        : {}),
       rotation: (orient?.rot ?? 0) as 0 | 90 | 180 | 270,
       mirror: mirrorOf(orient?.flip),
       sourceKey: node.key,

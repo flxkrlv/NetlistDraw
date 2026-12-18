@@ -1,0 +1,1259 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T19:02:21.180Z",
+  "toolchain": {
+    "analogCanvasVersion": "0.17.170",
+    "analogCanvasHeadlessBundleSha256": "09eaf55eff93f9099bc14a14ac2cbe2bdacd92ef60420bc881668593153beb2c",
+    "netlistdrawVersion": "0.2.3",
+    "netlistdrawBaselineCommit": "b305bab1c19db6e391e91552b5ab604e784d91c1",
+    "netlistdrawBaselineCoreSha256": "eaecfaa739b4f112d8056a99e9751bf3f5ca9d2efd964c3758b6c5bb4e03dc93",
+    "netlistdrawCoreSha256": "8f56730863bd585f92356ff2d0595a95c504e489450e3c74f40be2a335a6b17c",
+    "netlistdrawLayoutOptions": {
+      "engine": "auto",
+      "rails": "auto"
+    },
+    "nodeVersion": "v24.15.0",
+    "chromiumVersion": "159.0.8154.108",
+    "pngDensityDpi": 144,
+    "parameterRelativeTolerance": 1e-8
+  },
+  "datasetIndexSha256": "8bb05027a9cdfae8236e59a728892989de543f6007c949d2d2a55cf22957a86c",
+  "results": [
+    {
+      "id": "efx8jakksk",
+      "title": "Five-transistor OTA with current-mirror bias",
+      "author": "Zhishuai Zhang",
+      "category": "OTA / current mirror",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/efx8jakksk",
+      "revisionId": "44dcbf41-5480-4269-8fe9-6e36caee6323",
+      "componentCount": 6,
+      "runtimeMs": 4.131,
+      "baselineRuntimeMs": 2.854,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 0,
+          "visibleLength": 816,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 2,
+          "visibleLength": 2524,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 6,
+          "explicitBulk": 6,
+          "dashedBulkRoutes": 6
+        },
+        "p1_1": {
+          "crossings": 0,
+          "visibleLength": 1760,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "a32d41a63d8c6780044860d476efa71382708af7be1d2368362026e472d30a49",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 8,
+        "portCount": 6,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 2,
+          "bends": 20,
+          "length": 2338,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 3,
+          "recognizedAnalogMotifs": 3,
+          "errors": []
+        },
+        "svgSha256": "b8ec0062bb3fb462a90b433078c42e44a4ff54ea6274ba236f60eb0999520b4d",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "5rfesjhe2f",
+      "title": "constant gm w/ startup",
+      "author": "陳恩宇",
+      "category": "constant-gm bias with startup",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rfesjhe2f",
+      "revisionId": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
+      "componentCount": 6,
+      "runtimeMs": 2.263,
+      "baselineRuntimeMs": 1.872,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 5,
+        "resultNets": 5,
+        "sourcePorts": 2,
+        "resultPorts": 2,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 5,
+        "resultNets": 5,
+        "sourcePorts": 2,
+        "resultPorts": 2,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 5,
+        "resultNets": 5,
+        "sourcePorts": 2,
+        "resultPorts": 2,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 0,
+          "visibleLength": 420,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 2,
+          "visibleLength": 2850,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 5,
+          "explicitBulk": 5,
+          "dashedBulkRoutes": 5
+        },
+        "p1_1": {
+          "crossings": 1,
+          "visibleLength": 1940,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "e20b6da4b16de05b923e4378d9c34c93e1b726327a9272e90a9609a78a168121",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 5,
+        "portCount": 2,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 2,
+          "bends": 23,
+          "length": 2720,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 1,
+          "recognizedAnalogMotifs": 1,
+          "errors": []
+        },
+        "svgSha256": "85dcfa4b0cf70391ffd7f8424194d88f334ec2c3f8c6c6d1031d96fbd2201dcb",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "2bqpr5kx5c",
+      "title": "LevelShifter",
+      "author": "Zhangfm",
+      "category": "level shifter",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c",
+      "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
+      "componentCount": 10,
+      "runtimeMs": 4.547,
+      "baselineRuntimeMs": 3.698,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 2,
+          "visibleLength": 3285.4,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 6,
+          "dashedBulkRoutes": 6
+        },
+        "baseline": {
+          "crossings": 7,
+          "visibleLength": 5020,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 10,
+          "explicitBulk": 10,
+          "dashedBulkRoutes": 10
+        },
+        "p1_1": {
+          "crossings": 7,
+          "visibleLength": 5020,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 4,
+          "explicitBulk": 10,
+          "dashedBulkRoutes": 10
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "a0e5fd2be59b3879986b44a2c793d4090a43b8ce4e933790e27a749ada07b99f",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 10,
+        "netCount": 11,
+        "portCount": 7,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 7,
+          "bends": 40,
+          "length": 4765,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "d11086f1af8e6057334f25f4007fb00c23abde652fdf027e2f7e66af844178b0",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "59gjj8gczh",
+      "title": "Differential Source Follower IB",
+      "author": "Magic Li",
+      "category": "differential source follower",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/59gjj8gczh",
+      "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
+      "componentCount": 8,
+      "runtimeMs": 2.27,
+      "baselineRuntimeMs": 2.049,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 1,
+          "visibleLength": 1358.9,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 2,
+          "dashedBulkRoutes": 2
+        },
+        "baseline": {
+          "crossings": 3,
+          "visibleLength": 3676,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 6,
+          "explicitBulk": 4,
+          "dashedBulkRoutes": 4
+        },
+        "p1_1": {
+          "crossings": 1,
+          "visibleLength": 2998,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 2,
+          "dashedBulkRoutes": 2
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "c87af43c3422865166c25b3c9cd7fc60b7cd37fcbbc3aff619e1c1ccb1b0265d",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 8,
+        "netCount": 8,
+        "portCount": 6,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 3,
+          "bends": 16,
+          "length": 3484,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "4605771e82c11115baf26666be6120430d27a1d13fafd5117fd6d2ce14996758",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "fs89889q47",
+      "title": "NMOS source-follower input buffer with current feedback",
+      "author": "Magic Li",
+      "category": "source-follower input buffer",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/fs89889q47",
+      "revisionId": "07095c08-f4ef-4aa2-9e71-d6d85737b2d8",
+      "componentCount": 7,
+      "runtimeMs": 1.667,
+      "baselineRuntimeMs": 1.307,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 11,
+        "resultNets": 11,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 1,
+          "visibleLength": 680,
+          "componentOverlaps": 0,
+          "labelOverlaps": 1,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 5,
+          "visibleLength": 2838,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 7,
+          "explicitBulk": 7,
+          "dashedBulkRoutes": 7
+        },
+        "p1_1": {
+          "crossings": 2,
+          "visibleLength": 1790,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "4f65bb1fcd3a088eabade4cfd39b1e3feeb6c46d385ecc59f6c671b6caeaecf2",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 7,
+        "netCount": 11,
+        "portCount": 7,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 5,
+          "bends": 17,
+          "length": 2651,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "3ccb3001cabc9ceb23687c521e093cfa7ddd530ea9786523ceebfc3e661d683d",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "k62rb9a48j",
+      "title": "Cascaded Source Follower with Vgs control",
+      "author": "Magic Li",
+      "category": "cascaded source follower",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/k62rb9a48j",
+      "revisionId": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+      "componentCount": 7,
+      "runtimeMs": 1.872,
+      "baselineRuntimeMs": 2.294,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 1,
+          "visibleLength": 1302,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 3,
+          "dashedBulkRoutes": 3
+        },
+        "baseline": {
+          "crossings": 3,
+          "visibleLength": 3208,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 7,
+          "explicitBulk": 7,
+          "dashedBulkRoutes": 7
+        },
+        "p1_1": {
+          "crossings": 3,
+          "visibleLength": 2902,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 3,
+          "dashedBulkRoutes": 3
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "79340a91c1f15bc96ec4b8a3cb1f7423456c37da2aea84ce713cd47a66a214b8",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 7,
+        "netCount": 8,
+        "portCount": 5,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 3,
+          "bends": 22,
+          "length": 3021,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 2,
+          "recognizedAnalogMotifs": 2,
+          "errors": []
+        },
+        "svgSha256": "1334575e85e312557078bd9043d292a9213ec8fb0256055925606ab6f3950ae0",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "czmmfvytar",
+      "title": "Self-Biased Ring Amplifier",
+      "author": "Magic Li",
+      "category": "self-biased ring amplifier",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/czmmfvytar",
+      "revisionId": "31039980-5ec0-47dd-9d4f-d2721013f06b",
+      "componentCount": 10,
+      "runtimeMs": 3.058,
+      "baselineRuntimeMs": 2.587,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 8,
+        "resultNets": 8,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 0,
+          "visibleLength": 1350,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 0,
+          "visibleLength": 4734,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 8,
+          "explicitBulk": 6,
+          "dashedBulkRoutes": 6
+        },
+        "p1_1": {
+          "crossings": 0,
+          "visibleLength": 4270,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "d742761ffa9eae5e65e4e482984fff75343f8e2b066d59543e9c61f6336d2e56",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 10,
+        "netCount": 8,
+        "portCount": 4,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 0,
+          "bends": 30,
+          "length": 4528,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "d74948709f73704255fba41abd70cfeb35a2c31da5e539cfa95f4f43a7094283",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "xnjc69vr35",
+      "title": "Symmetric/Diode-Clamped Pseudo-Differential Delay Cell",
+      "author": "索罗斯的猫",
+      "category": "pseudo-differential delay cell",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/xnjc69vr35",
+      "revisionId": "01a304bb-354a-4755-852f-d915502f7395",
+      "componentCount": 8,
+      "runtimeMs": 2.895,
+      "baselineRuntimeMs": 2.583,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 9,
+        "resultNets": 9,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 9,
+        "resultNets": 9,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 8,
+        "resultDevices": 8,
+        "sourceNets": 9,
+        "resultNets": 9,
+        "sourcePorts": 7,
+        "resultPorts": 7,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 1,
+          "visibleLength": 1020,
+          "componentOverlaps": 0,
+          "labelOverlaps": 4,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 7,
+          "visibleLength": 3962,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 8,
+          "explicitBulk": 8,
+          "dashedBulkRoutes": 8
+        },
+        "p1_1": {
+          "crossings": 6,
+          "visibleLength": 3030,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "bdd61977c9ddb7a58670e4b285533950629fc44cb0b9523e2b439160a6539f3a",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 8,
+        "netCount": 9,
+        "portCount": 7,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 7,
+          "bends": 33,
+          "length": 3739,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 2,
+          "recognizedAnalogMotifs": 2,
+          "errors": []
+        },
+        "svgSha256": "45f66e8e9c90c8a51ccd59a4fbd741e435279750fb1dab4b55148e26bbb1bc40",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "4d9avxn5f5",
+      "title": "Self-biased Inverter using pseudo resistor",
+      "author": "KIBA",
+      "category": "self-biased inverter / pseudo-resistor",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/4d9avxn5f5",
+      "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
+      "componentCount": 6,
+      "runtimeMs": 1.41,
+      "baselineRuntimeMs": 1.17,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 0,
+          "visibleLength": 1008,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 2,
+          "dashedBulkRoutes": 2
+        },
+        "baseline": {
+          "crossings": 2,
+          "visibleLength": 2226,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 6,
+          "explicitBulk": 4,
+          "dashedBulkRoutes": 4
+        },
+        "p1_1": {
+          "crossings": 2,
+          "visibleLength": 2058,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 2,
+          "dashedBulkRoutes": 2
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "ed4b6e9d6509eab47ba4589e41256b0b78d2ee7f4d3ff0f5aa8ef0612a8600d9",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 6,
+        "portCount": 4,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 2,
+          "bends": 18,
+          "length": 2072,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "5d4cc1aaaa0cd7e67625d93b5f5684cfeb41a218f1eb7d4afc4508a336299a02",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "varchfngzy",
+      "title": "Source follower with source degeneration",
+      "author": "Zhishuai Zhang",
+      "category": "source follower with degeneration",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/varchfngzy",
+      "revisionId": "8e9292b7-adee-45fa-b690-86cad4dad992",
+      "componentCount": 10,
+      "runtimeMs": 3.546,
+      "baselineRuntimeMs": 3.161,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 10,
+        "resultNets": 10,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 10,
+        "resultNets": 10,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 10,
+        "resultDevices": 10,
+        "sourceNets": 10,
+        "resultNets": 10,
+        "sourcePorts": 6,
+        "resultPorts": 6,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 0,
+          "visibleLength": 1270,
+          "componentOverlaps": 0,
+          "labelOverlaps": 3,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 11,
+          "visibleLength": 4242,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 8,
+          "explicitBulk": 8,
+          "dashedBulkRoutes": 8
+        },
+        "p1_1": {
+          "crossings": 7,
+          "visibleLength": 3470,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "710aebb58373a0331329178545f94e2bcd789aec905b1c516506fc50f20f74d7",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 10,
+        "netCount": 10,
+        "portCount": 6,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 11,
+          "bends": 24,
+          "length": 4012,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 2,
+          "recognizedAnalogMotifs": 2,
+          "errors": []
+        },
+        "svgSha256": "3497b3f7393748e6c8428bf830a4d7d4c4d16908d65ad92e1aca06fd66adc65e",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "sahr77a4gy",
+      "title": "5T-LDO",
+      "author": "Zhishuai Zhang",
+      "category": "5-transistor LDO",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/sahr77a4gy",
+      "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
+      "componentCount": 6,
+      "runtimeMs": 1.322,
+      "baselineRuntimeMs": 1.168,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 7,
+        "resultNets": 7,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 7,
+        "resultNets": 7,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 6,
+        "resultDevices": 6,
+        "sourceNets": 7,
+        "resultNets": 7,
+        "sourcePorts": 5,
+        "resultPorts": 5,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 0,
+          "visibleLength": 1000,
+          "componentOverlaps": 0,
+          "labelOverlaps": 1,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 4,
+          "visibleLength": 2250,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 6,
+          "explicitBulk": 5,
+          "dashedBulkRoutes": 5
+        },
+        "p1_1": {
+          "crossings": 2,
+          "visibleLength": 1804,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 1,
+          "dashedBulkRoutes": 1
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "f30c36e5ef3d13c81c518bf85fe2c0d5da6db403a48497401bf3864bec8654db",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 6,
+        "netCount": 7,
+        "portCount": 5,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 4,
+          "bends": 21,
+          "length": 2085,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "53a9a9a7d525986d9090d51e8acdc119f580b72d991b664c5a71d4bab4e9dadc",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    },
+    {
+      "id": "5rq68yynfp",
+      "title": "Regulated-Cascode Transimpedance Amplifier with Source-Follower Output",
+      "author": "Zhishuai Zhang",
+      "category": "regulated-cascode TIA",
+      "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rq68yynfp",
+      "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+      "componentCount": 7,
+      "runtimeMs": 1.587,
+      "baselineRuntimeMs": 1.377,
+      "validation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "baselineValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "originalValidation": {
+        "status": "pass",
+        "toleranceRelative": 1e-8,
+        "sourceDevices": 7,
+        "resultDevices": 7,
+        "sourceNets": 6,
+        "resultNets": 6,
+        "sourcePorts": 4,
+        "resultPorts": 4,
+        "failures": []
+      },
+      "rendered": {
+        "original": {
+          "crossings": 1,
+          "visibleLength": 1200,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        },
+        "baseline": {
+          "crossings": 3,
+          "visibleLength": 2712,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 6,
+          "explicitBulk": 3,
+          "dashedBulkRoutes": 3
+        },
+        "p1_1": {
+          "crossings": 1,
+          "visibleLength": 2230,
+          "componentOverlaps": 0,
+          "labelOverlaps": 0,
+          "labelsTouchingWires": 0,
+          "explicitBulk": 0,
+          "dashedBulkRoutes": 0
+        }
+      },
+      "warnings": [],
+      "original": {
+        "svgSha256": "8239e5d90756d1fa02b33854d0fe3a44e49570c1dd3ae257ded7cdd3ecfc7610",
+        "png": "original.png"
+      },
+      "netlistdraw": {
+        "deviceCount": 7,
+        "netCount": 6,
+        "portCount": 4,
+        "layoutEngine": "semantic",
+        "layoutStrategy": null,
+        "metrics": {
+          "crossings": 3,
+          "bends": 19,
+          "length": 2554,
+          "contacts": 0,
+          "overlaps": 0,
+          "intrusions": 0,
+          "alignedAnalogMotifs": 0,
+          "recognizedAnalogMotifs": 0,
+          "errors": []
+        },
+        "svgSha256": "335a0db4b32bb5f913a33d941bf443899b077f64bb175be75d5ccf3fccfeac92",
+        "png": "netlistdraw.png"
+      },
+      "artifacts": {
+        "originalSvg": "original.svg",
+        "netlistdrawSvg": "netlistdraw.svg",
+        "comparisonPng": "comparison.png"
+      }
+    }
+  ]
+}

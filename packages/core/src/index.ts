@@ -159,7 +159,7 @@ export type { PlacedEdge, Junction } from "./layout/junctions";
 export { buildScene } from "./scene";
 export type { SchematicScene, SceneNode, SceneOptions, SceneValues, SceneBlockPort, CellScene } from "./scene";
 export { renderSchematicSvg } from "./render/svg";
-export { nodeLabels, artTransform } from "./render/labels";
+export { nodeLabels, placeSceneLabels, artTransform } from "./render/labels";
 export type { RenderOptions, RenderResult, SvgTheme } from "./render/svg";
 
 // Export

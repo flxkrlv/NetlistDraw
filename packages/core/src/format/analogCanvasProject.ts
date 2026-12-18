@@ -1503,11 +1503,19 @@ export function convertLayoutToProject(
       const top = Math.min(...[...item.pins.values()].map((pin) => pin.y));
       // The offset is local to the instance, so it must be the inverse of the
       // instance's own orientation to sit above the symbol on screen.
-      const localOffset = inverseOrientPoint(
-        { x: 10, y: top - 10 - item.origin.y },
-        item.rotation,
-        item.mirror,
-      );
+      const localOffset = item.neutral.labelPosition
+        // Object anchors are resolved in document/world coordinates by
+        // Analog Canvas. Keep the screen-aligned label delta untransformed;
+        // mirroring it again placed reflected MOS labels on the wrong side.
+        ? {
+            x: item.neutral.labelPosition.x * scale - item.origin.x,
+            y: item.neutral.labelPosition.y * scale - item.origin.y,
+          }
+        : inverseOrientPoint(
+            { x: 10, y: top - 10 - item.origin.y },
+            item.rotation,
+            item.mirror,
+          );
       return {
         id: `label-${instanceId}`,
         kind: "instance-label",
@@ -1521,7 +1529,7 @@ export function convertLayoutToProject(
             y: item.origin.y + localOffset.y,
           },
         },
-        alignment: "middle",
+        alignment: item.neutral.labelAlignment ?? "middle",
         rotation: 0,
         locked: false,
       };
