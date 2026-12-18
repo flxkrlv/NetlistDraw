@@ -1,6 +1,6 @@
 {
   "name": "@netlistdraw/react",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Interactive React canvas for NetlistDraw analog schematics.",
   "license": "MIT",
   "author": "NetlistDraw contributors",
@@ -37,7 +37,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "netlistdraw": "0.2.2"
+    "netlistdraw": "0.2.3"
   },
   "peerDependencies": {
     "react": ">=18",
