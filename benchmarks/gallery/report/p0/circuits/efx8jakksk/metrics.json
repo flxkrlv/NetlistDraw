@@ -1,0 +1,103 @@
+{
+  "id": "efx8jakksk",
+  "title": "Five-transistor OTA with current-mirror bias",
+  "author": "Zhishuai Zhang",
+  "category": "OTA / current mirror",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/efx8jakksk",
+  "revisionId": "44dcbf41-5480-4269-8fe9-6e36caee6323",
+  "componentCount": 6,
+  "runtimeMs": 2.841,
+  "baselineRuntimeMs": 2.666,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 6,
+    "resultDevices": 6,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 0,
+      "visibleLength": 816,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    },
+    "baseline": {
+      "crossings": 2,
+      "visibleLength": 2524,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 6,
+      "dashedBulkRoutes": 6
+    },
+    "p0": {
+      "crossings": 0,
+      "visibleLength": 1760,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "a32d41a63d8c6780044860d476efa71382708af7be1d2368362026e472d30a49",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 6,
+    "netCount": 8,
+    "portCount": 6,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 2,
+      "bends": 20,
+      "length": 2338,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 3,
+      "recognizedAnalogMotifs": 3,
+      "errors": []
+    },
+    "svgSha256": "e9b8e009f07ec7cbecdd5eb48d350dc8f7a5c9ab24385e984190329479e4fefa",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

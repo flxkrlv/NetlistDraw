@@ -40,6 +40,7 @@ export async function generateSchematicNode(text: string, options: NodeGenerateO
       result.project ??
       (exportAnalogCanvas(result.scene, {
         ...(options.output?.canvas ?? {}),
+        showMosBulk: options.output?.showMosBulk ?? options.output?.canvas?.showMosBulk,
         values: options.values,
         cells: result.cells,
         name: options.output?.canvas?.name ?? result.scene.title,

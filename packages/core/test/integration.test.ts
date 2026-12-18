@@ -67,6 +67,83 @@ describe("generateSchematic", () => {
     ]);
   });
 
+  it("uses native three-terminal MOS artwork on uniquely resolved VSS and VDD rails", async () => {
+    const source = `VDD vdd 0 1.8
+VSS vss 0 0
+MN outn gnd_gate sn vss nch w=1u l=0.18u
+MP outp vdd_gate sp vdd pch w=2u l=0.18u
+`;
+    const result = await generateSchematic(source, {
+      format: "spectre",
+      output: { format: "analog-canvas" },
+    });
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+    const document = result.project!.documents[0] as {
+      instances: Array<{
+        reference: string;
+        symbolVariantId?: string;
+        mosBulkBinding?: { origin: string; netId: string };
+      }>;
+      nets: Array<{ id: string; terminals: Array<{ instanceId: string; pinName: string }> }>;
+      routes: Array<{ presentation?: string; start: { instanceId: string; pinName: string }; legs: Array<{ to: { endpoint?: { instanceId: string; pinName: string } } }> }>;
+    };
+    for (const reference of ["MN", "MP"]) {
+      const instance = document.instances.find((item) => item.reference === reference)!;
+      expect(instance.symbolVariantId).toBe("textbook-3terminal");
+      expect(instance.mosBulkBinding?.origin).toBe("supply-default");
+      const bodyMembership = document.nets.find((net) =>
+        net.terminals.some((terminal) => terminal.instanceId === reference && terminal.pinName === "B"),
+      );
+      expect(bodyMembership?.id).toBe(instance.mosBulkBinding?.netId);
+      expect(bodyMembership?.terminals).toContainEqual({ instanceId: reference, pinName: "B" });
+    }
+    expect(document.routes.some((route) =>
+      [route.start, route.legs.at(-1)?.to.endpoint].some((endpoint) => endpoint?.pinName === "B"),
+    )).toBe(false);
+
+    const forced = await generateSchematic(source, {
+      format: "spectre",
+      output: { format: "analog-canvas", showMosBulk: true },
+    });
+    const forcedDocument = forced.project!.documents[0] as typeof document;
+    expect(forcedDocument.nets).toEqual(document.nets);
+    expect(forcedDocument.routes.some((route) => route.presentation === "bulk-dashed")).toBe(true);
+  });
+
+  it("keeps an internal B=S connection visible and does not invent a supply binding", async () => {
+    const result = await generateSchematic(
+      "M1 drain gate branch branch nch w=1u l=0.18u\nR1 branch 0 1k\n",
+      { format: "spectre", output: { format: "analog-canvas" } },
+    );
+    const document = result.project!.documents[0] as {
+      instances: Array<Record<string, unknown> & { reference: string }>;
+      nets: Array<{ terminals: Array<{ instanceId: string; pinName: string }> }>;
+      routes: Array<{ presentation?: string }>;
+    };
+    const mos = document.instances.find((instance) => instance.reference === "M1")!;
+    expect(mos.symbolVariantId).toBe("textbook-3terminal");
+    expect(mos).not.toHaveProperty("mosBulkBinding");
+    const body = document.nets.find((net) =>
+      net.terminals.some((terminal) => terminal.instanceId === "M1" && terminal.pinName === "B"),
+    );
+    expect(body?.terminals).toContainEqual({ instanceId: "M1", pinName: "S" });
+    expect(document.routes.some((route) => route.presentation === "bulk-dashed")).toBe(true);
+  });
+
+  it("keeps bulk explicit when multiple negative supply domains are present", async () => {
+    const result = await generateSchematic(
+      "VSS vss 1 0\nVSSA avss 2 0\nMN out gate source avss nch w=1u l=0.18u\n",
+      { format: "spectre", output: { format: "analog-canvas" } },
+    );
+    const document = result.project!.documents[0] as {
+      instances: Array<Record<string, unknown> & { reference: string }>;
+      routes: Array<{ presentation?: string }>;
+    };
+    const mos = document.instances.find((instance) => instance.reference === "MN")!;
+    expect(mos).not.toHaveProperty("mosBulkBinding");
+    expect(document.routes.some((route) => route.presentation === "bulk-dashed")).toBe(true);
+  });
+
   it("keeps hierarchy: block + child cell document", async () => {
     const text = `.subckt inv a y vdd vss
 M1 y a vss nch w=1u l=0.18u

@@ -93,6 +93,7 @@ export interface ExchangeInstance {
   sourceKey: string;
   /** mmo device kind (`resistor`, `bjt_npn`, …), when the node is a device. */
   deviceKind?: string;
+  mosType?: "nmos" | "pmos";
   /** SPICE value carried by the extracted device geometry, when it has one. */
   value?: string;
   /** Model/master name the source netlist used, when known. */
@@ -124,6 +125,7 @@ export interface ExchangeRoute {
   to: ExchangeTerminalRef;
   /** Interior bend points in mmo canvas units (endpoints excluded). */
   bends: Point[];
+  presentation?: "bulk-dashed";
 }
 
 /**
@@ -157,6 +159,8 @@ export interface LayoutExchangeDocument {
   routes: ExchangeRoute[];
   /** Source order for explicitly declared Cell pins. */
   portOrder?: string[];
+  /** Unambiguous supply nets selected for implicit MOS body bindings. */
+  mosBulkDefaults?: { nmos?: string; pmos?: string };
   /** Child Cells of the hierarchy blocks this document places. */
   cells?: LayoutExchangeCell[];
   /** Things that were dropped or approximated, for the user to review. */
@@ -211,6 +215,8 @@ export interface LayoutExchangeInput {
   wires: Map<number, WireData>;
   namedNets: Map<number, string>;
   portOrder?: number[];
+  mosBulkDefaults?: { nmos?: number; pmos?: number };
+  showMosBulk?: boolean;
   /** Child Cells referenced by this document's hierarchy blocks. */
   cells?: LayoutExchangeCell[];
   /** Technology values the canvas already uses for R/C labels. */
@@ -223,6 +229,17 @@ export interface LayoutExchangeInput {
   includeRoutes?: boolean;
   /** Default 0.9098875 — fixed so tests are deterministic. */
   now?: () => Date;
+}
+
+function isDefaultMosBulkNode(
+  defaults: LayoutExchangeInput["mosBulkDefaults"],
+  instances: ExchangeInstance[],
+  instanceId: string,
+  netId: number,
+): boolean {
+  const instance = instances.find((item) => item.id === instanceId);
+  if (instance?.deviceKind !== "mos" || !instance.mosType) return false;
+  return defaults?.[instance.mosType] === netId;
 }
 
 // ── SVG path → polyline conversion ──────────────────────────────
@@ -830,6 +847,9 @@ export function buildLayoutExchange(
       ...(node.kind === "device"
         ? {
             ...(node.device ? { deviceKind: node.device.kind } : {}),
+            ...(node.device?.kind === "mos"
+              ? { mosType: (node.device.geometry as { mosType?: "nmos" | "pmos" }).mosType ?? "nmos" }
+              : {}),
             ...(node.device && valueOfDevice(node.device, input.values)
               ? { value: valueOfDevice(node.device, input.values) }
               : {}),
@@ -919,6 +939,11 @@ export function buildLayoutExchange(
           from: { instance: fromInstance, pin: fromPin },
           to: { instance: toInstance, pin: toPin },
           bends,
+          ...(input.showMosBulk ||
+            (fromPin === "B" && !isDefaultMosBulkNode(input.mosBulkDefaults, instances, fromInstance, netId)) ||
+            (toPin === "B" && !isDefaultMosBulkNode(input.mosBulkDefaults, instances, toInstance, netId))
+            ? { presentation: "bulk-dashed" as const }
+            : {}),
         });
       }
     }
@@ -956,6 +981,18 @@ export function buildLayoutExchange(
     grid,
     scale,
     ...(input.portOrder ? { portOrder: input.portOrder.map((id) => `net-${id}`) } : {}),
+    ...(input.mosBulkDefaults
+      ? {
+          mosBulkDefaults: {
+            ...(input.mosBulkDefaults.nmos !== undefined
+              ? { nmos: `net-${input.mosBulkDefaults.nmos}` }
+              : {}),
+            ...(input.mosBulkDefaults.pmos !== undefined
+              ? { pmos: `net-${input.mosBulkDefaults.pmos}` }
+              : {}),
+          },
+        }
+      : {}),
     ...(incomplete.length ? { incomplete } : {}),
     symbols: [...symbols.values()].filter((s) => !dropped.has(s.id)),
     instances: keptInstances,

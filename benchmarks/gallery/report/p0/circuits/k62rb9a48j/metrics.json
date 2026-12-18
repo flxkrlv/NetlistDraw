@@ -1,0 +1,103 @@
+{
+  "id": "k62rb9a48j",
+  "title": "Cascaded Source Follower with Vgs control",
+  "author": "Magic Li",
+  "category": "cascaded source follower",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/k62rb9a48j",
+  "revisionId": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
+  "componentCount": 7,
+  "runtimeMs": 1.451,
+  "baselineRuntimeMs": 1.493,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 5,
+    "resultPorts": 5,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 1,
+      "visibleLength": 1302,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 3,
+      "dashedBulkRoutes": 3
+    },
+    "baseline": {
+      "crossings": 3,
+      "visibleLength": 3208,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 7,
+      "explicitBulk": 7,
+      "dashedBulkRoutes": 7
+    },
+    "p0": {
+      "crossings": 3,
+      "visibleLength": 2902,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 7,
+      "explicitBulk": 3,
+      "dashedBulkRoutes": 3
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "79340a91c1f15bc96ec4b8a3cb1f7423456c37da2aea84ce713cd47a66a214b8",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 7,
+    "netCount": 8,
+    "portCount": 5,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 3,
+      "bends": 22,
+      "length": 3021,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 2,
+      "recognizedAnalogMotifs": 2,
+      "errors": []
+    },
+    "svgSha256": "547447cb58aab5d001f618e4c7debe3bd21053aefa21db47299239c641f38819",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

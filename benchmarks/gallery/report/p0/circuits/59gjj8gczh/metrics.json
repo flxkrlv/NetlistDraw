@@ -1,0 +1,103 @@
+{
+  "id": "59gjj8gczh",
+  "title": "Differential Source Follower IB",
+  "author": "Magic Li",
+  "category": "differential source follower",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/59gjj8gczh",
+  "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
+  "componentCount": 8,
+  "runtimeMs": 1.597,
+  "baselineRuntimeMs": 1.659,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 8,
+    "resultNets": 8,
+    "sourcePorts": 6,
+    "resultPorts": 6,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 1,
+      "visibleLength": 1358.9,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 2,
+      "dashedBulkRoutes": 2
+    },
+    "baseline": {
+      "crossings": 3,
+      "visibleLength": 3676,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 4,
+      "dashedBulkRoutes": 4
+    },
+    "p0": {
+      "crossings": 1,
+      "visibleLength": 2998,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 2,
+      "dashedBulkRoutes": 2
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "c87af43c3422865166c25b3c9cd7fc60b7cd37fcbbc3aff619e1c1ccb1b0265d",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 8,
+    "netCount": 8,
+    "portCount": 6,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 3,
+      "bends": 16,
+      "length": 3484,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "77e6731c39e5112db040f7b16c95b04a6bff12ef5fc5c0f5bebd453cf35e20c3",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

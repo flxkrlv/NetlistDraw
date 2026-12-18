@@ -66,6 +66,7 @@ interface CliOptions {
   background?: string;
   grid?: number;
   routes?: boolean;
+  showMosBulk: boolean;
   name?: string;
   dialect?: "spice" | "spectre";
   analogCanvasHome?: string;
@@ -108,6 +109,7 @@ Output:
   --background <color>       PNG background
   --grid <n>                 Analog Canvas grid (default: 10)
   --no-routes                Analog Canvas topology only
+  -bulk, --show-mos-bulk     force MOS bulk leads visible
   --name <text>              project/document name
   --dialect <spice|spectre>  RNL dialect (default: spice)
 
@@ -157,6 +159,7 @@ function parseArgs(argv: string[]): CliOptions {
     help: false,
     version: false,
     routes: true,
+    showMosBulk: false,
   };
 
   const value = (index: number, flag: string): string => {
@@ -301,6 +304,11 @@ function parseArgs(argv: string[]): CliOptions {
       case "--no-routes":
         options.routes = false;
         break;
+      case "-bulk":
+      case "--bulk":
+      case "--show-mos-bulk":
+        options.showMosBulk = true;
+        break;
       case "--name":
         options.name = value(i, arg);
         i++;
@@ -373,6 +381,7 @@ function applyConfig(options: CliOptions): CliOptions {
     help: false,
     version: false,
     routes: true,
+    showMosBulk: false,
   };
   for (const [key, value] of Object.entries(raw)) {
     if (!(key in defaults)) continue;
@@ -470,7 +479,12 @@ function generateOptions(options: CliOptions): NodeGenerateOptions {
       format: options.format,
       render: { theme: options.theme, padding: options.padding },
       png: { scale: options.scale, width: options.width, background: options.background },
-      canvas: { grid: options.grid, routes: options.routes, name: options.name },
+      canvas: {
+        grid: options.grid,
+        routes: options.routes,
+        name: options.name,
+        showMosBulk: options.showMosBulk,
+      },
       rnl: {
         format: options.dialect,
         mcpPath: options.rnlMcp,

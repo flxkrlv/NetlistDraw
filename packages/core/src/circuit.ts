@@ -536,30 +536,9 @@ function blockNets(
       netId: allocator.id(name),
       name,
       formalName: child.ports[i],
-      direction: inferPortDirection(child, child.ports[i]),
     });
   }
   return nets;
-}
-
-/** Gate/base input → input pin; otherwise an output pin (matches the source
- *  block diagram's heuristic). */
-function inferPortDirection(
-  module: { instances: ParsedInstance[] },
-  portName: string,
-): "input" | "output" {
-  let hasControl = false;
-  let hasPassive = false;
-  for (const instance of module.instances) {
-    const at = instance.nodes.indexOf(portName);
-    if (at < 0) continue;
-    if ((instance.prefix === "M" || instance.prefix === "J") && at === 1) hasControl = true;
-    else if (instance.prefix === "Q" && at === 1) hasControl = true;
-    else hasPassive = true;
-  }
-  if (hasControl && hasPassive) return "output";
-  if (hasControl) return "input";
-  return "output";
 }
 
 function selectPorts(
@@ -575,7 +554,6 @@ function selectPorts(
     return module.ports.map((name) => ({
       name,
       netId: allocator.id(name),
-      direction: inferPortDirection(module, name),
     }));
   }
   if (Array.isArray(mode)) {
@@ -584,7 +562,6 @@ function selectPorts(
       .map((name) => ({
         name,
         netId: allocator.id(name),
-        direction: inferPortDirection(module, name),
       }));
   }
 
@@ -595,18 +572,15 @@ function selectPorts(
       .map((net) => ({
         name: net.name!,
         netId: net.id,
-        direction: inferPortDirection(module, net.name!),
       }));
   }
 
-  // auto, no declared ports: single-terminal named nets read as chip I/O.
-  const ports = nets
-    .filter((net) => net.name && !isPowerNet(net.name, vdd, gnd) && net.terminals.length === 1)
-    .map((net) => ({ name: net.name!, netId: net.id, direction: "input" as const }));
-  if (ports.length === 0 && nets.length > 0) {
-    bag.info("ports/none", "No single-terminal nets found; the drawing has no I/O ports. Use --ports all or a port list to add them.");
+  // Auto cannot infer a Cell interface from single-terminal nets: those are
+  // often incomplete source fragments, not authored top-level ports.
+  if (nets.length > 0) {
+    bag.info("ports/none", "No declared module ports were found; no I/O pins were inferred. Use --ports all or an explicit port list to add them.");
   }
-  return ports;
+  return [];
 }
 
 function uniquifyDevices(list: AnalogDevice[], bag: DiagnosticBag): void {

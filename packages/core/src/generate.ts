@@ -23,6 +23,8 @@ export interface GenerateOutput {
   format?: OutputFormat;
   /** SVG options (theme, padding, font). */
   render?: RenderOptions;
+  /** Show MOS bulk leads even when B follows its standard supply. */
+  showMosBulk?: boolean;
   /** PNG rasterization options (Node only). */
   png?: { scale?: number; width?: number; background?: string };
   /** Analog Canvas converter options. */
@@ -165,6 +167,7 @@ export async function generateSchematic(text: string, options: GenerateOptions =
   if (outputFormat === "analog-canvas") {
     const exported = exportAnalogCanvas(scene, {
       ...(options.output?.canvas ?? {}),
+      showMosBulk: options.output?.showMosBulk ?? options.output?.canvas?.showMosBulk,
       values: options.values,
       cells,
       name: options.output?.canvas?.name ?? scene.title,

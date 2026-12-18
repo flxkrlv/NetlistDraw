@@ -24,6 +24,7 @@
     "pregallery": "npm run build:core",
     "gallery": "node scripts/generate-gallery.mjs",
     "gallery:baseline": "node benchmarks/gallery/run.mjs",
+    "gallery:p0": "node benchmarks/gallery/run-p0.mjs",
     "gallery:prepare": "node benchmarks/gallery/prepare.mjs"
   },
   "devDependencies": {

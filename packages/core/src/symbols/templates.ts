@@ -221,14 +221,6 @@ export function parseSymbolSkin(skin: string = CUSTOM_ANALOG_SKIN): SymbolTable 
     i = matched[0];
   }
 
-  // Only draw the fourth lead if it exists in the netlist. Keep distinct
-  // template IDs so a mixed three/four terminal scene can share SVG defs.
-  for (const t of [...templates]) {
-    if (/^transistor_[np]mos$/.test(t.type)) templates.push({
-      ...t, type: `${t.type}_3`, aliases: [], pins: t.pins.filter(p => p.pid !== "B"),
-      body: t.body.replace(/<path d="M 20,18 H36"[^>]*\/>/, ""),
-    });
-  }
   const byKey = new Map<string, SymbolTemplate>();
   for (const t of templates) {
     byKey.set(t.type, t);
@@ -241,9 +233,7 @@ export function parseSymbolSkin(skin: string = CUSTOM_ANALOG_SKIN): SymbolTable 
 
 /** Skin template for a device (device kind → cell type → skin alias). */
 export function templateForDevice(table: SymbolTable, d: AnalogDevice): SymbolTemplate | undefined {
-  const t = table.byKey.get(cellTypeForDevice(d));
-  if (d.kind === "mos" && d.terminals.length === 3) return table.byKey.get(`${t?.type}_3`) ?? t;
-  return t;
+  return table.byKey.get(cellTypeForDevice(d));
 }
 
 /** Terminal name (D/G/S/B, PLUS/MINUS, …) → skin pin for a device. */

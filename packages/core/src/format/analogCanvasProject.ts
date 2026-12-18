@@ -46,6 +46,8 @@ export interface ConvertOptions {
   routes?: boolean;
   /** Emit the hierarchy Cells carried by the layout (default true). */
   hierarchy?: boolean;
+  /** Force every MOS bulk route visible; never changes electrical membership. */
+  showMosBulk?: boolean;
 }
 
 export interface ConvertStats {
@@ -1084,6 +1086,9 @@ export function convertLayoutToProject(
       id,
       ...(reference ? { reference } : {}),
       symbolId: stock.id,
+      ...(stock.modelClass === "mos"
+        ? { symbolVariantId: "textbook-3terminal" }
+        : {}),
       placement: { position: origin, rotation, mirror },
       ...(parameters || binding
         ? {
@@ -1094,6 +1099,20 @@ export function convertLayoutToProject(
           }
         : {}),
     };
+    if (stock.modelClass === "mos") {
+      const bodyNet = (layout.nets ?? []).find((net) =>
+        net.terminals?.some(
+          (terminal) => terminal.instance === instance.id && terminal.pin === "B",
+        ),
+      )?.id;
+      const defaultNet =
+        instance.mosType === "pmos"
+          ? layout.mosBulkDefaults?.pmos
+          : layout.mosBulkDefaults?.nmos;
+      if (bodyNet && bodyNet === defaultNet) {
+        entry.mosBulkBinding = { origin: "supply-default", netId: bodyNet };
+      }
+    }
     instances.push(entry);
     placed.push({
       neutral: instance,
@@ -1313,6 +1332,16 @@ export function convertLayoutToProject(
   const isMosBulk = (id: string, pin: string) =>
     pin === "B" && placedById.get(id)?.stock.modelClass === "mos";
   let routeIndex = 0;
+  const isDefaultMosBulk = (instanceId: string, pinName: string, netId: string) => {
+    if (pinName !== "B") return false;
+    const neutralId = [...idByNeutral].find(([, exportedId]) => exportedId === instanceId)?.[0];
+    const neutral = (layout.instances ?? []).find((item) => item.id === neutralId);
+    if (neutral?.deviceKind !== "mos") return false;
+    const defaultNet = neutral.mosType === "pmos"
+      ? layout.mosBulkDefaults?.pmos
+      : layout.mosBulkDefaults?.nmos;
+    return netId === defaultNet;
+  };
   const makeRoute = (
     netId: string,
     fromId: string,
@@ -1320,6 +1349,7 @@ export function convertLayoutToProject(
     toId: string,
     toPin: string,
     path: Point[],
+    forceBulkVisible = false,
   ): Record<string, unknown> => {
     routeIndex += 1;
     const legs: Record<string, unknown>[] = [];
@@ -1345,7 +1375,14 @@ export function convertLayoutToProject(
     return {
       id: `route-${routeIndex}`,
       netId,
-      ...(isMosBulk(fromId, fromPin) || isMosBulk(toId, toPin) ? { presentation: "bulk-dashed" } : {}),
+      ...(isMosBulk(fromId, fromPin) || isMosBulk(toId, toPin)
+        ? options.showMosBulk ||
+          forceBulkVisible ||
+          (!isDefaultMosBulk(fromId, fromPin, netId) && isMosBulk(fromId, fromPin)) ||
+          (!isDefaultMosBulk(toId, toPin, netId) && isMosBulk(toId, toPin))
+          ? { presentation: "bulk-dashed" }
+          : {}
+        : {}),
       start: { kind: "terminal", instanceId: fromId, pinName: fromPin },
       legs,
     };
@@ -1362,6 +1399,19 @@ export function convertLayoutToProject(
       const from = stockPin(fromId, String(route.from.pin));
       const to = stockPin(toId, String(route.to.pin));
       if (!from || !to) continue;
+      const forceBulkVisible =
+        options.showMosBulk || route.presentation === "bulk-dashed";
+      if (
+        !forceBulkVisible &&
+        (isDefaultMosBulk(fromId, from.name, String(route.netId)) ||
+          isDefaultMosBulk(toId, to.name, String(route.netId)))
+      ) {
+        // The electrical Net already retains B membership. The native hidden
+        // pin owns no visible route unless the user asks for one.
+        covered.add(terminalKey(fromId, from.name));
+        covered.add(terminalKey(toId, to.name));
+        continue;
+      }
       const key = `${fromId}|${from.name}|${toId}|${to.name}`;
       if (seenRoutes.has(key)) continue;
       seenRoutes.add(key);
@@ -1381,7 +1431,15 @@ export function convertLayoutToProject(
       );
       if (path.length < 2) continue;
       routes.push(
-        makeRoute(String(route.netId), fromId, from.name, toId, to.name, path),
+        makeRoute(
+          String(route.netId),
+          fromId,
+          from.name,
+          toId,
+          to.name,
+          path,
+          route.presentation === "bulk-dashed",
+        ),
       );
       covered.add(terminalKey(fromId, from.name));
       covered.add(terminalKey(toId, to.name));
@@ -1394,6 +1452,13 @@ export function convertLayoutToProject(
       if (members.length < 2) continue;
       for (const member of members) {
         if (covered.has(terminalKey(member.instanceId, member.pinName))) continue;
+        if (
+          !options.showMosBulk &&
+          isDefaultMosBulk(member.instanceId, member.pinName, netId)
+        ) {
+          covered.add(terminalKey(member.instanceId, member.pinName));
+          continue;
+        }
         const anchor =
           members.find(
             (candidate) =>

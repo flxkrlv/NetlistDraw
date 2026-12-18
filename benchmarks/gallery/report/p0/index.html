@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analog Canvas Gallery — NetlistDraw P0</title>
+<style>
+:root{color-scheme:light;--ink:#17202b;--muted:#596575;--line:#dce2e9;--blue:#1257a6}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:auto;padding:28px 24px 64px}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;margin:.25em 0}
+h2{font-size:1.3rem;line-height:1.25;margin:0}.lede{max-width:1000px;color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:24px 0}
+.stat,.method,.circuit{background:#fff;border:1px solid var(--line);border-radius:12px}
+.stat{padding:14px 16px}.stat strong{display:block;font-size:1.45rem}.stat span,.meta{color:var(--muted)}
+.method{padding:18px 20px;margin:12px 0}.method h2{margin-bottom:6px}.method p{margin:6px 0}
+.circuit{padding:18px;margin:18px 0;box-shadow:0 2px 8px #1320330b}.circuit header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.meta{margin:5px 0 0}.source,a{color:var(--blue)}.source{white-space:nowrap}
+.comparison{display:block;background:white}.comparison img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+ details{margin-top:12px}summary{cursor:pointer;font-weight:650}dl{display:grid;grid-template-columns:minmax(210px,260px) 1fr;gap:4px 14px}
+ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:.4em;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.pass{color:#087443}.fail{color:#b42318}.warning{color:#805400}
+code{font-size:.9em;overflow-wrap:anywhere}.foot{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
+@media(max-width:700px){main{padding:18px 10px 40px}.circuit{padding:12px}.circuit header{display:block}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}
+</style></head>
+<body><main>
+<p>Reproducible benchmark · Analog Canvas 0.17.170 · NetlistDraw 0.2.2</p>
+<h1>Analog Canvas Gallery — NetlistDraw P0</h1>
+<p class="lede">Readability comparison on the same 12 frozen CC0 transistor-level analog designs. Both NetlistDraw versions use the identical Abstract Spectre input, with no coordinates, manual edits or refinement. <a href="../index.html">Open the unchanged baseline report</a>.</p>
+<section class="summary">
+<div class="stat"><strong>12</strong><span>frozen circuits</span></div>
+<div class="stat"><strong>12/12</strong><span>electrical checks passed</span></div>
+</section>
+<section class="method"><h2>Totals measured on the formal SVGs</h2><table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Visible wire crossings</th><td>7</td><td>49</td><td>32</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>14710.3</td><td>40242.0</td><td>33272.0</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>9</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>83</td><td>83</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>13</td><td>73</td><td>18</td></tr></tbody></table></section>
+<section class="method"><h2>Visual observations</h2>
+<p>Formal names make the signal and supply boundaries easier to read. MOS bulk membership is retained electrically; a native hidden-pin variant suppresses only an unambiguous standard-rail lead. Body-bias and ambiguous-domain connections remain visible. Independent supply domains can trade long trunks for repeated named markers.</p></section>
+<section class="method"><h2>Method and limits</h2>
+<p><strong>Netlist input:</strong> Analog Canvas 0.17.170 Abstract Spectre export, frozen by hash. It avoids PDK-specific subcircuit definitions and ASCII numeric values are understood consistently by the current NetlistDraw parser. The source Project is not read by the automatic layout stage.</p>
+<p><strong>Rendering:</strong> all panels use the same pinned Analog Canvas renderer with embedded fonts. Baseline images are the frozen artifacts. The panels are fit individually with their original aspect ratios.</p>
+<p><strong>Electrical equivalence:</strong> device identity/family, model names, terminal-to-net membership, formal ports, and extracted numeric parameters are compared after NetlistDraw's Analog Canvas export/re-import. Numeric values allow relative error up to 1e-8. This is a structural check, not a simulator run or proof of model semantics.</p>
+<p><strong>Geometry:</strong> proper crossings between different nets, and conductor centerline length after merging same-net collinear spans, are measured in SVG coordinates before panel fitting. Overlaps use rendered text and device bounding boxes; a box hit can count incidental whitespace. Bulk counts are MOS devices with a visible route ending at B in the top document. Fewer visible lines can result from presentation changes even without a routing improvement.</p>
+<p><strong>Runtime:</strong> median of five generation runs after warm-up for each implementation, including parsing and layout; excludes Canvas I/O, rendering and validation. Authored drawings have no comparable runtime.</p></section>
+<h2>Per-circuit comparisons</h2>
+<article class="circuit" id="efx8jakksk">
+      <header><div><h2>Five-transistor OTA with current-mirror bias</h2>
+      <p class="meta">OTA / current mirror · 6 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/efx8jakksk" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/efx8jakksk/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/efx8jakksk/comparison.png" alt="Five-transistor OTA with current-mirror bias — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/efx8jakksk/original.svg">Original SVG</a> · <a href="../circuits/efx8jakksk/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/efx8jakksk/netlistdraw.svg">P0 SVG</a> · <a href="circuits/efx8jakksk/netlistdraw.png">P0 PNG</a> · <a href="circuits/efx8jakksk/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/efx8jakksk/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>2.666</td><td>2.841</td></tr><tr><th scope="row">Visible wire crossings</th><td>0</td><td>2</td><td>0</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>816</td><td>2524</td><td>1760</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>6</td><td>6</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>6</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>44dcbf41-5480-4269-8fe9-6e36caee6323</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="5rfesjhe2f">
+      <header><div><h2>constant gm w/ startup</h2>
+      <p class="meta">constant-gm bias with startup · 6 components · by 陳恩宇</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/5rfesjhe2f" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/5rfesjhe2f/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/5rfesjhe2f/comparison.png" alt="constant gm w/ startup — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/5rfesjhe2f/original.svg">Original SVG</a> · <a href="../circuits/5rfesjhe2f/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/5rfesjhe2f/netlistdraw.svg">P0 SVG</a> · <a href="circuits/5rfesjhe2f/netlistdraw.png">P0 PNG</a> · <a href="circuits/5rfesjhe2f/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/5rfesjhe2f/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.779</td><td>1.782</td></tr><tr><th scope="row">Visible wire crossings</th><td>0</td><td>2</td><td>1</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>420</td><td>2850</td><td>1940</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>5</td><td>5</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>5</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>b4d1bd73-714d-40ea-b15d-d365e53041a8</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="2bqpr5kx5c">
+      <header><div><h2>LevelShifter</h2>
+      <p class="meta">level shifter · 10 components · by Zhangfm</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/2bqpr5kx5c/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/2bqpr5kx5c/comparison.png" alt="LevelShifter — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/2bqpr5kx5c/original.svg">Original SVG</a> · <a href="../circuits/2bqpr5kx5c/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/2bqpr5kx5c/netlistdraw.svg">P0 SVG</a> · <a href="circuits/2bqpr5kx5c/netlistdraw.png">P0 PNG</a> · <a href="circuits/2bqpr5kx5c/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/2bqpr5kx5c/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>2.818</td><td>2.665</td></tr><tr><th scope="row">Visible wire crossings</th><td>2</td><td>7</td><td>7</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>3285.4</td><td>5020</td><td>5020</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>10</td><td>10</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>6</td><td>10</td><td>10</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>a3086c90-0faa-4138-9bd1-81733baebd54</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="59gjj8gczh">
+      <header><div><h2>Differential Source Follower IB</h2>
+      <p class="meta">differential source follower · 8 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/59gjj8gczh" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/59gjj8gczh/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/59gjj8gczh/comparison.png" alt="Differential Source Follower IB — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/59gjj8gczh/original.svg">Original SVG</a> · <a href="../circuits/59gjj8gczh/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/59gjj8gczh/netlistdraw.svg">P0 SVG</a> · <a href="circuits/59gjj8gczh/netlistdraw.png">P0 PNG</a> · <a href="circuits/59gjj8gczh/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/59gjj8gczh/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.659</td><td>1.597</td></tr><tr><th scope="row">Visible wire crossings</th><td>1</td><td>3</td><td>1</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1358.9</td><td>3676</td><td>2998</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>6</td><td>6</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>2</td><td>4</td><td>2</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>4726459c-a456-4e99-b909-c4e4146becdd</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="fs89889q47">
+      <header><div><h2>NMOS source-follower input buffer with current feedback</h2>
+      <p class="meta">source-follower input buffer · 7 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/fs89889q47" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/fs89889q47/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/fs89889q47/comparison.png" alt="NMOS source-follower input buffer with current feedback — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/fs89889q47/original.svg">Original SVG</a> · <a href="../circuits/fs89889q47/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/fs89889q47/netlistdraw.svg">P0 SVG</a> · <a href="circuits/fs89889q47/netlistdraw.png">P0 PNG</a> · <a href="circuits/fs89889q47/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/fs89889q47/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.308</td><td>1.29</td></tr><tr><th scope="row">Visible wire crossings</th><td>1</td><td>5</td><td>2</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>680</td><td>2838</td><td>1790</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>1</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>7</td><td>7</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>7</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>07095c08-f4ef-4aa2-9e71-d6d85737b2d8</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="k62rb9a48j">
+      <header><div><h2>Cascaded Source Follower with Vgs control</h2>
+      <p class="meta">cascaded source follower · 7 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/k62rb9a48j" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/k62rb9a48j/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/k62rb9a48j/comparison.png" alt="Cascaded Source Follower with Vgs control — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/k62rb9a48j/original.svg">Original SVG</a> · <a href="../circuits/k62rb9a48j/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/k62rb9a48j/netlistdraw.svg">P0 SVG</a> · <a href="circuits/k62rb9a48j/netlistdraw.png">P0 PNG</a> · <a href="circuits/k62rb9a48j/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/k62rb9a48j/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.493</td><td>1.451</td></tr><tr><th scope="row">Visible wire crossings</th><td>1</td><td>3</td><td>3</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1302</td><td>3208</td><td>2902</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>7</td><td>7</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>3</td><td>7</td><td>3</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>edd8533a-b786-4f79-b7a2-f9decb1d94cc</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="czmmfvytar">
+      <header><div><h2>Self-Biased Ring Amplifier</h2>
+      <p class="meta">self-biased ring amplifier · 10 components · by Magic Li</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/czmmfvytar" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/czmmfvytar/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/czmmfvytar/comparison.png" alt="Self-Biased Ring Amplifier — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/czmmfvytar/original.svg">Original SVG</a> · <a href="../circuits/czmmfvytar/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/czmmfvytar/netlistdraw.svg">P0 SVG</a> · <a href="circuits/czmmfvytar/netlistdraw.png">P0 PNG</a> · <a href="circuits/czmmfvytar/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/czmmfvytar/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>2.485</td><td>2.426</td></tr><tr><th scope="row">Visible wire crossings</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1350</td><td>4734</td><td>4270</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>8</td><td>8</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>6</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>31039980-5ec0-47dd-9d4f-d2721013f06b</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="xnjc69vr35">
+      <header><div><h2>Symmetric/Diode-Clamped Pseudo-Differential Delay Cell</h2>
+      <p class="meta">pseudo-differential delay cell · 8 components · by 索罗斯的猫</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/xnjc69vr35" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/xnjc69vr35/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/xnjc69vr35/comparison.png" alt="Symmetric/Diode-Clamped Pseudo-Differential Delay Cell — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/xnjc69vr35/original.svg">Original SVG</a> · <a href="../circuits/xnjc69vr35/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/xnjc69vr35/netlistdraw.svg">P0 SVG</a> · <a href="circuits/xnjc69vr35/netlistdraw.png">P0 PNG</a> · <a href="circuits/xnjc69vr35/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/xnjc69vr35/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>2.568</td><td>2.553</td></tr><tr><th scope="row">Visible wire crossings</th><td>1</td><td>7</td><td>6</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1020</td><td>3962</td><td>3030</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>4</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>8</td><td>8</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>8</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>01a304bb-354a-4755-852f-d915502f7395</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="4d9avxn5f5">
+      <header><div><h2>Self-biased Inverter using pseudo resistor</h2>
+      <p class="meta">self-biased inverter / pseudo-resistor · 6 components · by KIBA</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/4d9avxn5f5" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/4d9avxn5f5/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/4d9avxn5f5/comparison.png" alt="Self-biased Inverter using pseudo resistor — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/4d9avxn5f5/original.svg">Original SVG</a> · <a href="../circuits/4d9avxn5f5/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/4d9avxn5f5/netlistdraw.svg">P0 SVG</a> · <a href="circuits/4d9avxn5f5/netlistdraw.png">P0 PNG</a> · <a href="circuits/4d9avxn5f5/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/4d9avxn5f5/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.114</td><td>1.114</td></tr><tr><th scope="row">Visible wire crossings</th><td>0</td><td>2</td><td>2</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1008</td><td>2226</td><td>2058</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>6</td><td>6</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>2</td><td>4</td><td>2</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>fb7d1b89-1018-429b-84fc-9aa1432bedaf</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="varchfngzy">
+      <header><div><h2>Source follower with source degeneration</h2>
+      <p class="meta">source follower with degeneration · 10 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/varchfngzy" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/varchfngzy/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/varchfngzy/comparison.png" alt="Source follower with source degeneration — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/varchfngzy/original.svg">Original SVG</a> · <a href="../circuits/varchfngzy/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/varchfngzy/netlistdraw.svg">P0 SVG</a> · <a href="circuits/varchfngzy/netlistdraw.png">P0 PNG</a> · <a href="circuits/varchfngzy/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/varchfngzy/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>3.111</td><td>3.085</td></tr><tr><th scope="row">Visible wire crossings</th><td>0</td><td>11</td><td>7</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1270</td><td>4242</td><td>3470</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>3</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>8</td><td>8</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>8</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>8e9292b7-adee-45fa-b690-86cad4dad992</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="sahr77a4gy">
+      <header><div><h2>5T-LDO</h2>
+      <p class="meta">5-transistor LDO · 6 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/sahr77a4gy" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/sahr77a4gy/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/sahr77a4gy/comparison.png" alt="5T-LDO — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/sahr77a4gy/original.svg">Original SVG</a> · <a href="../circuits/sahr77a4gy/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/sahr77a4gy/netlistdraw.svg">P0 SVG</a> · <a href="circuits/sahr77a4gy/netlistdraw.png">P0 PNG</a> · <a href="circuits/sahr77a4gy/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/sahr77a4gy/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.178</td><td>1.121</td></tr><tr><th scope="row">Visible wire crossings</th><td>0</td><td>4</td><td>2</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1000</td><td>2250</td><td>1804</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>1</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>6</td><td>6</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>5</td><td>1</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>0dd7679d-528d-475e-acbd-957dd1507961</code>.</p>
+
+
+      </details>
+    </article>
+<article class="circuit" id="5rq68yynfp">
+      <header><div><h2>Regulated-Cascode Transimpedance Amplifier with Source-Follower Output</h2>
+      <p class="meta">regulated-cascode TIA · 7 components · by Zhishuai Zhang</p></div>
+      <a class="source" href="https://analog-canvas.tokenzhang.com/g/5rq68yynfp" rel="noreferrer">Gallery source ↗</a></header>
+      <a class="comparison" href="circuits/5rq68yynfp/comparison.png" target="_blank" rel="noreferrer"><img loading="lazy" src="circuits/5rq68yynfp/comparison.png" alt="Regulated-Cascode Transimpedance Amplifier with Source-Follower Output — Gallery Original, NetlistDraw Baseline and NetlistDraw P0"></a>
+      <details><summary>Full-resolution files and measurements</summary>
+        <p><a href="circuits/5rq68yynfp/original.svg">Original SVG</a> · <a href="../circuits/5rq68yynfp/netlistdraw.svg">Baseline SVG</a> · <a href="circuits/5rq68yynfp/netlistdraw.svg">P0 SVG</a> · <a href="circuits/5rq68yynfp/netlistdraw.png">P0 PNG</a> · <a href="circuits/5rq68yynfp/netlistdraw.icproj.json">P0 Project</a> · <a href="circuits/5rq68yynfp/netlistdraw.scs">P0 Spectre</a></p>
+        <table><thead><tr><th>Measurement</th><th>Gallery Original</th><th>NetlistDraw Baseline</th><th>NetlistDraw P0</th></tr></thead><tbody><tr><th scope="row">Electrical equivalence</th><td>pass</td><td>pass</td><td>pass</td></tr><tr><th scope="row">Generation (median, ms)</th><td>—</td><td>1.313</td><td>1.294</td></tr><tr><th scope="row">Visible wire crossings</th><td>1</td><td>3</td><td>1</td></tr><tr><th scope="row">Visible wire length (SVG units)</th><td>1200</td><td>2712</td><td>2230</td></tr><tr><th scope="row">Component box overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Label–label or label–component overlaps</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Labels intersecting wires</th><td>0</td><td>6</td><td>6</td></tr><tr><th scope="row">MOS devices with an explicit bulk route</th><td>0</td><td>3</td><td>0</td></tr></tbody></table>
+        <p>P0 layout: semantic. Source revision: <code>3746ecc8-17b0-4926-bd13-e81ee7b63f9c</code>.</p>
+
+
+      </details>
+    </article>
+<p class="foot">Snapshot prepared 2026-12-17T19:46:53.945Z. See <a href="results.json">results and toolchain hashes</a> and the <a href="../../dataset/index.json">frozen dataset index</a>.</p>
+</main></body></html>

@@ -127,9 +127,12 @@ interface Props {
   /** Double-click on a hierarchy block — drill into that region's schematic. */
   onOpenBlock?: (regionId: string) => void;
   /** Boundary pins for the currently-open region (shown as labeled pins at edges). */
-  regionPins?: Array<{ netId: number; name: string; direction: "input" | "output" }>;
+  regionPins?: Array<{ netId: number; name: string; direction?: "input" | "output" }>;
   /** Hand the built analog-canvas project to the RNL tab. */
   onRnlExport?: (project: unknown, projectName: string) => void | Promise<void>;
+  /** Controlled default/setting for native MOS bulk route visibility. */
+  showMosBulk?: boolean;
+  onShowMosBulkChange?: (show: boolean) => void;
   /** Optional host persistence store. Defaults to the package's store. */
   store?: InteractiveSchematicStoreApi;
   /** Capacitance density used for capacitor value labels. */
@@ -194,6 +197,7 @@ export function InteractiveAnalogSchematic({
   labelFontSize = 10, valueFontSize = 9,
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
+  showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
   store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, compactToolbar, focusDevice, onDeviceSelect,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -242,6 +246,12 @@ export function InteractiveAnalogSchematic({
   const [laying, setLaying] = useState(true);
   /** Notes from the last analog-canvas export, shown until dismissed. */
   const [exportNotes, setExportNotes] = useState<string[]>([]);
+  const [localShowMosBulk, setLocalShowMosBulk] = useState(false);
+  const showMosBulk = controlledShowMosBulk ?? localShowMosBulk;
+  const changeShowMosBulk = (show: boolean) => {
+    setLocalShowMosBulk(show);
+    onShowMosBulkChange?.(show);
+  };
   const layoutSeq = useRef(0);
 
   // Wires: ELK routes patched by local re-routes (drag / position overrides).
@@ -1255,8 +1265,11 @@ export function InteractiveAnalogSchematic({
 
   const buildProject = useCallback(async () => {
     const resolved = buildCells ? await buildCells() : cells;
-    return exportAnalogCanvas(drawings.get(scene) ?? scene, { cells: resolved });
-  }, [drawings, scene, cells, buildCells]);
+    return exportAnalogCanvas(drawings.get(scene) ?? scene, {
+      cells: resolved,
+      showMosBulk,
+    });
+  }, [drawings, scene, cells, buildCells, showMosBulk]);
 
   /** Download the current scene as an analog-canvas project file. */
   const exportLayout = useCallback(async () => {
@@ -1437,6 +1450,7 @@ export function InteractiveAnalogSchematic({
           <details className="nd-export-menu">
             <summary className="nd-btn">Export</summary>
             <div className="nd-export-options">
+              <label className="nd-export-option"><input type="checkbox" checked={showMosBulk} onChange={(event) => changeShowMosBulk(event.target.checked)} /> Show MOS bulk leads</label>
               <button type="button" className="nd-btn" onClick={exportSvg} disabled={!elkResult}>SVG</button>
               <button type="button" className="nd-btn" onClick={exportPng} disabled={!elkResult}>PNG</button>
               <button type="button" className="nd-btn" onClick={exportLayout} disabled={!elkResult}>Analog Canvas</button>
@@ -1454,6 +1468,7 @@ export function InteractiveAnalogSchematic({
         <button type="button" className="nd-btn" onClick={exportLayout} title="Download the current layout as an analog-canvas project (.icproj.json) — opens directly in the stock editor" disabled={!elkResult}>
           Canvas
         </button>
+        <label className="nd-export-option"><input type="checkbox" checked={showMosBulk} onChange={(event) => changeShowMosBulk(event.target.checked)} /> Bulk</label>
         {onRnlExport && (
           <button
             type="button"

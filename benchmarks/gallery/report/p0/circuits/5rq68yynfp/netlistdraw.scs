@@ -1,0 +1,12 @@
+simulator lang=spectre
+
+subckt Regulated_Cascode_Transimpedance_Amplifier_with_Source_Follower_Output (VDD VSS IN OUT)
+model NMOS bsim4 type=n
+M1 (net0 net1 IN VSS) NMOS l=0.25u m=1 nf=4 w=20u
+M2 (VDD net0 OUT VSS) NMOS l=0.25u m=1 nf=4 w=20u
+MB (net1 IN VSS VSS) NMOS l=0.25u m=1 nf=6 w=29.999999999999996u
+RB (VDD net1) resistor r=4700
+RD (VDD net0) resistor r=8200
+RS (OUT VSS) resistor r=2700
+RSS (IN VSS) resistor r=6800
+ends Regulated_Cascode_Transimpedance_Amplifier_with_Source_Follower_Output

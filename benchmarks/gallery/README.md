@@ -1,9 +1,46 @@
-# Analog Canvas Gallery baseline
+# Analog Canvas Gallery benchmark
 
 This local benchmark compares the Gallery's authored drawings with the
 unchanged, automatic NetlistDraw layout. RNL is intentionally not part of this
 baseline. The source Projects are visual references only; automatic layout
 uses only the locked **Abstract Spectre** export from each Project.
+
+## Local P0 comparison
+
+Open [`report/p0/index.html`](report/p0/index.html) for the three-panel
+**Gallery Original | NetlistDraw Baseline | NetlistDraw P0** comparison.
+The [original report](report/index.html), its figures, and the frozen dataset
+remain intact. Pages stages the P0 report at `/benchmark/` and keeps the
+unchanged original report under `/benchmark/baseline/`.
+
+To reproduce the comparison, build `packages/core` both in this checkout and
+in a separate checkout at `c38419a` (the publication commit; engine source at
+`b305bab` is identical). Set `ND_BASELINE_CORE` to the baseline checkout's
+`packages/core/dist/index.js`. Run:
+
+```sh
+npm run build:core
+npm run gallery:p0
+```
+
+In addition to the renderer below, P0 measurements use Chromium and
+`playwright-core`. Install it in a scratch directory if needed and set
+`PLAYWRIGHT_CORE` to its `index.mjs` and `CHROME_PATH` to the browser binary.
+The script checks that the rebuilt baseline reproduces every archived formal
+SVG byte-for-byte before using it. It reports per-circuit electrical checks,
+timing, visible wire geometry, label overlaps, and explicit MOS body routes.
+These geometry metrics are computed on the actual formal SVGs. They differ
+from the legacy report's scene metrics, and changes in graphical presentation
+can change them independently of routing quality.
+
+MOS bodies use the native `textbook-3terminal` variant and remain members of
+their electrical Nets. Only a uniquely classified standard supply body is
+hidden by default; body-bias and ambiguous-domain connections keep dashed
+leads. The export API can force all bulk leads visible. Schema 58 still has a
+legacy Spectre export rule that ranks canonical `VDD`/`VSS` pins
+ahead of signal pins. The Project retains its authored terminal order; a
+source with an interleaved canonical supply may need schema 92 for its
+Spectre export to retain that order too.
 
 ## Reproducible run
 
@@ -16,7 +53,8 @@ The bundle is cached outside the repository at:
 
 The scripts verify its hash. To use another cache location, set
 `AC_HEADLESS_BUNDLE` to the bundle's path. The NetlistDraw engine is built
-from this checkout with `npm run build:core`.
+from the checkout of the version being measured with `npm run build:core`.
+For the original baseline recipe below, use the baseline checkout.
 
 ```sh
 node benchmarks/gallery/prepare.mjs

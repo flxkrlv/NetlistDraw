@@ -161,9 +161,14 @@ The CLI can generate the same project:
 npx @netlistdraw/cli examples/diff-pair.sp --name "Differential pair" -o diff-pair.icproj.json
 ```
 
-Explicit MOS body connections use Analog Canvas's dashed bulk leads and
-retain their electrical net, including when bulk and source are on different
-nets. The examples use generic devices; SKY130 and other PDK-specific device
+Exported Analog Canvas projects use Analog Canvas's native hidden-bulk MOS
+variant. Bulk
+membership remains in the exported electrical nets; standard, unambiguous
+VSS/GND or VDD assignments are hidden by default, while body-bias nets,
+ambiguous supplies, and non-standard connections retain dashed bulk leads.
+Use `showMosBulk: true` with the export API to force every bulk lead visible.
+The CLI accepts `-bulk` (or `--show-mos-bulk`) for the same override.
+The examples use generic devices; SKY130 and other PDK-specific device
 mappings have not been validated. Use the original netlist for
 simulation: model cards and library dependencies are not carried over, and
 Analog Canvas can reorder formal supply pins and their matching call arguments

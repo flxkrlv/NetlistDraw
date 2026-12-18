@@ -134,7 +134,7 @@ export interface AnalogLayoutOptions {
   blocks?: HierarchyBlock[];
   /** Block boundary pins (external nets of the currently-open region).
    *  Rendered as inputExt/outputExt pseudo-devices at the layout edges. */
-  blockPins?: Array<{ netId: number; name: string; direction: "input" | "output" }>;
+  blockPins?: Array<{ netId: number; name: string; direction?: "input" | "output" }>;
 }
 
 /**
@@ -168,7 +168,7 @@ export interface HierarchyBlock {
   name: string;
   /** External nets this block exposes as ports:
    *  direction input → pin on the LEFT (WEST), output → RIGHT (EAST). */
-  nets: Array<{ netId: number; name: string; formalName?: string; direction: "input" | "output" }>;
+  nets: Array<{ netId: number; name: string; formalName?: string; direction?: "input" | "output" }>;
   /** Supply bindings omitted from the drawing, but required to export a Cell call. */
   supplyNets?: HierarchyBlock["nets"];
 }
@@ -225,7 +225,10 @@ export interface BlockPortStub {
 /** Port stubs for a hierarchy block (inputs left / outputs right). */
 export function blockPortStubs(b: HierarchyBlock, size: { w: number; h: number }): BlockPortStub[] {
   const ins = b.nets.filter((n) => n.direction === "input");
-  const outs = b.nets.filter((n) => n.direction === "output");
+  // Netlists declare interface order but not pin direction. Direction stays
+  // absent; the existing block-art convention places untyped pins on the
+  // output side without claiming that their electrical direction is output.
+  const outs = b.nets.filter((n) => n.direction !== "input");
   const inStep = ins.length > 0 ? (size.h - 22) / (ins.length + 1) : 0;
   const outStep = outs.length > 0 ? (size.h - 22) / (outs.length + 1) : 0;
   const stubs: BlockPortStub[] = [];

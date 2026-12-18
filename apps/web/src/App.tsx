@@ -93,6 +93,7 @@ export function App() {
   const [dragMode, setDragMode] = usePersistentState<"surgical" | "full">("drag-mode", "surgical");
   const [showIoPins, setShowIoPins] = usePersistentState("show-io", true);
   const [showHierarchy, setShowHierarchy] = usePersistentState("show-hierarchy", true);
+  const [showMosBulk, setShowMosBulk] = usePersistentState("show-mos-bulk", false);
   const [labelFontSize, setLabelFontSize] = usePersistentState("label-font-size", 10);
   const [valueFontSize, setValueFontSize] = usePersistentState("value-font-size", 9);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -151,7 +152,11 @@ export function App() {
           edgeNode,
           favorStraightEdges,
         },
-        output: { format: "svg", render: { theme, labelFontSize, valueFontSize } },
+        output: {
+          format: "svg",
+          showMosBulk,
+          render: { theme, labelFontSize, valueFontSize },
+        },
         cells: true,
       });
       setResult(generated);
@@ -179,7 +184,10 @@ export function App() {
       filename = `${safeName(scene.title)}.svg`;
       mime = "image/svg+xml";
     } else {
-      const { project, warnings, incomplete } = exportAnalogCanvas(scene, { cells: exportCells });
+      const { project, warnings, incomplete } = exportAnalogCanvas(scene, {
+        cells: exportCells,
+        showMosBulk,
+      });
       setResult({
         ...result,
         diagnostics: [
@@ -296,6 +304,7 @@ export function App() {
                     setShowHierarchy(value);
                     if (result) void generate(source, value);
                   }} />
+                  <CheckSetting label="Show MOS bulk leads in exports" checked={showMosBulk} onChange={setShowMosBulk} />
                 </div>
                 <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK.</p>
               </section>
@@ -335,6 +344,8 @@ export function App() {
                   scene={activeCell?.scene ?? result.scene}
                   drawings={drawings}
                   cells={exportCells}
+                  showMosBulk={showMosBulk}
+                  onShowMosBulkChange={setShowMosBulk}
                   layoutDirection={direction}
                   compactionLevel={compaction}
                   nodeNode={nodeNode}

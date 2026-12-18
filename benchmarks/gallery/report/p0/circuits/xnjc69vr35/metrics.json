@@ -1,0 +1,103 @@
+{
+  "id": "xnjc69vr35",
+  "title": "Symmetric/Diode-Clamped Pseudo-Differential Delay Cell",
+  "author": "索罗斯的猫",
+  "category": "pseudo-differential delay cell",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/xnjc69vr35",
+  "revisionId": "01a304bb-354a-4755-852f-d915502f7395",
+  "componentCount": 8,
+  "runtimeMs": 2.553,
+  "baselineRuntimeMs": 2.568,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 9,
+    "resultNets": 9,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 9,
+    "resultNets": 9,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 8,
+    "resultDevices": 8,
+    "sourceNets": 9,
+    "resultNets": 9,
+    "sourcePorts": 7,
+    "resultPorts": 7,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 1,
+      "visibleLength": 1020,
+      "componentOverlaps": 0,
+      "labelOverlaps": 4,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    },
+    "baseline": {
+      "crossings": 7,
+      "visibleLength": 3962,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 8,
+      "explicitBulk": 8,
+      "dashedBulkRoutes": 8
+    },
+    "p0": {
+      "crossings": 6,
+      "visibleLength": 3030,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 8,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "bdd61977c9ddb7a58670e4b285533950629fc44cb0b9523e2b439160a6539f3a",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 8,
+    "netCount": 9,
+    "portCount": 7,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 7,
+      "bends": 33,
+      "length": 3739,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 2,
+      "recognizedAnalogMotifs": 2,
+      "errors": []
+    },
+    "svgSha256": "2292f2b99a5d1668b8efb019e43bc778f0cef1c6f14e77d13061a4b7ef824ab0",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

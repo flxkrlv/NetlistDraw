@@ -22,6 +22,7 @@ CLI.
 netlistdraw examples/opamp-2stage.sp --engine auto --rails continuous -o opamp.svg
 netlistdraw examples/cascode-mirror.sp --engine semantic --rails distributed -o mirror.png
 netlistdraw circuit.cdl --from cdl --out project.icproj.json
+netlistdraw circuit.sp --format analog-canvas -bulk -o circuit.icproj.json
 ```
 
 | Option | Meaning |
@@ -34,6 +35,7 @@ netlistdraw circuit.cdl --from cdl --out project.icproj.json
 | `--subckt <name>` | Top subcircuit to draw |
 | `--flatten` | Inline subcircuits instead of drawing hierarchy blocks |
 | `--vdd`, `--gnd` | Supply net names |
+| `-bulk, --show-mos-bulk` | Force every MOS bulk lead visible in Analog Canvas export |
 | `--json` | Print a machine-readable result on stdout |
 | `--strict` | Exit non-zero when warnings were emitted |
 

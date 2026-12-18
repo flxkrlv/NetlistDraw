@@ -57,6 +57,16 @@ export const INTERACTIVE_CANVAS_CSS = `
   border: 1px solid var(--nd-toolbar-border);
   border-radius: 7px;
 }
+.nd-export-option {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  color: var(--nd-toolbar-ink);
+  font: 500 10px/1.2 "IBM Plex Sans", Inter, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.nd-export-option input { margin: 0; accent-color: #4f8dff; }
 .nd-btn {
   min-width: 28px;
   min-height: 28px;

@@ -1,0 +1,103 @@
+{
+  "id": "5rq68yynfp",
+  "title": "Regulated-Cascode Transimpedance Amplifier with Source-Follower Output",
+  "author": "Zhishuai Zhang",
+  "category": "regulated-cascode TIA",
+  "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rq68yynfp",
+  "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
+  "componentCount": 7,
+  "runtimeMs": 1.294,
+  "baselineRuntimeMs": 1.313,
+  "validation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "baselineValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "originalValidation": {
+    "status": "pass",
+    "toleranceRelative": 1e-8,
+    "sourceDevices": 7,
+    "resultDevices": 7,
+    "sourceNets": 6,
+    "resultNets": 6,
+    "sourcePorts": 4,
+    "resultPorts": 4,
+    "failures": []
+  },
+  "rendered": {
+    "original": {
+      "crossings": 1,
+      "visibleLength": 1200,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 0,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    },
+    "baseline": {
+      "crossings": 3,
+      "visibleLength": 2712,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 3,
+      "dashedBulkRoutes": 3
+    },
+    "p0": {
+      "crossings": 1,
+      "visibleLength": 2230,
+      "componentOverlaps": 0,
+      "labelOverlaps": 0,
+      "labelsTouchingWires": 6,
+      "explicitBulk": 0,
+      "dashedBulkRoutes": 0
+    }
+  },
+  "warnings": [],
+  "original": {
+    "svgSha256": "8239e5d90756d1fa02b33854d0fe3a44e49570c1dd3ae257ded7cdd3ecfc7610",
+    "png": "original.png"
+  },
+  "netlistdraw": {
+    "deviceCount": 7,
+    "netCount": 6,
+    "portCount": 4,
+    "layoutEngine": "semantic",
+    "layoutStrategy": null,
+    "metrics": {
+      "crossings": 3,
+      "bends": 19,
+      "length": 2554,
+      "contacts": 0,
+      "overlaps": 0,
+      "intrusions": 0,
+      "alignedAnalogMotifs": 0,
+      "recognizedAnalogMotifs": 0,
+      "errors": []
+    },
+    "svgSha256": "442b267e8a9914fcf56c75481b2fb22e46d4ea08698f9e028fad76ae0590227b",
+    "png": "netlistdraw.png"
+  },
+  "artifacts": {
+    "originalSvg": "original.svg",
+    "netlistdrawSvg": "netlistdraw.svg",
+    "comparisonPng": "comparison.png"
+  }
+}

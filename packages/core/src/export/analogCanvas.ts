@@ -19,6 +19,7 @@ import {
   type ConvertResult,
   type ConvertOptions,
 } from "../format/analogCanvasProject";
+import { standardMosBulkNets } from "../model/presentation";
 
 export type { CellScene };
 
@@ -26,6 +27,8 @@ export interface AnalogCanvasOptions extends ConvertOptions {
   values?: { capDensity?: number; sheetR?: Record<string, number> };
   /** Child cells to embed as subcircuit documents. */
   cells?: CellScene[];
+  /** Draw every MOS bulk connection even when it follows its standard rail. */
+  showMosBulk?: boolean;
 }
 
 export interface AnalogCanvasResult extends ConvertResult {
@@ -99,6 +102,12 @@ export function sceneToLayoutDocument(
     wires: scene.wires,
     namedNets: scene.namedNets,
     portOrder: formals?.map(({ netId }) => netId),
+    ...(circuit
+      ? {
+          mosBulkDefaults: standardMosBulkNets(circuit),
+          showMosBulk: options.showMosBulk,
+        }
+      : {}),
     cells,
     values: options.values ?? scene.values,
   });
