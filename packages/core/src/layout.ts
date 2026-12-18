@@ -8,6 +8,7 @@
 
 import type { AnalogDevice } from "./model/types";
 import type { CircuitModel } from "./circuit";
+import { isStandardMosBulkConnection, mosBulkTerminalKey } from "./model/presentation";
 import {
   runInteractiveLayout,
   powerDevices,
@@ -32,6 +33,8 @@ export interface LayoutOptions {
   edgeEdge?: number;
   edgeNode?: number;
   favorStraightEdges?: boolean;
+  /** Omit visible B pins/routes only for uniquely resolved standard supply ties. */
+  hideStandardMosBulk?: boolean;
   /** Node keys kept at their stored position (used by the interactive canvas). */
   excludeKeys?: Set<string>;
   /** Reuse a parsed symbol table (the GUI parses it once). */
@@ -99,6 +102,11 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
     edgeEdge: resolved.edgeEdge,
     edgeNode: resolved.edgeNode,
     favorStraightEdges: resolved.favorStraightEdges,
+    hiddenMosBulkTerminals: options.hideStandardMosBulk
+      ? new Set(circuit.devices.filter((device) =>
+        isStandardMosBulkConnection(circuit, device),
+      ).map(mosBulkTerminalKey))
+      : undefined,
     blocks: circuit.blocks,
     excludeKeys: options.excludeKeys,
   };

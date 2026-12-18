@@ -50,6 +50,10 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
     boxes.push(right ? [x - 80, y - 20, x - 30, y + 20] : [x + 30, y - 20, x + 80, y + 20]);
     for (const t of d.terminals) {
       if (t.netId < 0) continue;
+      if (
+        t.name.toUpperCase() === "B" &&
+        opts.hiddenMosBulkTerminals?.has(`${key}\u0000B`)
+      ) continue;
       const local = pinForTerminal(d, t.name, template);
       if (!local) return;
       const { dx, dy } = transformPin(local, w, h, o);

@@ -70,12 +70,19 @@ export { DiagnosticBag } from "./diagnostics";
 export {
   parseSymbolSkin,
   templateForDevice,
+  threeTerminalMosTemplate,
   pinForTerminal,
   labelForSpec,
   mosType,
   INTERACTIVE_SCHEMATIC_CSS,
 } from "./symbols/templates";
 export type { SymbolTable, SymbolTemplate, SymbolPin, SymbolLabelSpec } from "./symbols/templates";
+export {
+  isStandardMosBulkConnection,
+  mosBulkSupplyNet,
+  mosBulkTerminalKey,
+  standardMosBulkNets,
+} from "./model/presentation";
 export {
   CUSTOM_ANALOG_SKIN,
   LAYOUT_STRATEGIES,

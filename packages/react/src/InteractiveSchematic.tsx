@@ -26,6 +26,9 @@ import { createPortal } from "react-dom";
 import {
   parseSymbolSkin,
   templateForDevice,
+  threeTerminalMosTemplate,
+  isStandardMosBulkConnection,
+  mosBulkTerminalKey,
   nodeLabels,
   artTransform,
   railKind,
@@ -130,7 +133,7 @@ interface Props {
   regionPins?: Array<{ netId: number; name: string; direction?: "input" | "output" }>;
   /** Hand the built analog-canvas project to the RNL tab. */
   onRnlExport?: (project: unknown, projectName: string) => void | Promise<void>;
-  /** Controlled default/setting for native MOS bulk route visibility. */
+  /** Show the B lead on standard supply-tied MOS devices in canvas/export. */
   showMosBulk?: boolean;
   onShowMosBulkChange?: (show: boolean) => void;
   /** Optional host persistence store. Defaults to the package's store. */
@@ -201,6 +204,20 @@ export function InteractiveAnalogSchematic({
   store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, compactToolbar, focusDevice, onDeviceSelect,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
+  const [localShowMosBulk, setLocalShowMosBulk] = useState(false);
+  const showMosBulk = controlledShowMosBulk ?? localShowMosBulk;
+  const changeShowMosBulk = (show: boolean) => {
+    setLocalShowMosBulk(show);
+    onShowMosBulkChange?.(show);
+  };
+  const hiddenMosBulkTerminals = useMemo(() => {
+    if (showMosBulk) return undefined;
+    return new Set(
+      devices
+        .filter((device) => isStandardMosBulkConnection(scene.circuit, device))
+        .map(mosBulkTerminalKey),
+    );
+  }, [showMosBulk, devices, scene.circuit]);
   const opts = useMemo(
     () => ({
       vdd, gnd, ioNetIds, engine, rails,
@@ -211,9 +228,11 @@ export function InteractiveAnalogSchematic({
       nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges,
       blocks,
       blockPins: regionPins,
+      hiddenMosBulkTerminals,
     }),
     [vdd, gnd, ioNetIds, engine, rails, layoutStrategy, layoutDirection, compactionLevel,
-      nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, blocks, regionPins],
+      nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, blocks, regionPins,
+      hiddenMosBulkTerminals],
   );
   const table = useMemo(() => parseSymbolSkin(), []);
 
@@ -246,12 +265,6 @@ export function InteractiveAnalogSchematic({
   const [laying, setLaying] = useState(true);
   /** Notes from the last analog-canvas export, shown until dismissed. */
   const [exportNotes, setExportNotes] = useState<string[]>([]);
-  const [localShowMosBulk, setLocalShowMosBulk] = useState(false);
-  const showMosBulk = controlledShowMosBulk ?? localShowMosBulk;
-  const changeShowMosBulk = (show: boolean) => {
-    setLocalShowMosBulk(show);
-    onShowMosBulkChange?.(show);
-  };
   const layoutSeq = useRef(0);
 
   // Wires: ELK routes patched by local re-routes (drag / position overrides).
@@ -356,7 +369,10 @@ export function InteractiveAnalogSchematic({
       // the ELK graph entirely (elkjs can't pin nodes), so they only ever
       // have a stored position; filtering on elkResult would drop them.
       if (positions[key] == null) continue;
-      const template = templateForDevice(table, d);
+      const baseTemplate = templateForDevice(table, d);
+      const template = baseTemplate && hiddenMosBulkTerminals?.has(mosBulkTerminalKey(d))
+        ? threeTerminalMosTemplate(baseTemplate)
+        : baseTemplate;
       out.push({
         key,
         kind: "device",
@@ -427,7 +443,14 @@ export function InteractiveAnalogSchematic({
       out.push({ key, kind: "block", size, blockName: b.name, blockPorts });
     }
     return out;
-  }, [elkResult, positions, devices, powers, ioNets, blocks, table, opts, scene, namedNets]);
+  }, [elkResult, positions, devices, powers, ioNets, blocks, table, opts, scene, namedNets,
+    hiddenMosBulkTerminals]);
+
+  const renderTemplates = useMemo(() => {
+    const byType = new Map(table.templates.map((template) => [template.type, template]));
+    for (const node of nodes) if (node.template) byType.set(node.template.type, node.template);
+    return [...byType.values()];
+  }, [table, nodes]);
 
   const structures = useMemo(() => {
     if (!showSemanticOverlay || !elkResult || (useSceneLayout && elkResult !== scene.layout)) return [];
@@ -718,7 +741,7 @@ export function InteractiveAnalogSchematic({
     () => `${devices.length}|${namedNets.size}|${[...devices].map((d) => deviceKey(d)).join(",")}|${(blocks ?? []).map((b) => `${b.regionId}:${b.name}:${b.nets.map((n) => `${n.name}:${n.direction}`).join(",")}`).join(";")}`,
     [devices, namedNets, blocks],
   );
-  const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}`;
+  const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}`;
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {
     if (useSceneLayout) return;
@@ -1450,7 +1473,7 @@ export function InteractiveAnalogSchematic({
           <details className="nd-export-menu">
             <summary className="nd-btn">Export</summary>
             <div className="nd-export-options">
-              <label className="nd-export-option"><input type="checkbox" checked={showMosBulk} onChange={(event) => changeShowMosBulk(event.target.checked)} /> Show MOS bulk leads</label>
+              <label className="nd-export-option"><input type="checkbox" checked={showMosBulk} onChange={(event) => changeShowMosBulk(event.target.checked)} /> Show matching MOS bulk pins</label>
               <button type="button" className="nd-btn" onClick={exportSvg} disabled={!elkResult}>SVG</button>
               <button type="button" className="nd-btn" onClick={exportPng} disabled={!elkResult}>PNG</button>
               <button type="button" className="nd-btn" onClick={exportLayout} disabled={!elkResult}>Analog Canvas</button>
@@ -1587,7 +1610,7 @@ export function InteractiveAnalogSchematic({
         <style>{INTERACTIVE_SCHEMATIC_CSS}</style>
         {/* Shared symbol bodies — identical art to the static netlist2svg view */}
         <defs>
-          {table.templates.map((t) => (
+          {renderTemplates.map((t) => (
             <g key={t.type} id={`isch-${t.type}`} dangerouslySetInnerHTML={{ __html: theme === "light" ? recolorTemplateForLight(t.body) : t.body }} />
           ))}
         </defs>

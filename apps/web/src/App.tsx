@@ -304,7 +304,11 @@ export function App() {
                     setShowHierarchy(value);
                     if (result) void generate(source, value);
                   }} />
-                  <CheckSetting label="Show MOS bulk leads in exports" checked={showMosBulk} onChange={setShowMosBulk} />
+                  <CheckSetting
+                    label="Show matching MOS bulk pins"
+                    checked={showMosBulk}
+                    onChange={setShowMosBulk}
+                  />
                 </div>
                 <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK.</p>
               </section>

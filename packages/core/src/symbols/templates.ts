@@ -236,6 +236,31 @@ export function templateForDevice(table: SymbolTable, d: AnalogDevice): SymbolTe
   return table.byKey.get(cellTypeForDevice(d));
 }
 
+const threeTerminalTemplates = new WeakMap<SymbolTemplate, SymbolTemplate>();
+
+/**
+ * Interactive-canvas artwork for a supply-tied MOS body. It removes only the
+ * body lead and pin anchor; the device's electrical terminal is untouched.
+ */
+export function threeTerminalMosTemplate(template: SymbolTemplate): SymbolTemplate {
+  const cached = threeTerminalTemplates.get(template);
+  if (cached) return cached;
+  if (!template.aliases.some((alias) => alias === "nmos_v" || alias === "pmos_v")) return template;
+  const body = template.body.replace(
+    /<path d="M 20,18 H36"[^>]*\/>/,
+    "",
+  );
+  const result: SymbolTemplate = {
+    ...template,
+    type: `${template.type}_3terminal`,
+    aliases: [],
+    body,
+    pins: template.pins.filter((pin) => pin.pid.toUpperCase() !== "B"),
+  };
+  threeTerminalTemplates.set(template, result);
+  return result;
+}
+
 /** Terminal name (D/G/S/B, PLUS/MINUS, …) → skin pin for a device. */
 export function pinForTerminal(
   d: AnalogDevice,

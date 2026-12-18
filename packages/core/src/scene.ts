@@ -16,6 +16,8 @@ import { railKind } from "./layout/topology";
 import { routeEditedTrees } from "./layout/edits";
 import type { SymbolTable, SymbolTemplate } from "./symbols/templates";
 import { templateForDevice } from "./symbols/templates";
+import { threeTerminalMosTemplate } from "./symbols/templates";
+import { isStandardMosBulkConnection } from "./model/presentation";
 
 export interface SceneBlockPort {
   terminal: string;
@@ -77,6 +79,8 @@ export interface SchematicScene extends SchematicDrawing {
 
 export interface SceneOptions {
   title?: string;
+  /** Draw uniquely supply-tied MOS devices without the visible B lead. */
+  hideStandardMosBulk?: boolean;
   values?: SceneValues;
   positions?: Record<string, Point>;
   orientations?: Record<string, DeviceOrientationLike>;
@@ -102,7 +106,11 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
   for (const device of circuit.devices) {
     const key = deviceKey(device);
     if (positions[key] == null) continue;
-    const template = templateForDevice(layout.table, device);
+    const baseTemplate = templateForDevice(layout.table, device);
+    const template = options.hideStandardMosBulk && baseTemplate &&
+      isStandardMosBulkConnection(circuit, device)
+      ? threeTerminalMosTemplate(baseTemplate)
+      : baseTemplate;
     nodes.push({
       key,
       kind: "device",

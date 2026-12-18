@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { generateSchematic } from "../src/generate";
+import { loadCircuit } from "../src/circuit";
+import { layoutCircuit } from "../src/layout";
+import { buildScene } from "../src/scene";
 
 const mirror = `* NMOS current mirror
 VDD vdd 0 1.8
@@ -11,6 +14,44 @@ R2 vdd out 10k
 `;
 
 describe("generateSchematic", () => {
+  it("uses three-terminal canvas artwork only for standard supply-tied bulk", async () => {
+    const circuit = loadCircuit(`VDD vdd 1 1.8
+VSS vss 1 0
+MN out gate source vss nch w=1u l=0.18u
+MP outp gatep sourcep vdd pch w=2u l=0.18u
+MX xout xgate xsource body_bias nch w=1u l=0.18u
+R1 body_bias 0 1k
+`, { format: "spice" });
+    const layout = await layoutCircuit(circuit, {
+      engine: "elk",
+      hideStandardMosBulk: true,
+    });
+    const scene = buildScene(circuit, layout, { hideStandardMosBulk: true });
+    const mosTemplate = (name: string) => scene.nodes.find((node) => node.key === name)!.template!;
+
+    expect(mosTemplate("MN").type).toBe("transistor_nmos_3terminal");
+    expect(mosTemplate("MP").type).toBe("transistor_pmos_3terminal");
+    expect(mosTemplate("MX").type).toBe("transistor_nmos");
+    expect(mosTemplate("MN").pins.some((pin) => pin.pid === "B")).toBe(false);
+    expect(mosTemplate("MX").pins.some((pin) => pin.pid === "B")).toBe(true);
+    expect(mosTemplate("MN").body).not.toContain("M 20,18 H36");
+    expect(mosTemplate("MX").body).toContain("M 20,18 H36");
+
+    const routeEndpoints = [...layout.wires.values()].flatMap((wire) =>
+      (wire.edges ?? []).flatMap((edge) => [
+        [edge.fromKey, edge.fromTerminal],
+        [edge.toKey, edge.toTerminal],
+      ]),
+    );
+    expect(routeEndpoints).not.toContainEqual(["MN", "B"]);
+    expect(routeEndpoints).not.toContainEqual(["MP", "B"]);
+    expect(routeEndpoints).toContainEqual(["MX", "B"]);
+
+    // Presentation does not modify the source circuit or terminal membership.
+    expect(circuit.devices.find((device) => device.instanceName === "MN")?.terminals)
+      .toContainEqual(expect.objectContaining({ name: "B" }));
+  });
+
   it("produces a valid SVG with every device and no NaN", async () => {
     const result = await generateSchematic(mirror, { output: { format: "svg" } });
     expect(result.ok).toBe(true);

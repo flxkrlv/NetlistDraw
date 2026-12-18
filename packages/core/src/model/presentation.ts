@@ -94,3 +94,8 @@ export function isStandardMosBulkConnection(
   const body = device.terminals.find((terminal) => terminal.name.toUpperCase() === "B");
   return body !== undefined && body.netId === mosBulkSupplyNet(circuit, device);
 }
+
+/** Stable layout key for the visual MOS body-terminal override. */
+export function mosBulkTerminalKey(device: AnalogDevice): string {
+  return `${device.instanceName ?? device.id}\u0000B`;
+}

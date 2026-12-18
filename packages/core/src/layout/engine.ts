@@ -129,6 +129,8 @@ export interface AnalogLayoutOptions {
    *  Always passed explicitly so `false` overrides ELK's orthogonal auto-default
    *  of true. Default true (best for orthogonal schematic layout). */
   favorStraightEdges?: boolean;
+  /** Visual-only B pins omitted from the layout graph; net membership stays intact. */
+  hiddenMosBulkTerminals?: Set<string>;
   /** Hierarchy blocks (floorplan regions) collapsed into subcircuit
    *  rectangles. When present they are laid out as `kind:"block"` nodes. */
   blocks?: HierarchyBlock[];
@@ -371,7 +373,7 @@ interface NodePortSpec {
 }
 
 /** All wired terminals of a device as ELK port specs (skin anchors). */
-function devicePorts(d: AnalogDevice, table: SymbolTable): NodePortSpec[] {
+function devicePorts(d: AnalogDevice, table: SymbolTable, opts: AnalogLayoutOptions): NodePortSpec[] {
   const template = templateForDevice(table, d);
   if (!template) return [];
   const sideOf = (pos: string): string =>
@@ -379,6 +381,10 @@ function devicePorts(d: AnalogDevice, table: SymbolTable): NodePortSpec[] {
   const out: NodePortSpec[] = [];
   for (const term of d.terminals) {
     if (term.netId < 0) continue;
+    if (
+      term.name.toUpperCase() === "B" &&
+      opts.hiddenMosBulkTerminals?.has(`${deviceKey(d)}\u0000B`)
+    ) continue;
     const pin = pinForTerminal(d, term.name, template);
     if (!pin) continue;
     out.push({
@@ -635,7 +641,7 @@ export function buildInteractiveElkGraph(
     } else if (isBlock && bIndex >= 0) {
       ports.push(...blockPorts(blocks[bIndex]));
     } else {
-      ports.push(...devicePorts(d, table));
+      ports.push(...devicePorts(d, table, opts));
     }
     portsByKey.set(key, ports);
     for (const term of d.terminals) {
@@ -1228,7 +1234,11 @@ export function terminalPinLookup(
   for (const d of devices) {
     const template = templateForDevice(table, d);
     map.set(deviceKey(d), template
-      ? (terminal: string) => pinForTerminal(d, terminal, template)
+      ? (terminal: string) =>
+        terminal.toUpperCase() === "B" &&
+        opts.hiddenMosBulkTerminals?.has(`${deviceKey(d)}\u0000B`)
+          ? undefined
+          : pinForTerminal(d, terminal, template)
       : undefined);
   }
   for (const p of powers) {
