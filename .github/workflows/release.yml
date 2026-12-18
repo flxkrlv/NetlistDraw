@@ -50,18 +50,36 @@ jobs:
       # netlistdraw must exist first: the other two depend on it.
       - name: Publish netlistdraw
         if: github.event_name != 'workflow_dispatch' || inputs.package == 'all' || inputs.package == 'core'
-        run: npm publish -w netlistdraw --access public --provenance
+        run: |
+          version=$(node -p 'require("./packages/core/package.json").version')
+          if npm view "netlistdraw@${version}" version >/dev/null 2>&1; then
+            echo "netlistdraw@${version} is already published; skipping."
+          else
+            npm publish -w netlistdraw --access public --provenance
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @netlistdraw/react
         if: github.event_name != 'workflow_dispatch' || inputs.package == 'all' || inputs.package == 'react'
-        run: npm publish -w @netlistdraw/react --access public --provenance
+        run: |
+          version=$(node -p 'require("./packages/react/package.json").version')
+          if npm view "@netlistdraw/react@${version}" version >/dev/null 2>&1; then
+            echo "@netlistdraw/react@${version} is already published; skipping."
+          else
+            npm publish -w @netlistdraw/react --access public --provenance
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish @netlistdraw/cli
         if: github.event_name != 'workflow_dispatch' || inputs.package == 'all' || inputs.package == 'cli'
-        run: npm publish -w @netlistdraw/cli --access public --provenance
+        run: |
+          version=$(node -p 'require("./packages/cli/package.json").version')
+          if npm view "@netlistdraw/cli@${version}" version >/dev/null 2>&1; then
+            echo "@netlistdraw/cli@${version} is already published; skipping."
+          else
+            npm publish -w @netlistdraw/cli --access public --provenance
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
