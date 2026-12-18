@@ -73,11 +73,13 @@ for the design, measurements, limitations and gallery commands.
 
 The engine is published as three npm packages:
 
-| Package | Contents |
-|---|---|
-| [`netlistdraw`](https://www.npmjs.com/package/netlistdraw) | parser, semantic/ELK layout, scene, SVG/PNG/Analog Canvas/RNL export (headless) |
-| [`@netlistdraw/react`](https://www.npmjs.com/package/@netlistdraw/react) | interactive React canvas: pan/zoom, drag, rotate, flip, lock, find, exports |
-| [`@netlistdraw/cli`](https://www.npmjs.com/package/@netlistdraw/cli) | the `netlistdraw` command for scripts and CI |
+| Package | Current version | Contents |
+|---|---|---|
+| [`netlistdraw`](https://www.npmjs.com/package/netlistdraw) | `0.2.3` | parser, semantic/ELK layout, scene, SVG/PNG/Analog Canvas/RNL export (headless) |
+| [`@netlistdraw/react`](https://www.npmjs.com/package/@netlistdraw/react) | `0.2.5` | interactive React canvas: pan/zoom, drag, rotate, flip, lock, find, exports |
+| [`@netlistdraw/cli`](https://www.npmjs.com/package/@netlistdraw/cli) | `0.2.2` | the `netlistdraw` command for scripts and CI |
+
+Current GitHub release: [NetlistDraw v0.2.3](https://github.com/flxkrlv/NetlistDraw/releases/tag/v0.2.3).
 
 ### Install from npm
 
