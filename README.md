@@ -163,6 +163,12 @@ The CLI can generate the same project:
 npx @netlistdraw/cli examples/diff-pair.sp --name "Differential pair" -o diff-pair.icproj.json
 ```
 
+Three-terminal MOS lines (SPICE shorthand that lists only D, G, S) are read
+as four-terminal devices whose body is tied to the matching supply rail when
+that rail is unambiguous (`vdd`/`vcc`/`avdd`/`dvdd`/`vin` for PMOS,
+`vss`/`gnd`/`vee`/`0`/`avss`/`dgnd` for NMOS). If the netlist names competing
+supplies in the same domain, no body connection is invented and the device
+stays three-terminal.
 The interactive canvas and Analog Canvas export use a three-terminal MOS
 presentation for standard, unambiguous supply-tied bulk pins. The canvas
 settings and shared React component expose “Show matching MOS bulk pins” to

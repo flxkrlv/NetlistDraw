@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T20:03:51.003Z",
+  "generatedAt": "2026-12-19T09:46:58.523Z",
   "toolchain": {
     "analogCanvasVersion": "0.17.170",
     "analogCanvasHeadlessBundleSha256": "09eaf55eff93f9099bc14a14ac2cbe2bdacd92ef60420bc881668593153beb2c",
-    "netlistdrawVersion": "0.2.2",
+    "netlistdrawVersion": "0.2.3",
     "netlistdrawGitCommit": "b305bab1c19db6e391e91552b5ab604e784d91c1",
-    "netlistdrawCoreSha256": "eaecfaa739b4f112d8056a99e9751bf3f5ca9d2efd964c3758b6c5bb4e03dc93",
+    "netlistdrawCoreSha256": "bec076f1820fcbdfecd0c4ad438a31f8bf4aabc2b65b6949efcec0123ff76b01",
     "netlistdrawLayoutOptions": {
       "engine": "auto",
       "rails": "auto"
@@ -25,7 +25,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/efx8jakksk",
       "revisionId": "44dcbf41-5480-4269-8fe9-6e36caee6323",
       "componentCount": 6,
-      "runtimeMs": 12.558,
+      "runtimeMs": 21.416,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -72,7 +72,7 @@
           "recognizedAnalogMotifs": 3,
           "errors": []
         },
-        "svgSha256": "433787ff40451735e29d044326ceee5bd097315981f3d62eb7f81a8b1e941449",
+        "svgSha256": "b8ec0062bb3fb462a90b433078c42e44a4ff54ea6274ba236f60eb0999520b4d",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -89,7 +89,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rfesjhe2f",
       "revisionId": "b4d1bd73-714d-40ea-b15d-d365e53041a8",
       "componentCount": 6,
-      "runtimeMs": 5.377,
+      "runtimeMs": 5.108,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -136,7 +136,7 @@
           "recognizedAnalogMotifs": 1,
           "errors": []
         },
-        "svgSha256": "caea977411f33f91d9ab0ffe128fbae0cbcc3d0602d2ae8798e2e3ae7b28d977",
+        "svgSha256": "85dcfa4b0cf70391ffd7f8424194d88f334ec2c3f8c6c6d1031d96fbd2201dcb",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -153,7 +153,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/2bqpr5kx5c",
       "revisionId": "a3086c90-0faa-4138-9bd1-81733baebd54",
       "componentCount": 10,
-      "runtimeMs": 3.629,
+      "runtimeMs": 5.604,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -200,7 +200,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "85fa2bcb7454eb16de1f53ed5522dfafc23640b258b10e0847febdafe612ce27",
+        "svgSha256": "d11086f1af8e6057334f25f4007fb00c23abde652fdf027e2f7e66af844178b0",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -217,7 +217,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/59gjj8gczh",
       "revisionId": "4726459c-a456-4e99-b909-c4e4146becdd",
       "componentCount": 8,
-      "runtimeMs": 3.11,
+      "runtimeMs": 3.936,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -264,7 +264,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "84da6c2b6fbabca9db985adbdac6957273018ab1d97dfe50f771b64a7d6092ad",
+        "svgSha256": "4605771e82c11115baf26666be6120430d27a1d13fafd5117fd6d2ce14996758",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -281,7 +281,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/fs89889q47",
       "revisionId": "07095c08-f4ef-4aa2-9e71-d6d85737b2d8",
       "componentCount": 7,
-      "runtimeMs": 2.725,
+      "runtimeMs": 2.507,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -328,7 +328,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "08b777df403bcd7bc61836fbe907ca4dbcf749bfba5ef8e1bb3bf58f9567da99",
+        "svgSha256": "3ccb3001cabc9ceb23687c521e093cfa7ddd530ea9786523ceebfc3e661d683d",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -345,7 +345,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/k62rb9a48j",
       "revisionId": "edd8533a-b786-4f79-b7a2-f9decb1d94cc",
       "componentCount": 7,
-      "runtimeMs": 2.232,
+      "runtimeMs": 2.649,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -392,7 +392,7 @@
           "recognizedAnalogMotifs": 2,
           "errors": []
         },
-        "svgSha256": "1d3df4202619749ed09f29da28f9f12dc3187c88eb74cbc071b14e35390b34d7",
+        "svgSha256": "2dfbbf94eda704a884cd2eddfbb7d770bcfa48102e9165bce9624cdc6548e4c5",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -409,7 +409,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/czmmfvytar",
       "revisionId": "31039980-5ec0-47dd-9d4f-d2721013f06b",
       "componentCount": 10,
-      "runtimeMs": 3.452,
+      "runtimeMs": 4.213,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -456,7 +456,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "4156ad6818919da9ac902f77994a223b9d263638dfd730b2981232c53ae42365",
+        "svgSha256": "e58783065ebbe9639e96b6ce5789153ab6608abb290b7b5b86269b4d11cca654",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -473,7 +473,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/xnjc69vr35",
       "revisionId": "01a304bb-354a-4755-852f-d915502f7395",
       "componentCount": 8,
-      "runtimeMs": 3.85,
+      "runtimeMs": 4.96,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -520,7 +520,7 @@
           "recognizedAnalogMotifs": 2,
           "errors": []
         },
-        "svgSha256": "3e1ae793770a872f38ac4b505e17e70d806a48a8936196ab40a4e5e322585ba0",
+        "svgSha256": "45f66e8e9c90c8a51ccd59a4fbd741e435279750fb1dab4b55148e26bbb1bc40",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -537,7 +537,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/4d9avxn5f5",
       "revisionId": "fb7d1b89-1018-429b-84fc-9aa1432bedaf",
       "componentCount": 6,
-      "runtimeMs": 2.423,
+      "runtimeMs": 3.193,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -584,7 +584,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "ce8696fc1715ff41ef4a13c8ab3d603b0a93533e491eb7ed1217d4a706209480",
+        "svgSha256": "cbf518f2e7ee223146f8baa3a14ed7fa32951d6d9468db60874b5acb187a74ed",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -601,7 +601,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/varchfngzy",
       "revisionId": "8e9292b7-adee-45fa-b690-86cad4dad992",
       "componentCount": 10,
-      "runtimeMs": 4.175,
+      "runtimeMs": 4.869,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -648,7 +648,7 @@
           "recognizedAnalogMotifs": 2,
           "errors": []
         },
-        "svgSha256": "82d4c53babdefa9ea6b9c648812d177ddf659af507736f912867bb83a5693867",
+        "svgSha256": "70aa262c70321b86c0e371706eb09b0d0e1d6e8acadbabfc58af5b7bd42bbfbb",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -665,7 +665,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/sahr77a4gy",
       "revisionId": "0dd7679d-528d-475e-acbd-957dd1507961",
       "componentCount": 6,
-      "runtimeMs": 1.86,
+      "runtimeMs": 2.331,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -712,7 +712,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "dcae2e4d24484c86173bda91d6ec611ca0f76e8d7bc4aa0b85b438e9b8d3da1b",
+        "svgSha256": "53a9a9a7d525986d9090d51e8acdc119f580b72d991b664c5a71d4bab4e9dadc",
         "png": "netlistdraw.png"
       },
       "artifacts": {
@@ -729,7 +729,7 @@
       "sourceUrl": "https://analog-canvas.tokenzhang.com/g/5rq68yynfp",
       "revisionId": "3746ecc8-17b0-4926-bd13-e81ee7b63f9c",
       "componentCount": 7,
-      "runtimeMs": 2.164,
+      "runtimeMs": 2.092,
       "validation": {
         "status": "pass",
         "toleranceRelative": 1e-8,
@@ -776,7 +776,7 @@
           "recognizedAnalogMotifs": 0,
           "errors": []
         },
-        "svgSha256": "d5bd6779f6a1d0caa3c8ee0f2fb54220db51321f92991b60ed0622b965153d03",
+        "svgSha256": "335a0db4b32bb5f913a33d941bf443899b077f64bb175be75d5ccf3fccfeac92",
         "png": "netlistdraw.png"
       },
       "artifacts": {

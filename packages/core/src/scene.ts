@@ -17,7 +17,7 @@ import { routeEditedTrees } from "./layout/edits";
 import type { SymbolTable, SymbolTemplate } from "./symbols/templates";
 import { templateForDevice } from "./symbols/templates";
 import { threeTerminalMosTemplate } from "./symbols/templates";
-import { isStandardMosBulkConnection } from "./model/presentation";
+import { hasMosBulkTerminal, isStandardMosBulkConnection } from "./model/presentation";
 import { placeSceneLabels } from "./render/labels";
 
 export interface SceneBlockPort {
@@ -112,8 +112,9 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
     const key = deviceKey(device);
     if (positions[key] == null) continue;
     const baseTemplate = templateForDevice(layout.table, device);
-    const template = options.hideStandardMosBulk && baseTemplate &&
-      isStandardMosBulkConnection(circuit, device)
+    const template = baseTemplate &&
+      (!hasMosBulkTerminal(device) ||
+        (options.hideStandardMosBulk && isStandardMosBulkConnection(circuit, device)))
       ? threeTerminalMosTemplate(baseTemplate)
       : baseTemplate;
     nodes.push({

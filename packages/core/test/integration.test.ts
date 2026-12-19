@@ -240,6 +240,71 @@ MP outp vdd_gate sp vdd pch w=2u l=0.18u
     expect(document.routes.some((route) => route.presentation === "bulk-dashed")).toBe(true);
   });
 
+  it("draws three-terminal MOS shorthand with hidden supply bulk by default", async () => {
+    const result = await generateSchematic(`.subckt stage in out
+VDD vdd 0 1.8
+VSS vss 0 0
+MN out in vss nch w=1u l=0.18u
+MP out in vdd pch w=2u l=0.18u
+.ends`, { format: "spectre", output: { format: "analog-canvas" } });
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+    const document = result.project!.documents[0] as {
+      instances: Array<{
+        reference: string;
+        symbolVariantId?: string;
+        mosBulkBinding?: { origin: string; netId: string };
+      }>;
+      nets: Array<{ id: string; terminals: Array<{ instanceId: string; pinName: string }> }>;
+      routes: Array<{ presentation?: string; start: { instanceId: string; pinName: string }; legs: Array<{ to: { endpoint?: { instanceId: string; pinName: string } } }> }>;
+    };
+    for (const reference of ["MN", "MP"]) {
+      const instance = document.instances.find((item) => item.reference === reference)!;
+      expect(instance.symbolVariantId).toBe("textbook-3terminal");
+      expect(instance.mosBulkBinding?.origin).toBe("supply-default");
+      const body = document.nets.find((net) =>
+        net.terminals.some((terminal) => terminal.instanceId === reference && terminal.pinName === "B"),
+      );
+      expect(body?.id).toBe(instance.mosBulkBinding?.netId);
+      expect(body?.terminals).toContainEqual({ instanceId: reference, pinName: "B" });
+      expect(body?.terminals.some((terminal) => terminal.instanceId === reference && terminal.pinName === "S"))
+        .toBe(true);
+    }
+    expect(document.routes.some((route) =>
+      [route.start, route.legs.at(-1)?.to.endpoint].some((endpoint) => endpoint?.pinName === "B"),
+    )).toBe(false);
+    const forced = await generateSchematic(`.subckt stage in out
+VDD vdd 0 1.8
+VSS vss 0 0
+MN out in vss nch w=1u l=0.18u
+MP out in vdd pch w=2u l=0.18u
+.ends`, { format: "spectre", output: { format: "analog-canvas", showMosBulk: true } });
+    const forcedDocument = forced.project!.documents[0] as typeof document;
+    expect(forcedDocument.nets).toEqual(document.nets);
+    expect(forcedDocument.routes.some((route) => route.presentation === "bulk-dashed")).toBe(true);
+  });
+
+  it("exposes demo floating bias gates as drawn ports and hides inferred bulk", async () => {
+    const source = readFileSync(new URL("../../../examples/opamp-2stage.sp", import.meta.url), "utf8");
+    const result = await generateSchematic(source, { output: { format: "analog-canvas" } });
+    expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+    expect(result.circuit.ports.map((port) => port.name)).toEqual([
+      "inp", "inn", "out", "nbias", "nbias2",
+    ]);
+    const document = result.project!.documents[0] as {
+      netlist: { terminals: Array<{ name: string; netId: string }> };
+      nets: Array<{ id: string; terminals: Array<{ instanceId: string; pinName: string }> }>;
+    };
+    const nbias2 = document.netlist.terminals.find(({ name }) => name === "nbias2")!;
+    expect(document.nets.find(({ id }) => id === nbias2.netId)?.terminals)
+      .toContainEqual({ instanceId: "M7", pinName: "G" });
+    for (const [reference, sourceOwner] of [["M1", "M3"], ["M4", "M4"]] as const) {
+      const body = document.nets.find((net) =>
+        net.terminals.some((terminal) => terminal.instanceId === reference && terminal.pinName === "B"),
+      );
+      expect(body?.terminals).toContainEqual({ instanceId: sourceOwner, pinName: "S" });
+    }
+  });
+
   it("keeps hierarchy: block + child cell document", async () => {
     const text = `.subckt inv a y vdd vss
 M1 y a vss nch w=1u l=0.18u

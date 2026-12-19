@@ -1,5 +1,6 @@
-* NetlistDraw example — low-dropout regulator
+* NetlistDraw example - low-dropout regulator
 * PMOS pass device, error amplifier and feedback divider.
+.subckt ldo vin vref vout nbias
 VIN  vin 0 3.3
 VREF vref 0 1.2
 * error amplifier (simple differential stage)
@@ -13,3 +14,4 @@ MP   vout n2 vin pch w=200u l=0.5u
 R1   vout fb 100k
 R2   fb 0 50k
 COUT vout 0 1u
+.ends ldo

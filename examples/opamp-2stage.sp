@@ -1,4 +1,5 @@
-* NetlistDraw example — two-stage Miller operational amplifier
+* NetlistDraw example - two-stage Miller operational amplifier
+.subckt opamp_2stage inp inn out nbias nbias2
 VDD  vdd 0 1.8
 VSS  vss 0 -1.8
 VINP inp 0 0
@@ -17,3 +18,4 @@ M7   out nbias2 vdd pch w=48u l=0.5u
 CC   n2 out 2p
 RZ   out nz 200
 CZ   nz n2 1p
+.ends opamp_2stage

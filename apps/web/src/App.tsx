@@ -13,12 +13,14 @@ import {
 import { InteractiveAnalogSchematic } from "./components/InteractiveSchematic";
 
 const STARTER = `* CMOS inverter
+.subckt cmos_inverter in out
 .param wn=2u wp=4u lch=0.18u
 VDD vdd 0 1.8
 VIN in 0 0
 MP out in vdd vdd pch w={wp} l={lch}
 MN out in 0 0 nch w={wn} l={lch}
 CL out 0 10f
+.ends cmos_inverter
 `;
 
 import amsBandgap06 from "../../../examples/amschem/AMSchem-Bandgap-06.scs?raw";
@@ -44,11 +46,13 @@ import lm2937 from "../../../examples/lm2937-bandgap.cir?raw";
 const EXAMPLES: Record<string, string> = {
   "CMOS inverter": STARTER,
   "Current mirror": `* NMOS current mirror
+.subckt current_mirror d1 out
 VDD vdd 0 1.8
 IREF vdd d1 10u
 M1 d1 d1 0 nch w=2u l=0.18u
 M2 out d1 0 nch w=2u l=0.18u
 RLOAD vdd out 10k
+.ends current_mirror
 `,
   "Differential pair": diffPair,
   "Hierarchical inverter": hierarchicalInverter,

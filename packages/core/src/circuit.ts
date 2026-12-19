@@ -14,6 +14,7 @@ import { DiagnosticBag } from "./diagnostics";
 import type { NetlistDocument, NetlistFormat, ParsedInstance } from "./parse/netlist";
 import { parseNetlist } from "./parse/netlist";
 import { parseQuantity } from "./parse/values";
+import { standardMosBulkNets } from "./model/presentation";
 import type {
   AnalogDevice,
   DeviceGeometry,
@@ -428,6 +429,30 @@ function applyTerminals(
 
 // ── Public builder ──────────────────────────────────────────────
 
+/**
+ * SPICE allows a MOS line to list only D G S. Treat that shorthand as the
+ * four-terminal device with its body on the matching conventional supply —
+ * but only when the circuit has exactly one unambiguous rail for that domain.
+ * The synthesized terminal keeps full electrical membership, so the existing
+ * show/hide-bulk presentation applies to it unchanged.
+ */
+function attachInferredMosBulk(
+  devices: AnalogDevice[],
+  defaults: { nmos?: number; pmos?: number },
+  connect: (netId: number, device: AnalogDevice) => void,
+): void {
+  for (const device of devices) {
+    if (device.kind !== "mos") continue;
+    if (device.terminals.some((terminal) => terminal.name.toUpperCase() === "B")) continue;
+    const type = (device.geometry as DeviceGeometryMOS).mosType;
+    if (type !== "nmos" && type !== "pmos") continue;
+    const netId = defaults[type];
+    if (netId === undefined) continue;
+    device.terminals.push({ name: "B", netId });
+    connect(netId, device);
+  }
+}
+
 export function buildCircuitModel(document: NetlistDocument, options: CircuitOptions = {}): CircuitModel {
   const bag = new DiagnosticBag(document.diagnostics);
   const moduleName = options.module ?? document.topModule;
@@ -495,15 +520,25 @@ export function buildCircuitModel(document: NetlistDocument, options: CircuitOpt
     if (!allocator.terminalRefs.has(port.netId)) allocator.id(port.name);
   }
 
+  const bulkNets = standardMosBulkNets({
+    nets: allocator.declaredNets(),
+    ports,
+    power: { vdd, gnd },
+  });
+  attachInferredMosBulk(devices, bulkNets, (netId, device) => {
+    allocator.connect(netId, device.instanceName ?? device.id, "B");
+  });
+
   // Duplicate device names would collide as layout keys.
   uniquifyDevices(devices, bag);
 
+  const nets = allocator.nets();
   return {
     moduleName: module.name,
     format: document.format,
     devices,
     namedNets: allocator.namedNets,
-    nets: allocator.nets(),
+    nets,
     ports,
     blocks,
     blockModules,
@@ -715,6 +750,16 @@ export function circuitFromDevices(options: CircuitFromDevicesOptions): CircuitM
       net.terminals.push({ device: deviceName, terminal: terminal.name });
     }
   }
+
+  const bulkNets = standardMosBulkNets({
+    nets: [...netMap.values()],
+    ports,
+    power: { vdd, gnd },
+  });
+  attachInferredMosBulk(devices, bulkNets, (netId, device) => {
+    const net = netMap.get(netId);
+    if (net) net.terminals.push({ device: device.instanceName ?? device.id, terminal: "B" });
+  });
 
   const document: NetlistDocument = options.document ?? {
     format,

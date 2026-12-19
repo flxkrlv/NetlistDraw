@@ -6,7 +6,7 @@
   "sourceUrl": "https://analog-canvas.tokenzhang.com/g/fs89889q47",
   "revisionId": "07095c08-f4ef-4aa2-9e71-d6d85737b2d8",
   "componentCount": 7,
-  "runtimeMs": 2.725,
+  "runtimeMs": 2.507,
   "validation": {
     "status": "pass",
     "toleranceRelative": 1e-8,
@@ -53,7 +53,7 @@
       "recognizedAnalogMotifs": 0,
       "errors": []
     },
-    "svgSha256": "08b777df403bcd7bc61836fbe907ca4dbcf749bfba5ef8e1bb3bf58f9567da99",
+    "svgSha256": "3ccb3001cabc9ceb23687c521e093cfa7ddd530ea9786523ceebfc3e661d683d",
     "png": "netlistdraw.png"
   },
   "artifacts": {

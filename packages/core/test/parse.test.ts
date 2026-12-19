@@ -125,6 +125,59 @@ R1 out 0 10k
     expect(circuit.blocks[0].nets.map((n) => n.name)).toEqual(["in", "out"]);
   });
 
+  it("interprets three-terminal MOS shorthand as supply-tied four-terminal", () => {
+    const circuit = loadCircuit(`.subckt stage in out
+VDD vdd 0 1.8
+VSS vss 0 0
+MN out in vss nch w=1u l=0.18u
+MP out in vdd pch w=2u l=0.18u
+.ends
+`);
+    const mn = circuit.devices.find((d) => d.instanceName === "MN")!;
+    const mp = circuit.devices.find((d) => d.instanceName === "MP")!;
+    const netName = (id: number | undefined) =>
+      circuit.nets.find((net) => net.id === id)?.name;
+    expect(mn.terminals.map((t) => t.name)).toEqual(["D", "G", "S", "B"]);
+    expect(mp.terminals.map((t) => t.name)).toEqual(["D", "G", "S", "B"]);
+    expect(netName(mn.terminals.find((t) => t.name === "B")?.netId)).toBe("vss");
+    expect(netName(mp.terminals.find((t) => t.name === "B")?.netId)).toBe("vdd");
+    expect(circuit.nets.find((net) => net.name === "vss")?.terminals)
+      .toContainEqual({ device: "MN", terminal: "B" });
+  });
+
+  it("does not invent a bulk tie when supply rails are ambiguous", () => {
+    const circuit = loadCircuit(`VSS vss 0 0
+VSSA avss 0 0
+MN out in 0 nch w=1u l=0.18u
+`);
+    const mn = circuit.devices.find((d) => d.instanceName === "MN")!;
+    expect(mn.terminals.map((t) => t.name)).toEqual(["D", "G", "S"]);
+  });
+
+  it("infers bulk ties for circuits built from extracted devices", () => {
+    const parsed = loadCircuit(`VDD vdd 0 1.8
+MN out in 0 nch w=1u l=0.18u
+`);
+    const stripped = parsed.devices.map((d) => ({
+      ...d,
+      terminals: d.terminals.filter((t) => t.name !== "B"),
+    }));
+    const circuit = circuitFromDevices({
+      moduleName: "extracted",
+      devices: stripped,
+      namedNets: parsed.namedNets,
+      ports: parsed.ports,
+      vdd: parsed.power.vdd,
+      gnd: parsed.power.gnd,
+    });
+    const mn = circuit.devices.find((d) => d.instanceName === "MN")!;
+    const body = mn.terminals.find((t) => t.name === "B");
+    expect(body).toBeDefined();
+    expect(circuit.nets.find((net) => net.id === body!.netId)?.name).toBe("0");
+    expect(circuit.nets.find((net) => net.id === body!.netId)?.terminals)
+      .toContainEqual({ device: mn.id, terminal: "B" });
+  });
+
   it("flattens nested subcircuits on request", () => {
     const text = `.subckt inv a y vdd vss
 M1 y a vss nch

@@ -27,6 +27,7 @@ import {
   parseSymbolSkin,
   templateForDevice,
   threeTerminalMosTemplate,
+  hasMosBulkTerminal,
   isStandardMosBulkConnection,
   mosBulkTerminalKey,
   nodeLabels,
@@ -371,7 +372,8 @@ export function InteractiveAnalogSchematic({
       // have a stored position; filtering on elkResult would drop them.
       if (positions[key] == null) continue;
       const baseTemplate = templateForDevice(table, d);
-      const template = baseTemplate && hiddenMosBulkTerminals?.has(mosBulkTerminalKey(d))
+      const template = baseTemplate &&
+        (!hasMosBulkTerminal(d) || hiddenMosBulkTerminals?.has(mosBulkTerminalKey(d)))
         ? threeTerminalMosTemplate(baseTemplate)
         : baseTemplate;
       out.push({

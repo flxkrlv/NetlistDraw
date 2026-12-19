@@ -3,7 +3,14 @@ import type { AnalogDevice } from "./types";
 
 export type MosBulkSupply = "vdd" | "gnd";
 
-const POSITIVE_NAMES = new Set(["vdd", "vcc", "avdd", "dvdd"]);
+/** The subset of the circuit model that identifies the standard supply rails. */
+export interface MosBulkNetSource {
+  nets: ReadonlyArray<{ id: number; name?: string }>;
+  ports: ReadonlyArray<{ name: string; netId: number }>;
+  power: { vdd: string; gnd: string };
+}
+
+const POSITIVE_NAMES = new Set(["vdd", "vcc", "avdd", "dvdd", "vin"]);
 const NEGATIVE_NAMES = new Set(["vss", "gnd", "vee", "0", "avss", "dgnd"]);
 
 function namedDomain(name: string | undefined): MosBulkSupply | undefined {
@@ -20,7 +27,7 @@ function namedDomain(name: string | undefined): MosBulkSupply | undefined {
  * competing rails or contradictory evidence deliberately return undefined.
  */
 export function standardMosBulkNets(
-  circuit: CircuitModel,
+  circuit: MosBulkNetSource,
 ): { nmos?: number; pmos?: number } {
   const domains = new Map<number, Set<MosBulkSupply>>();
   const authorities = new Map<number, Set<MosBulkSupply>>();
@@ -85,6 +92,10 @@ export function mosBulkSupplyNet(
   const type = (device.geometry as { mosType?: string }).mosType;
   const nets = standardMosBulkNets(circuit);
   return nets[type === "pmos" ? "pmos" : "nmos"];
+}
+
+export function hasMosBulkTerminal(device: AnalogDevice): boolean {
+  return device.terminals.some((terminal) => terminal.name.toUpperCase() === "B");
 }
 
 export function isStandardMosBulkConnection(

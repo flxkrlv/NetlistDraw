@@ -78,6 +78,7 @@ export {
 } from "./symbols/templates";
 export type { SymbolTable, SymbolTemplate, SymbolPin, SymbolLabelSpec } from "./symbols/templates";
 export {
+  hasMosBulkTerminal,
   isStandardMosBulkConnection,
   mosBulkSupplyNet,
   mosBulkTerminalKey,
