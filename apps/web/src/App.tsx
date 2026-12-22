@@ -11,6 +11,7 @@ import {
   type CompactionLevel,
 } from "netlistdraw";
 import { InteractiveAnalogSchematic } from "./components/InteractiveSchematic";
+import { NetlistEditor, sourceIndex } from "./components/NetlistEditor";
 
 const STARTER = `* CMOS inverter
 .subckt cmos_inverter in out
@@ -75,12 +76,21 @@ RLOAD vdd out 10k
   "AMSchem · Single input/output (01)": amsSiso01,
 };
 
-type ExportFormat = "svg" | "analog-canvas";
+type ExportFormat = "svg" | "svg-light" | "png" | "analog-canvas";
 type Theme = "light" | "dark";
 
 export function App() {
   const [source, setSource] = useState(STARTER);
   const [example, setExample] = useState("CMOS inverter");
+  const [generatedSource, setGeneratedSource] = useState("");
+  const [structures, setStructures] = useState(false);
+  const [legendHost, setLegendHost] = useState<HTMLDivElement | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [width, setWidth] = usePersistentState("editor-width", 390);
+  const [selection, setSelection] = useState<string[]>([]);
+  const [preview, setPreview] = useState<string[]>();
+  const [hover, setHover] = useState<string | null>(null);
+  const request = useRef(0);
   const [strategy, setStrategy] = usePersistentState<LayoutStrategy>("strategy", "BRANDES_KOEPF");
   const [engine, setEngine] = usePersistentState<"auto" | "semantic" | "elk">("engine", "auto");
   const [rails, setRails] = usePersistentState<"auto" | "continuous" | "distributed">("rails", "auto");
@@ -107,15 +117,35 @@ export function App() {
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [format, setFormat] = useState<ExportFormat>("svg");
-  const [theme, setTheme] = usePersistentState<Theme>("theme", "dark");
+  const [exportHost, setExportHost] = useState<HTMLDivElement | null>(null);
+  const [theme, setTheme] = usePersistentState<Theme>("theme", "light");
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f5f4f1" : "#20201e");
+  }, [theme]);
 
   const [scopeKey, setScopeKey] = useState("");
   const activeCell = activeCellId ? result?.cells?.find((cell) => cell.id === activeCellId) : undefined;
   const canvasCircuit = activeCell?.scene.circuit ?? result?.circuit;
-  const generatedLayout = activeCell?.scene.layout ?? result?.layout;
-  const appliedEngine = generatedLayout?.usedFallback ? "Grid fallback"
-    : generatedLayout?.engine === "semantic" ? "Semantic layout"
-    : generatedLayout?.engine === "elk" ? "ELK" : undefined;
+  const dirty = source !== generatedSource;
+  const index = useMemo(() => sourceIndex(source, dirty ? undefined : canvasCircuit), [source, dirty, canvasCircuit]);
+  const warnings = result?.diagnostics.filter(d => d.severity === "warning") ?? [];
+  useEffect(() => {
+    setSelection([]);
+    setHover(null);
+    setPreview(undefined);
+  }, [index]);
+  useEffect(() => {
+    if (!request.current) void generate();
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSelection([]);
+        setPreview(undefined);
+        setHover(null);
+      }
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, []);
   const exportCells = activeCell ? [] : result?.cells?.map(cell => ({
     ...cell, scene: drawings.get(cell.scene) ?? cell.scene,
   }));
@@ -139,6 +169,7 @@ export function App() {
   }, [settingsOpen]);
 
   async function generate(sourceText = source, showHierarchyOverride = showHierarchy) {
+    const id = ++request.current;
     setBusy(true);
     setError("");
     setExportError("");
@@ -163,21 +194,27 @@ export function App() {
         },
         cells: true,
       });
+      if (id !== request.current) return;
+      setGeneratedSource(sourceText);
       setResult(generated);
       setScopeKey(`netlist-v2:${hash(sourceText)}`);
       setActiveCellId(null);
-      if (!generated.ok) setError(generated.diagnostics.filter((d) => d.severity === "error").map((d) => d.message).join("\n"));
+      if (!generated.ok) setError(generated.diagnostics.filter(d => d.severity === "error")
+        .map(d => `${d.line ? `L${d.line} · ` : ""}${d.message}`).join("\n"));
     } catch (reason) {
+      if (id !== request.current) return;
       setError(reason instanceof Error ? reason.message : String(reason));
       setResult(null);
     } finally {
-      setBusy(false);
+      if (id === request.current) setBusy(false);
     }
   }
 
-  function download() {
+  function download(actions: { png: () => void; svg: () => void }) {
     if (!result) return;
     setExportError("");
+    if (format === "png") return actions.png();
+    if (format === "svg-light") return actions.svg();
     const original = activeCell?.scene ?? result.scene;
     const scene = drawings.get(original) ?? original;
     let data: string;
@@ -200,7 +237,9 @@ export function App() {
         ],
       });
       if (incomplete.length) {
-        setExportError(incomplete.join("\n"));
+        setExportError(!showMosBulk && incomplete.some(note => note.includes("Terminal B "))
+          ? "Enable “Show matching MOS bulk pins” in Canvas settings → Display and export again."
+          : incomplete.join("\n"));
         return;
       }
       data = JSON.stringify(project, null, 2);
@@ -216,21 +255,15 @@ export function App() {
   }
 
   return (
-    <main className={`app-shell theme-${theme}`}>
+    <main className={`app-shell theme-${theme}`} onKeyDown={e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !busy) {
+        e.preventDefault();
+        void generate();
+      }
+    }}>
       <header className="topbar">
-        <div className="brand"><span className="brand-mark">N</span><div><strong>NetlistDraw</strong><small>Automatic schematic generation from SPICE · <a href={`${import.meta.env.BASE_URL}benchmark/`}>Gallery benchmark</a> · <a href="https://github.com/flxkrlv/NetlistDraw" target="_blank" rel="noreferrer">GitHub</a> · <a href="https://github.com/flxkrlv/mmo-chip-a" target="_blank" rel="noreferrer">mmo-chip-a</a></small></div></div>
-        <div className="top-actions">
-          <button className="button" onClick={() => setTheme((current) => current === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>{theme === "light" ? "Dark theme" : "Light theme"}</button>
-          <label className="select-wrap"><span>Export</span><select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="svg">SVG</option><option value="analog-canvas">Analog Canvas project</option></select></label>
-          <button className="button primary" onClick={() => void generate()} disabled={busy}>{busy ? "Generating…" : "Generate schematic"}</button>
-          <button className="button" onClick={download} disabled={!result}>Download</button>
-        </div>
-      </header>
-
-      <section className="workspace">
-        <aside className="sidebar">
-          <section className="panel editor-panel">
-            <div className="panel-heading"><div><h2>Netlist</h2><p>SPICE, CDL or Spectre</p></div><select aria-label="Example netlist" value={example} onChange={(event) => {
+        <strong className="brand">NetlistDraw</strong>
+        <label className="examples"><span>Example</span><select aria-label="Example netlist" value={example} onChange={(event) => {
               const name = event.target.value;
               setExample(name);
               const preset = EXAMPLES[name];
@@ -238,14 +271,17 @@ export function App() {
                 setSource(preset);
                 void generate(preset);
               }
-            }}><option value="custom">Custom</option>{Object.keys(EXAMPLES).map((name) => <option key={name}>{name}</option>)}</select></div>
-            <textarea spellCheck={false} aria-label="Netlist source" value={source} onChange={(event) => { setSource(event.target.value); setExample("custom"); }} />
-          </section>
-
-          <section className="panel settings">
-            <div className="panel-heading">
-               <div><h2>Layout</h2><p>{engine === "auto" && appliedEngine ? `Auto · ${appliedEngine}`
-                 : engine === "elk" ? "ELK placement" : engine === "semantic" ? "Analog placement" : "Automatic placement"}</p></div>
+            }}><option value="custom">Custom</option>{Object.keys(EXAMPLES).map((name) => <option key={name}>{name}</option>)}</select></label>
+        <button className="primary" title="Generate schematic (Ctrl+Enter)" onClick={() => void generate()} disabled={busy}>
+          {busy ? "Generating…" : "Generate"}
+        </button>
+        <button aria-pressed={structures} onClick={() => setStructures(!structures)} title="Show recognized analog structures">
+          Structures
+        </button>
+        <div className="export" ref={setExportHost} />
+        <button title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+          <svg viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="10" r="7"/><path fill="currentColor" d="M10 3a7 7 0 0 1 0 14Z"/></svg>
+        </button>
               <button
                 type="button"
                 className={`icon-button ${settingsOpen ? "active" : ""}`}
@@ -259,7 +295,7 @@ export function App() {
                   <circle cx="12" cy="12" r="3.1"/>
                 </svg>
               </button>
-            </div>
+      </header>
             {settingsOpen && createPortal(
               <div className={`settings-backdrop theme-${theme}`} onMouseDown={(event) => {
                 if (event.target === event.currentTarget) setSettingsOpen(false);
@@ -311,7 +347,10 @@ export function App() {
                   <CheckSetting
                     label="Show matching MOS bulk pins"
                     checked={showMosBulk}
-                    onChange={setShowMosBulk}
+                    onChange={value => {
+                      setShowMosBulk(value);
+                      setExportError("");
+                    }}
                   />
                 </div>
                 <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK.</p>
@@ -319,25 +358,53 @@ export function App() {
               </div>,
               document.body,
             )}
-            {result && <div className="stats"><span><b>{result.stats.devices}</b> devices</span><span><b>{result.stats.nets}</b> nets</span><span><b>{result.stats.blocks}</b> blocks</span></div>}
-          </section>
-
-           {(error || exportError || result?.diagnostics.some((d) => d.severity === "warning")) && <section className={`diagnostics ${error || exportError ? "has-error" : ""}`}><h2>{error ? "Could not generate" : exportError ? "Analog Canvas export incomplete" : "Diagnostics"}</h2>{(error || exportError) && <pre>{error || exportError}</pre>}{result?.diagnostics.filter((d) => d.severity === "warning" || d.severity === "error").map((d, index) => <p key={`${d.code}-${index}`}><b>{d.code}</b> {d.message}</p>)}</section>}
-        </aside>
-
+      <section className="workspace">
+        {!collapsed && <>
+          <aside style={{ width }}>
+            <div className="editor-title">
+              <strong>Netlist</strong>
+              <span>{dirty ? "Modified" : result?.format.toUpperCase()}</span>
+              <button title="Collapse editor" aria-label="Collapse editor" onClick={() => setCollapsed(true)}>
+                <svg viewBox="0 0 20 20" aria-hidden><path d="M2 3h16v14H2zM7 3v14m7-10-3 3 3 3"/></svg>
+              </button>
+            </div>
+            <NetlistEditor source={source} index={index} selection={selection} preview={hover ? [hover] : preview}
+              onChange={text => { setSource(text); setExample("custom"); }}
+              onSelect={setSelection} onPreview={setPreview} />
+            {structures && <div ref={setLegendHost} className="legend" aria-label="Recognized structures" />}
+          </aside>
+          <div className="divider" role="separator" aria-label="Editor width" aria-orientation="vertical" tabIndex={0}
+            onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={e => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) setWidth(Math.max(210, Math.min(innerWidth * .65, e.clientX)));
+            }}
+            onKeyDown={e => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                setWidth(Math.max(210, Math.min(innerWidth * .65, width + (e.key === "ArrowLeft" ? -20 : 20))));
+              }
+            }} />
+        </>}
+        {collapsed && <button className="expand" onClick={() => setCollapsed(false)} aria-label="Expand editor">Netlist ›</button>}
         <section className="canvas-area">
-          {!result ? <div className="empty-state"><div className="empty-icon">⌁</div><h1>Your schematic starts here</h1><p>Enter a netlist and generate an interactive schematic.</p><button className="button primary" onClick={() => void generate()} disabled={busy}>{busy ? "Generating…" : "Generate schematic"}</button></div> : (
-            <div className="canvas-frame">
-              <div className="canvas-title">
-                <div className="canvas-breadcrumb">
-                  {activeCellId && <button className="button small back-button" onClick={() => setActiveCellId(null)} title="Return to top-level schematic">← Top level</button>}
-                  <div><strong>{activeCellId ? result.cells?.find((cell) => cell.id === activeCellId)?.name ?? result.title : result.title}</strong><span>{activeCellId ? "Hierarchy cell" : `${result.format.toUpperCase()} · ${result.stats.devices} devices · ${result.stats.nets} nets`}</span></div>
-                </div>
-                <button className="button small" onClick={() => { setResult(null); setActiveCellId(null); }}>Clear view</button>
-              </div>
-              <div className="canvas-content">
-                {canvasCircuit && <InteractiveAnalogSchematic
+          {!result ? <div className="empty-state">{busy ? "Generating…" : "No drawing"}</div> : (
+                canvasCircuit && <InteractiveAnalogSchematic
                   key={`${scopeKey}:${activeCellId ?? "top"}`}
+                  renderExportTools={actions => exportHost && createPortal(<>
+                    <select aria-label="Export format" value={format} onChange={event => setFormat(event.target.value as ExportFormat)}>
+                      <option value="svg">SVG</option>
+                      <option value="svg-light">SVG · white</option>
+                      <option value="png">PNG · 2×</option>
+                      <option value="analog-canvas">Analog Canvas</option>
+                    </select>
+                    <button onClick={() => download(actions)} disabled={!actions.ready || busy} title="Download current drawing">
+                      Export
+                    </button>
+                  </>, exportHost)}
+                  selectionState={[selection, setSelection]}
+                  previewKeys={preview}
+                  onNodeHover={setHover}
+                  showSemanticOverlay={structures}
+                  semanticLegendHost={legendHost}
                   devices={canvasCircuit.devices}
                   namedNets={canvasCircuit.namedNets}
                   theme={theme}
@@ -367,14 +434,31 @@ export function App() {
                   onOpenBlock={(regionId) => {
                     if (result.cells?.some((cell) => cell.id === regionId)) setActiveCellId(regionId);
                   }}
-                />}
-              </div>
-            </div>
+                />
           )}
         </section>
       </section>
+      <footer>
+        <span role="status">{busy ? "Generating…" : dirty && result ? "Regenerate to sync" : activeCell?.name ?? result?.title ?? "Idle"}</span>
+        {activeCell && <button onClick={() => setActiveCellId(null)}>← Top level</button>}
+        {canvasCircuit && <span>{count(canvasCircuit.devices.length, "device")} · {count(canvasCircuit.nets.length, "net")} · {count(canvasCircuit.blocks.length, "block")}</span>}
+        {(error || exportError || warnings.length > 0) && <details className="diagnostics" open={!!(error || exportError)}>
+          <summary>{error ? "Generation error" : exportError ? "Export incomplete" : count(warnings.length, "warning")}</summary>
+          <div>{error || exportError}{warnings.map((d, i) => <p key={i}>{d.line && `L${d.line} · `}{d.message}</p>)}</div>
+        </details>}
+        {result && <button onClick={() => { setResult(null); setActiveCellId(null); }}>Clear view</button>}
+        <nav>
+          <a href={`${import.meta.env.BASE_URL}benchmark/`}>Gallery benchmark</a>
+          <a href="https://github.com/flxkrlv/NetlistDraw" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/flxkrlv/mmo-chip-a" target="_blank" rel="noreferrer">mmo-chip-a</a>
+        </nav>
+      </footer>
     </main>
   );
+}
+
+function count(n: number, label: string) {
+  return `${n} ${label}${n === 1 ? "" : "s"}`;
 }
 
 function hash(value: string): string {

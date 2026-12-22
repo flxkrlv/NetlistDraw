@@ -407,6 +407,14 @@ function flattenModule(
   }
 }
 
+// Keep provenance out of serialized devices, including flattened and renamed copies.
+const sourceLines = new WeakMap<AnalogDevice, number>();
+
+/** One-based declaration line of a device in a parsed circuit. */
+export function deviceSourceLine(device: AnalogDevice): number | undefined {
+  return sourceLines.get(device);
+}
+
 /** Map a parsed instance's ordered nodes onto named terminals with net ids. */
 function applyTerminals(
   device: AnalogDevice,
@@ -414,6 +422,7 @@ function applyTerminals(
   allocator: NetAllocator,
   netFor: (raw: string) => string,
 ): void {
+  sourceLines.set(device, instance.line);
   // Spectre may append a fourth bulk node to a BJT instance. It is not a
   // drawable/electrical terminal in this schematic model.
   const nodes = instance.prefix === "Q" ? instance.nodes.slice(0, 3) : instance.nodes;

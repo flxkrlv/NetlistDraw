@@ -71,9 +71,10 @@ export function semanticFrames(
   });
 }
 
-export function SemanticOverlay({ frames, theme }: {
+export function SemanticOverlay({ frames, theme, captions = true }: {
   frames: ReturnType<typeof semanticFrames>;
   theme: "light" | "dark";
+  captions?: boolean;
 }) {
   return (
     <g pointerEvents="none" aria-label="Recognized analog structures">
@@ -81,17 +82,18 @@ export function SemanticOverlay({ frames, theme }: {
         <g
           key={JSON.stringify([structure.kind, structure.net, structure.devices])}
           data-semantic-structure={structure.kind}
+          fill={style[theme]}
           aria-label={`${style.label}: ${structure.devices.join(", ")}`}
         >
           <rect x={x} y={y} width={width} height={height} rx={4}
             fill={style[theme]} fillOpacity={0.045}
             stroke={style[theme]} strokeWidth={1} strokeOpacity={0.85}
             strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />
-          <text x={x + 6} y={y + 12} fill={style[theme]} fontSize={10}
+          {captions && <text x={x + 6} y={y + 12} fill={style[theme]} fontSize={10}
             fontFamily="monospace" paintOrder="stroke"
             stroke="var(--canvas-bg, var(--card, white))" strokeWidth={3} strokeLinejoin="round">
             {style.label}
-          </text>
+          </text>}
         </g>
       ))}
     </g>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseNetlist } from "../src/parse/netlist";
-import { loadCircuit, buildCircuitModel, circuitFromDevices } from "../src/circuit";
+import { loadCircuit, buildCircuitModel, circuitFromDevices, deviceSourceLine } from "../src/circuit";
 import { parseQuantity, evaluateExpression } from "../src/parse/values";
 
 describe("SPICE values", () => {
@@ -79,12 +79,34 @@ Q20 c b e bulk npn`,
     expect(circuit.devices[0].terminals.map((terminal) => terminal.name)).toEqual(["C", "B", "E"]);
   });
 
+  it("joins backslash continuations forward without swallowing the previous device", () => {
+    const circuit = loadCircuit("R1 a b 1k\nM1 d g s nch \\\n w=10u \\\n l=0.5u\nC1 b 0 1p");
+    expect(circuit.document.modules[0].instances.map(i => i.line)).toEqual([1, 2, 5]);
+    expect(circuit.devices[1].geometry).toMatchObject({ W_um: 10, L_um: 0.5 });
+  });
+
   it("joins + continuation lines", () => {
     const text = `M1 d g s nch
 + w=10u l=0.5u
 `;
     const circuit = loadCircuit(text);
     expect(circuit.devices[0].geometry).toMatchObject({ W_um: 10, L_um: 0.5 });
+  });
+
+  it("tracks physical declaration lines across flattening and duplicate names", () => {
+    const circuit = loadCircuit(`.subckt child a b
+R1 a b 10k
+.ends child
+.subckt top in out
+* R1 is also present at the top
+X1 in mid child
+X2 mid out child
+R1 out 0 1k
+R1 in 0 2k
+.ends top`, { flatten: true });
+    expect(circuit.devices.map(d => [d.instanceName, deviceSourceLine(d)])).toEqual([
+      ["X1.R1", 2], ["X2.R1", 2], ["R1", 8], ["R1#2", 9],
+    ]);
   });
 
   it("keeps the resistor value through an expression", () => {

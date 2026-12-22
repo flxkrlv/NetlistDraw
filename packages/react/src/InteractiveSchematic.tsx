@@ -88,7 +88,15 @@ interface Props {
   useSceneLayout?: boolean;
   /** Draw labelled frames around the recognized analog structures. */
   showSemanticOverlay?: boolean;
+  /** Optional external legend for inspecting overlapping matches at small scales. */
+  semanticLegendHost?: HTMLElement | null;
   compactToolbar?: boolean;
+  /** Optional host-controlled selection (scene keys), e.g. for source cross-probing. */
+  selectionState?: [string[], React.Dispatch<React.SetStateAction<string[]>>];
+  previewKeys?: readonly string[];
+  onNodeHover?: (key: string | null) => void;
+  /** Replace the built-in export controls, retaining access to the live drawing. */
+  renderExportTools?: (actions: { png: () => void; svg: () => void; ready: boolean }) => React.ReactNode;
   focusDevice?: { name: string };
   /** Called when the user clicks or finds one device, without dragging it. */
   onDeviceSelect?: (device: AnalogDevice) => void;
@@ -164,7 +172,7 @@ const MAX_SCALE = 8;
 const WHEEL_FACTOR = 0.01;
 const WIRE_STROKE = 1.3;
 const WIRE_HIT_WIDTH = 10;
-const HL_COLOR = "#7fb2ff";
+const HL_COLOR = "var(--canvas-sel, #7fb2ff)";
 const LOCK_COLOR = "#e8b931";
 
 interface View { tx: number; ty: number; scale: number }
@@ -204,6 +212,7 @@ export function InteractiveAnalogSchematic({
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
   store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, compactToolbar, focusDevice, onDeviceSelect,
+  selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
   const [localShowMosBulk, setLocalShowMosBulk] = useState(false);
@@ -469,6 +478,8 @@ export function InteractiveAnalogSchematic({
     () => semanticFrames(structures, nodes, positions, orientations),
     [structures, nodes, positions, orientations],
   );
+  const [inspect, setInspect] = useState<number | null>(null);
+  const inspected = semanticLegendHost && inspect !== null ? frames[inspect] : undefined;
 
   useEffect(() => {
     if (!elkResult) return;
@@ -886,9 +897,14 @@ export function InteractiveAnalogSchematic({
   // ── Selection + device drag ─────────────────────────────────────
   // Multi-selection: shift+click toggles a member, drawing marquee adds
   // everyone inside, Ctrl+A selects all devices (never power/io nodes).
-  const [selection, setSelection] = useState<string[]>([]);
+  const localSelection = useState<string[]>([]);
+  const [selection, setSelection] = selectionState ?? localSelection;
   const [hoverNet, setHoverNet] = useState<number | null>(null);
   const [hoverDevice, setHoverDevice] = useState<string | null>(null);
+  const hoverNode = useCallback((key: string | null) => {
+    setHoverDevice(key);
+    onNodeHover?.(key);
+  }, [onNodeHover]);
   /** Floating tooltip shown while hovering a wire — net name + cursor. */
   const [netTooltip, setNetTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
   /** World-space marquee rect while dragging empty area with Shift. */
@@ -1384,6 +1400,18 @@ export function InteractiveAnalogSchematic({
         </div>
       )}
       <style>{INTERACTIVE_CANVAS_CSS}</style>
+      {semanticLegendHost && frames.length > 0 && createPortal(
+        <div className="nd-legend" onMouseLeave={() => setInspect(null)}>
+          {frames.map(({ structure, style }, i) => (
+            <button type="button" key={i} onMouseEnter={() => setInspect(i)}
+              onFocus={() => setInspect(i)} onBlur={() => setInspect(null)}
+              onClick={() => setSelection([...structure.devices])}>
+              <span style={{ color: style[theme] }}>{style.label}</span>
+              <code>{structure.devices.join(", ")}</code>
+            </button>
+          ))}
+        </div>, semanticLegendHost,
+      )}
       {/* Toolbar */}
       <div className={`nd-toolbar${compactToolbar ? " nd-toolbar-compact" : ""}`}>
         <div className="nd-toolbar-group">
@@ -1476,7 +1504,7 @@ export function InteractiveAnalogSchematic({
             }}
           />
         </div>}
-        {compactToolbar ? (
+        {renderExportTools ? renderExportTools({ png: exportPng, svg: exportSvg, ready: !!elkResult && !laying }) : compactToolbar ? (
           <details className="nd-export-menu">
             <summary className="nd-btn">Export</summary>
             <div className="nd-export-options">
@@ -1520,7 +1548,7 @@ export function InteractiveAnalogSchematic({
         )}
         {elkResult?.engine === "semantic" && (
           <span style={{ fontSize: 10, color: "var(--ink3)" }} title={elkResult.structures?.map(m => `${m.kind}: ${m.devices.join(", ")}`).join("\n")}>
-            Analog · {elkResult.structures?.length} matches
+            Analog · {elkResult.structures?.length} {elkResult.structures?.length === 1 ? "match" : "matches"}
           </span>
         )}
         {!elkResult?.usedFallback && elkResult?.applied && (
@@ -1622,6 +1650,8 @@ export function InteractiveAnalogSchematic({
           ))}
         </defs>
         <g transform={`translate(${view.tx}, ${view.ty}) scale(${view.scale})`}>
+          {frames.length > 0 && <SemanticOverlay frames={inspected ? [inspected] : frames} theme={theme}
+            captions={!semanticLegendHost || view.scale >= 0.9} />}
           {/* Wires */}
           {[...wires.entries()].map(([netId, wire]) => (
             <NetWire
@@ -1652,17 +1682,16 @@ export function InteractiveAnalogSchematic({
               selected={selectionSet.has(n.key)}
               isLocked={!!locked[n.key]}
               orient={orientations[n.key]}
-              hovered={hoverDevice === n.key}
+              hovered={hoverDevice === n.key || !!previewKeys?.includes(n.key)}
               labelFontSize={labelFontSize}
               valueFontSize={valueFontSize}
               capDensity={capDensity}
               sheetR={sheetR}
               onPointerDown={onDevicePointerDown}
-              onHover={setHoverDevice}
+              onHover={hoverNode}
               onOpenBlock={onOpenBlock}
             />
           ))}
-          {frames.length > 0 && <SemanticOverlay frames={frames} theme={theme} />}
           {/* Marquee select rect (world space, inside the transform) */}
           {marquee && (
             <rect
@@ -1670,7 +1699,8 @@ export function InteractiveAnalogSchematic({
               y={Math.min(marquee.y0, marquee.y1)}
               width={Math.abs(marquee.x1 - marquee.x0)}
               height={Math.abs(marquee.y1 - marquee.y0)}
-              fill="rgba(127, 178, 255, 0.12)"
+              fill={HL_COLOR}
+              fillOpacity={0.12}
               stroke={HL_COLOR}
               strokeWidth={1}
               strokeDasharray="4 3"
@@ -1687,7 +1717,7 @@ export function InteractiveAnalogSchematic({
       )}
 
       {/* Status line */}
-      <div style={{ position: "absolute", bottom: 6, left: 6, zIndex: 1, fontSize: 10, color: "var(--ink3)", pointerEvents: "none" }}>
+      <div className="nd-status" style={{ position: "absolute", bottom: 6, left: 6, zIndex: 1, fontSize: 10, color: "var(--ink3)", pointerEvents: "none" }}>
         {liveDragMode
           ? (
             <span style={{ color: liveDragMode === "full" ? "var(--warn)" : "var(--ink2)" }}>
@@ -1697,8 +1727,8 @@ export function InteractiveAnalogSchematic({
           : hoverNet != null && namedNets.get(hoverNet)
             ? `net: ${namedNets.get(hoverNet)}`
             : blocks && blocks.length > 0
-              ? `${devices.length} devices · ${blocks.length} blocks · right-click a block to open it`
-              : `${devices.length} devices · drag to move · ${dragMode === "surgical" ? "surgical" : "full"} re-route · hold Shift to toggle · ctrl+wheel to zoom`}
+              ? "Double-click a block to open it"
+              : `Drag to move · ${dragMode === "surgical" ? "surgical" : "full"} re-route · Shift to toggle · Ctrl+wheel to zoom`}
       </div>
 
       {/* Wire net-name tooltip (floats with the cursor) */}
@@ -1798,6 +1828,7 @@ const DeviceNode = memo(function DeviceNode({
   node,
   pos,
   selected,
+  hovered,
   isLocked,
   orient,
   onPointerDown,
@@ -1840,6 +1871,7 @@ const DeviceNode = memo(function DeviceNode({
   return (
     <g
       data-device-id={key}
+      data-highlight={selected ? "selected" : hovered ? "hover" : undefined}
       className={cls}
       transform={`translate(${pos.x}, ${pos.y})`}
       onPointerDown={(e) => onPointerDown(e, node)}

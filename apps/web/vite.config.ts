@@ -11,6 +11,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      "@netlistdraw/react": path.resolve(here, "../../packages/react/src/index.ts"),
       netlistdraw: path.resolve(here, "../../packages/core/src/index.ts"),
     },
   },

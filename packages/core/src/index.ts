@@ -33,6 +33,7 @@ export type { ValueUnit, ExpressionResult } from "./parse/values";
 // Model
 export {
   buildCircuitModel,
+  deviceSourceLine,
   loadCircuit,
   circuitFromDevices,
   parseNetlistToDevices,

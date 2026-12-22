@@ -85,6 +85,7 @@ export function normalizeLines(text: string): SourceLine[] {
   const out: SourceLine[] = [];
   let buffer: string | null = null;
   let bufferLine = 0;
+  let joinNext = false;
 
   const flush = () => {
     if (buffer !== null) {
@@ -98,23 +99,21 @@ export function normalizeLines(text: string): SourceLine[] {
     const raw = rawLines[i];
     const trimmed = raw.trim();
     const continuesBack = trimmed.endsWith("\\");
-    const isContinuation = /^\+/.test(trimmed) && buffer !== null;
     const isBlankOrComment = !trimmed || trimmed.startsWith("*") || trimmed.startsWith("//") || trimmed.startsWith("#");
-
-    if (isContinuation) {
-      buffer = `${buffer} ${trimmed.replace(/^\+/, " ").trim()}`;
+    if (isBlankOrComment) {
+      flush();
+      joinNext = false;
       continue;
     }
-    if (continuesBack && !isBlankOrComment) {
-      const head: string = buffer === null ? raw : `${buffer} ${raw}`;
-      buffer = head.trim().replace(/\\$/, "").trim();
-      if (bufferLine === 0) bufferLine = i + 1;
-      continue;
+    const part = continuesBack ? trimmed.slice(0, -1).trimEnd() : trimmed;
+    if (buffer !== null && (joinNext || trimmed.startsWith("+"))) {
+      buffer = `${buffer} ${part.replace(/^\+/, "").trimStart()}`;
+    } else {
+      flush();
+      buffer = part;
+      bufferLine = i + 1;
     }
-    flush();
-    if (isBlankOrComment) continue;
-    buffer = raw;
-    bufferLine = i + 1;
+    joinNext = continuesBack;
   }
   flush();
   return out;
