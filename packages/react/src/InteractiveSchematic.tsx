@@ -58,6 +58,8 @@ import {
   exportAnalogCanvas,
   buildVoltageOverlay,
   type ElectricalLayoutHints,
+  type VerticalPlacementOptions,
+  type LayoutDiagnostics,
   type SymbolTemplate,
   type AnalogDevice,
   type AnchorInfo,
@@ -95,6 +97,14 @@ interface Props {
   showNodeVoltages?: boolean;
   /** Precomputed DC operating-point hints supplied by the host. */
   electricalHints?: ElectricalLayoutHints;
+  /** Precomputed hints for the independent DC voltage overlay. Falls back to
+   *  `electricalHints` when omitted; lets the overlay work while OP-guided
+   *  placement is disabled. */
+  overlayHints?: ElectricalLayoutHints;
+  /** Optional placement-stage vertical row budget (independent of hints). */
+  verticalPlacement?: VerticalPlacementOptions;
+  /** Receives the real placement/electrical diagnostics after each layout. */
+  onDiagnostics?: (diagnostics: LayoutDiagnostics | null) => void;
   /** Optional external legend for inspecting overlapping matches at small scales. */
   semanticLegendHost?: HTMLElement | null;
   compactToolbar?: boolean;
@@ -218,7 +228,7 @@ export function InteractiveAnalogSchematic({
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
-  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, compactToolbar, focusDevice, onDeviceSelect,
+  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, onDiagnostics, compactToolbar, focusDevice, onDeviceSelect,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -247,10 +257,12 @@ export function InteractiveAnalogSchematic({
       blocks,
       blockPins: regionPins,
       hiddenMosBulkTerminals,
+      electricalHints,
+      verticalPlacement,
     }),
     [vdd, gnd, ioNetIds, engine, rails, layoutStrategy, layoutDirection, compactionLevel,
       nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, blocks, regionPins,
-      hiddenMosBulkTerminals],
+      hiddenMosBulkTerminals, electricalHints, verticalPlacement],
   );
   const table = useMemo(() => parseSymbolSkin(), []);
 
@@ -476,13 +488,14 @@ export function InteractiveAnalogSchematic({
   );
 
   const voltageLabels = useMemo(() => {
-    if (!showNodeVoltages || !electricalHints) return [];
+    const hints = overlayHints ?? electricalHints;
+    if (!showNodeVoltages || !hints) return [];
     return buildVoltageOverlay(
       { nodes, positions, wires, namedNets, orientations, values: { capDensity, sheetR } },
-      electricalHints,
+      hints,
       { fontSize: 9 },
     );
-  }, [showNodeVoltages, electricalHints, nodes, positions, wires, namedNets, orientations, capDensity, sheetR]);
+  }, [showNodeVoltages, overlayHints, electricalHints, nodes, positions, wires, namedNets, orientations, capDensity, sheetR]);
 
   const structures = useMemo(() => {
     if (!showSemanticOverlay || !elkResult || (useSceneLayout && elkResult !== scene.layout)) return [];
@@ -720,8 +733,9 @@ export function InteractiveAnalogSchematic({
       setElkResult(res);
       setWires(res.wires);
       setLaying(false);
+      onDiagnostics?.(res.diagnostics ?? null);
     },
-    [scopeKey, activeStore],
+    [scopeKey, activeStore, onDiagnostics],
   );
 
   /** Keep locked terminals in the net trees. The store pins their positions. */
@@ -736,6 +750,7 @@ export function InteractiveAnalogSchematic({
         setElkResult(scene.layout);
         setWires(scene.layout.wires);
         setLaying(false);
+        onDiagnostics?.(scene.layout.diagnostics ?? null);
         return;
       }
       const seq = ++layoutSeq.current;
@@ -764,7 +779,7 @@ export function InteractiveAnalogSchematic({
           setLaying(false);
         });
     },
-    [devices, namedNets, table, opts, scopeKey, activeStore, absorbResult, useSceneLayout, scene.layout],
+    [devices, namedNets, table, opts, scopeKey, activeStore, absorbResult, useSceneLayout, scene.layout, onDiagnostics],
   );
 
   // Initial load + dataset/settings changes. A dataset change fills in
@@ -775,7 +790,9 @@ export function InteractiveAnalogSchematic({
     () => `${devices.length}|${namedNets.size}|${[...devices].map((d) => deviceKey(d)).join(",")}|${(blocks ?? []).map((b) => `${b.regionId}:${b.name}:${b.nets.map((n) => `${n.name}:${n.direction}`).join(",")}`).join(";")}`,
     [devices, namedNets, blocks],
   );
-  const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}`;
+  const hintsSig = useMemo(() => electricalHints ? JSON.stringify(electricalHints) : "", [electricalHints]);
+  const rowsSig = verticalPlacement ? `${verticalPlacement.maxRows ?? ""}:${verticalPlacement.mode ?? ""}` : "";
+  const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}|${hintsSig}|${rowsSig}`;
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {
     if (useSceneLayout) return;
@@ -802,7 +819,8 @@ export function InteractiveAnalogSchematic({
     setElkResult(scene.layout);
     setWires(scene.layout.wires);
     setLaying(false);
-  }, [useSceneLayout, scene.layout, scopeKey, activeStore]);
+    onDiagnostics?.(scene.layout.diagnostics ?? null);
+  }, [useSceneLayout, scene.layout, scopeKey, activeStore, onDiagnostics]);
 
   // ── Viewport (pan/zoom — LogicSchematicCanvas pattern) ───────
   const hostRef = useRef<HTMLDivElement | null>(null);
