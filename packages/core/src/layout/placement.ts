@@ -288,16 +288,60 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
   const centers = new Map<string, Point>();
   const requestedRows = opts.verticalPlacement?.maxRows;
   const rowLimitMode: RowLimitMode = opts.verticalPlacement?.mode ?? "soft";
-  const levelValues = [...new Set(parts.map(p => p.y))].sort((a, b) => a - b);
-  const baselineRows = levelValues.length;
+  const countActualRows = () => centers.size
+    ? new Set(devices.map(d => Math.round(centers.get(d.instanceName ?? d.id)!.y))).size
+    : 0;
+
+  // Build the unbounded placement first. Baseline row count must be measured
+  // after skyline packing: a wide schematic can have few constraint levels yet
+  // spread its branch groups over many more visual rows.
+  let col = 0;
+  // On large schematics, pack nearby branch groups in a skyline. Local
+  // constraints travel intact with each group; short stacks fill the gaps
+  // left by longer ones instead of inheriting the global longest path.
+  const limit = columns.length > 14
+    ? Math.max(...groups.map(g => g.length), Math.ceil(Math.sqrt(parts.length * height / pitch) * 1.25)) : 0;
+  const skyline = Array<number>(limit).fill(0);
+  const placed = new Map<Band, number>();
+  for (const g of groups) {
+    let row = 0;
+    if (limit) {
+      const levels = g.flat().map(p => p.y);
+      for (const [k, pair] of tails) if (bandOf(pair[0]) === g) levels.push(part.get(k)!.y);
+      const low = Math.min(...levels), high = Math.max(...levels);
+      let best = Infinity;
+      const links = flows.filter(f => (f.a === g && placed.has(f.b)) || (f.b === g && placed.has(f.a)));
+      for (let x = 0; x <= limit - g.length; x++) {
+        const y = Math.max(...skyline.slice(x, x + g.length));
+        const span = links.reduce((s, f) => s + Math.abs(x - placed.get(f.a === g ? f.b : f.a)!), 0);
+        const score = y + span / Math.max(1, links.length);
+        if (score < best) { col = x; row = y - low; best = score; }
+      }
+      placed.set(g, col);
+      skyline.fill(row + high + 1, col, col + g.length);
+    }
+    for (const c of g) {
+      for (const p of c) centers.set(p.key, { x: col * pitch, y: (row + p.y) * height });
+      col++;
+    }
+  }
+  for (const k of tailKeys) {
+    const [a, b] = tails.get(k)!;
+    const l = centers.get(a)!, r = centers.get(b)!;
+    centers.set(k, { x: (l.x + r.x) / 2, y: l.y + (part.get(k)!.y - part.get(a)!.y) * height });
+  }
+
+  const baselineRows = countActualRows();
   const reflow = requestedRows !== undefined && baselineRows > requestedRows;
   if (reflow) {
     // Placement-stage vertical budget: fold long columns into successive
     // horizontal chunks at whole-row boundaries, preserving semantic bands
     // (mirror/pair columns stay adjacent inside each chunk).
+    centers.clear();
+    const levelValues = [...new Set(parts.map(p => p.y))].sort((a, b) => a - b);
     const levelIndex = new Map(levelValues.map((y, i) => [y, i]));
     const max = requestedRows!;
-    let col = 0;
+    let foldCol = 0;
     const tailByPair = new Map<string, string>();
     for (const [tail, pair] of tails) {
       if (!tailKeys.has(tail)) continue;
@@ -353,13 +397,13 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
         for (const colIdx of colKeys) {
           const entries = cc.columns.get(colIdx)!;
           entries.sort((a, b) => a.row - b.row || a.key.localeCompare(b.key, "en", { numeric: true }));
-          const x = col * pitch;
-          col++;
+          const x = foldCol * pitch;
+          foldCol++;
           for (const e of entries) centers.set(e.key, { x, y: e.row * height });
         }
         for (const tail of cc.tails) {
-          const x = col * pitch;
-          col++;
+          const x = foldCol * pitch;
+          foldCol++;
           centers.set(tail.key, { x, y: tail.row * height });
           placedTails.add(tail.key);
         }
@@ -393,42 +437,6 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
           y: (levelIndex.get(p.y)! % max) * height,
         });
       }
-    }
-  } else {
-    let col = 0;
-    // On large schematics, pack nearby branch groups in a skyline. Local
-    // constraints travel intact with each group; short stacks fill the gaps
-    // left by longer ones instead of inheriting the global longest path.
-    const limit = columns.length > 14
-      ? Math.max(...groups.map(g => g.length), Math.ceil(Math.sqrt(parts.length * height / pitch) * 1.25)) : 0;
-    const skyline = Array<number>(limit).fill(0);
-    const placed = new Map<Band, number>();
-    for (const g of groups) {
-      let row = 0;
-      if (limit) {
-        const levels = g.flat().map(p => p.y);
-        for (const [k, pair] of tails) if (bandOf(pair[0]) === g) levels.push(part.get(k)!.y);
-        const low = Math.min(...levels), high = Math.max(...levels);
-        let best = Infinity;
-        const links = flows.filter(f => (f.a === g && placed.has(f.b)) || (f.b === g && placed.has(f.a)));
-        for (let x = 0; x <= limit - g.length; x++) {
-          const y = Math.max(...skyline.slice(x, x + g.length));
-          const span = links.reduce((s, f) => s + Math.abs(x - placed.get(f.a === g ? f.b : f.a)!), 0);
-          const score = y + span / Math.max(1, links.length);
-          if (score < best) { col = x; row = y - low; best = score; }
-        }
-        placed.set(g, col);
-        skyline.fill(row + high + 1, col, col + g.length);
-      }
-      for (const c of g) {
-        for (const p of c) centers.set(p.key, { x: col * pitch, y: (row + p.y) * height });
-        col++;
-      }
-    }
-    for (const k of tailKeys) {
-      const [a, b] = tails.get(k)!;
-      const l = centers.get(a)!, r = centers.get(b)!;
-      centers.set(k, { x: (l.x + r.x) / 2, y: l.y + (part.get(k)!.y - part.get(a)!.y) * height });
     }
   }
   const flip = (key: string, right: boolean) => {

@@ -270,6 +270,76 @@ describe("Gate 8.1 connectivity and geometry across Gate 8 modes", () => {
     }
   }, 60_000);
 
+  it("redraws schematic geometry for a row budget without OP hints and restores Auto baseline", async () => {
+    const circuit = api.loadCircuit(chain);
+    const baseline = await api.layoutCircuit(circuit);
+    const baselineScene = api.buildScene(circuit, baseline);
+    const baselineSvg = api.renderSchematicSvg(baselineScene).svg;
+    expect(baseline.diagnostics?.operatingPoint).toBe("off");
+    expect(baseline.diagnostics?.actualRows).toBeGreaterThan(3);
+
+    for (const mode of ["soft", "strict"] as const) {
+      const layout = await api.layoutCircuit(circuit, {
+        verticalPlacement: { maxRows: 3, mode },
+      });
+      const scene = api.buildScene(circuit, layout);
+      expect(layout.diagnostics?.operatingPoint).toBe("off");
+      expect(layout.diagnostics?.requestedRows).toBe(3);
+      expect(layout.diagnostics?.rowLimitMode).toBe(mode);
+      expect(layout.diagnostics?.rowLimitApplied).toBe(true);
+      expect(layout.diagnostics?.rowLimitSatisfied).toBe(true);
+      expect(layout.diagnostics?.strictFailure).toBeUndefined();
+      expect(layout.diagnostics?.actualRows).toBeLessThanOrEqual(3);
+      // The selection must visibly re-layout the drawing, not just persist a
+      // preference: positions and rendered SVG both change without any DC OP.
+      expect(scene.positions).not.toEqual(baselineScene.positions);
+      expect(geometrySignature(scene)).not.toEqual(geometrySignature(baselineScene));
+      expect(api.renderSchematicSvg(scene).svg).not.toBe(baselineSvg);
+      expect(electricalSignature(scene)).toEqual(electricalSignature(baselineScene));
+      checkDrawing(scene);
+    }
+
+    // Selecting Auto (no verticalPlacement) restores the baseline byte-for-byte.
+    const restored = await api.layoutCircuit(circuit, { verticalPlacement: undefined });
+    const restoredScene = api.buildScene(circuit, restored);
+    expect(restored.diagnostics?.requestedRows).toBeUndefined();
+    expect(restored.diagnostics?.rowLimitApplied).toBe(false);
+    expect(restoredScene.positions).toEqual(baselineScene.positions);
+    expect(api.renderSchematicSvg(restoredScene).svg).toBe(baselineSvg);
+  }, 30_000);
+
+  it("applies the row budget from actual skyline rows, not only constraint levels", async () => {
+    const wide = [
+      "V1 VDD 0 5",
+      ...Array.from({ length: 20 }, (_, i) => `R${i + 1} VDD 0 1k`),
+    ].join("\n");
+    const circuit = api.loadCircuit(wide);
+    const baseline = await api.layoutCircuit(circuit, { engine: "semantic" });
+    const baselineScene = api.buildScene(circuit, baseline);
+    const baselineSvg = api.renderSchematicSvg(baselineScene).svg;
+    // Skyline packing spreads the wide parallel bank over more visual rows
+    // than the single raw constraint level.
+    expect(baseline.diagnostics?.actualRows).toBeGreaterThan(2);
+
+    for (const mode of ["soft", "strict"] as const) {
+      const layout = await api.layoutCircuit(circuit, {
+        engine: "semantic",
+        verticalPlacement: { maxRows: 2, mode },
+      });
+      const scene = api.buildScene(circuit, layout);
+      expect(layout.diagnostics?.requestedRows).toBe(2);
+      expect(layout.diagnostics?.rowLimitMode).toBe(mode);
+      expect(layout.diagnostics?.rowLimitApplied).toBe(true);
+      expect(layout.diagnostics?.rowLimitSatisfied).toBe(true);
+      expect(layout.diagnostics?.strictFailure).toBeUndefined();
+      expect(layout.diagnostics?.actualRows).toBeLessThanOrEqual(2);
+      expect(geometrySignature(scene)).not.toEqual(geometrySignature(baselineScene));
+      expect(api.renderSchematicSvg(scene).svg).not.toBe(baselineSvg);
+      expect(electricalSignature(scene)).toEqual(electricalSignature(baselineScene));
+      checkDrawing(scene);
+    }
+  }, 30_000);
+
   it("does not alter layout when only the independent overlay hints are supplied", async () => {
     const text = divider;
     const baseline = await api.generateSchematic(text);
