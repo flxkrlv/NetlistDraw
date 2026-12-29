@@ -56,6 +56,8 @@ import {
   computeJunctions,
   renderSchematicSvg,
   exportAnalogCanvas,
+  buildVoltageOverlay,
+  type ElectricalLayoutHints,
   type SymbolTemplate,
   type AnalogDevice,
   type AnchorInfo,
@@ -70,6 +72,7 @@ import {
   type CompactionLevel,
 } from "netlistdraw";
 import { SemanticOverlay, semanticFrames } from "./semanticOverlay";
+import { VoltageOverlay } from "./voltageOverlay";
 import {
   useInteractiveSchematic as defaultInteractiveSchematicStore,
   effectivePositions,
@@ -88,6 +91,10 @@ interface Props {
   useSceneLayout?: boolean;
   /** Draw labelled frames around the recognized analog structures. */
   showSemanticOverlay?: boolean;
+  /** Show DC node voltages from precomputed electrical hints (independent of OP placement). */
+  showNodeVoltages?: boolean;
+  /** Precomputed DC operating-point hints supplied by the host. */
+  electricalHints?: ElectricalLayoutHints;
   /** Optional external legend for inspecting overlapping matches at small scales. */
   semanticLegendHost?: HTMLElement | null;
   compactToolbar?: boolean;
@@ -211,7 +218,7 @@ export function InteractiveAnalogSchematic({
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
-  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, compactToolbar, focusDevice, onDeviceSelect,
+  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, compactToolbar, focusDevice, onDeviceSelect,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -467,6 +474,15 @@ export function InteractiveAnalogSchematic({
     () => placeSceneLabels(nodes, positions, orientations, wires, { capDensity, sheetR }),
     [nodes, positions, orientations, wires, capDensity, sheetR],
   );
+
+  const voltageLabels = useMemo(() => {
+    if (!showNodeVoltages || !electricalHints) return [];
+    return buildVoltageOverlay(
+      { nodes, positions, wires, namedNets, orientations, values: { capDensity, sheetR } },
+      electricalHints,
+      { fontSize: 9 },
+    );
+  }, [showNodeVoltages, electricalHints, nodes, positions, wires, namedNets, orientations, capDensity, sheetR]);
 
   const structures = useMemo(() => {
     if (!showSemanticOverlay || !elkResult || (useSceneLayout && elkResult !== scene.layout)) return [];
@@ -1692,6 +1708,8 @@ export function InteractiveAnalogSchematic({
               onOpenBlock={onOpenBlock}
             />
           ))}
+          {/* Independent DC voltage overlay */}
+          {voltageLabels.length > 0 && <VoltageOverlay labels={voltageLabels} theme={theme} scale={view.scale} />}
           {/* Marquee select rect (world space, inside the transform) */}
           {marquee && (
             <rect

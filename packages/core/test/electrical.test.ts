@@ -154,6 +154,63 @@ describe("electrical hints API", () => {
   });
 });
 
+describe("DC voltage overlay", () => {
+  it("renders only mapped nets, never unknown nets as 0 V", async () => {
+    const text = divider;
+    const result = await api.generateSchematic(text);
+    const hints: api.ElectricalLayoutHints = {
+      nodes: {
+        VDD: { voltage: 5 },
+        n1: { voltage: 3.3 },
+        n2: { voltage: 1.7 },
+        unknown_node: { voltage: 9 },
+        "0": { voltage: Number.NaN },
+      },
+    };
+    const labels = api.buildVoltageOverlay(result.scene, hints);
+    const names = labels.map(l => l.netName).sort();
+    expect(names).toEqual(["VDD", "n1", "n2"]);
+    const n2 = labels.find(l => l.netName === "n2")!;
+    expect(n2.text).toBe("1.700 V");
+    expect(n2.label).toContain("n2");
+    expect(api.buildVoltageOverlay(result.scene, {
+      nodes: { n1: { voltage: 0 } },
+    })[0].text).toBe("0 V");
+  });
+
+  it("is excluded from export by default and opt-in with full-precision tooltips", async () => {
+    const result = await api.generateSchematic(divider);
+    const base = api.renderSchematicSvg(result.scene);
+    expect(base.svg).not.toContain("nd-voltage-overlay");
+    const hints: api.ElectricalLayoutHints = {
+      nodes: { VDD: { voltage: 5 }, n1: { voltage: 0.7124 }, n2: { voltage: -1.23 } },
+    };
+    const withOverlay = api.renderSchematicSvg(result.scene, {
+      showNodeVoltages: true,
+      electricalHints: hints,
+      theme: "dark",
+    });
+    expect(withOverlay.svg).toContain("nd-voltage-overlay");
+    expect(withOverlay.svg).toContain("712.4 mV");
+    expect(withOverlay.svg).toContain("-1.230 V");
+    expect(withOverlay.svg).toContain("<title>");
+    expect(withOverlay.svg).not.toContain("unknown_node");
+  });
+
+  it("works independently when OP-guided placement is off", async () => {
+    const r = await api.generateSchematic(divider, {
+      layout: { electricalHints: { nodes: { VDD: { voltage: 5 } } } },
+    });
+    expect(r.layout.diagnostics?.operatingPoint).toBe("valid");
+    const labels = api.buildVoltageOverlay(r.scene, {
+      nodes: { VDD: { voltage: 5 }, "0": { voltage: 0 } },
+    });
+    expect(labels.length).toBe(2);
+    const xs = labels.map(l => l.x);
+    expect(Number.isFinite(xs[0])).toBe(true);
+  });
+});
+
 describe("OP-guided placement", () => {
   it("orients and stacks a divider chain from node potentials", async () => {
     const circuit = api.loadCircuit(divider);

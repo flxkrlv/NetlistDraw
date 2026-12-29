@@ -157,6 +157,14 @@ export type {
 export { computeJunctions } from "./layout/junctions";
 export type { PlacedEdge, Junction } from "./layout/junctions";
 export {
+  buildVoltageOverlay,
+  voltageOverlayColor,
+} from "./render/voltageOverlay";
+export type {
+  VoltageOverlayOptions,
+  VoltageOverlayLabel,
+} from "./render/voltageOverlay";
+export {
   canonicalNetKey,
   validateVerticalPlacement,
   resolveElectricalHints,

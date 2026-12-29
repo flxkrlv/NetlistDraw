@@ -32,3 +32,4 @@ export type {
 } from "./store";
 
 export { INTERACTIVE_CANVAS_CSS } from "./styles";
+export { VoltageOverlay } from "./voltageOverlay";

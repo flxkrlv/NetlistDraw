@@ -13,6 +13,8 @@
 import type { SchematicDrawing, SchematicScene, SceneNode } from "../scene";
 import { artTransform, nodeLabels } from "./labels";
 import { orientedSize } from "../layout/engine";
+import type { ElectricalLayoutHints } from "../layout/electrical";
+import { buildVoltageOverlay, voltageOverlayColor } from "./voltageOverlay";
 
 export type SvgTheme = "light" | "dark";
 
@@ -30,6 +32,9 @@ export interface RenderOptions {
   valueFontSize?: number;
   /** Override the title shown in `aria-label`/`<title>`. */
   title?: string;
+  /** Optional opt-in DC voltage overlay (never emitted by default). */
+  showNodeVoltages?: boolean;
+  electricalHints?: ElectricalLayoutHints;
 }
 
 export interface RenderResult {
@@ -124,6 +129,20 @@ export function renderSchematicSvg(scene: SchematicDrawing, options: RenderOptio
     );
   }
 
+  if (options.showNodeVoltages && options.electricalHints) {
+    const overlay = buildVoltageOverlay(scene, options.electricalHints, { fontSize: 9 });
+    if (overlay.length) {
+      const color = voltageOverlayColor(theme);
+      content.push(
+        `<g class="nd-voltage-overlay" fill="${color}" font-family="${escapeXml(fontFamily)}" font-size="9">` +
+        overlay.map(l =>
+          `<text x="${fmt(l.x)}" y="${fmt(l.y)}" text-anchor="${l.anchor}" paint-order="stroke" stroke="${colors.background}" stroke-width="3" stroke-linejoin="round"><title>${escapeXml(l.fullText)}</title>${escapeXml(l.label)}</text>`,
+        ).join("") +
+        `</g>`,
+      );
+    }
+  }
+
   body.push(`<g>${content.join("")}</g>`);
 
   const svg = [
@@ -171,6 +190,14 @@ function measureScene(scene: SchematicDrawing, padding: number, options: RenderO
   for (const [, wire] of scene.wires) {
     for (const line of wire.polylines) for (const p of line) include(p.x, p.y);
     for (const junction of wire.junctions) include(junction.x, junction.y);
+  }
+  if (options.showNodeVoltages && options.electricalHints) {
+    for (const label of buildVoltageOverlay(scene, options.electricalHints, { fontSize: 9 })) {
+      const width = label.label.length * 9 * 0.62;
+      const left = label.anchor === "start" ? label.x : label.anchor === "end" ? label.x - width : label.x - width / 2;
+      include(left, label.y - 9);
+      include(left + width, label.y + 2);
+    }
   }
 
   if (!Number.isFinite(minX)) return { x: 0, y: 0, width: 100, height: 100 };
