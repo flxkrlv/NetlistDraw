@@ -340,6 +340,61 @@ describe("Gate 8.1 connectivity and geometry across Gate 8 modes", () => {
     }
   }, 30_000);
 
+  it("folds baseline skyline rows progressively without a plateau across row budgets", async () => {
+    // 14 parallel stacks of 8 series resistors: every stack has 8 raw
+    // constraint levels, but skyline packing spreads them over 16 visual rows.
+    // Folding raw levels made every budget from 8 through 15 produce identical
+    // geometry. Actual baseline-row folding must change at each budget.
+    const lines = ["V1 VDD 0 5"];
+    for (let b = 0; b < 14; b++) {
+      let prev = "VDD";
+      for (let j = 0; j < 8; j++) {
+        const next = j === 7 ? "0" : `n${b}_${j}`;
+        lines.push(`R${b}_${j} ${prev} ${next} 1k`);
+        prev = next;
+      }
+    }
+    const text = lines.join("\n");
+    const circuit = api.loadCircuit(text);
+    const baseline = await api.layoutCircuit(circuit, { engine: "semantic" });
+    const baselineScene = api.buildScene(circuit, baseline);
+    const baselineRows = baseline.diagnostics!.actualRows;
+    expect(baselineRows).toBeGreaterThan(13);
+    const baselineSignature = electricalSignature(baselineScene);
+
+    const seen = new Set<string>();
+    for (const maxRows of [8, 9, 10, 11, 12, 13]) {
+      for (const mode of ["soft", "strict"] as const) {
+        const layout = await api.layoutCircuit(circuit, {
+          engine: "semantic",
+          verticalPlacement: { maxRows, mode },
+        });
+        const scene = api.buildScene(circuit, layout);
+        expect(layout.diagnostics?.rowLimitApplied).toBe(true);
+        expect(layout.diagnostics?.rowLimitSatisfied).toBe(true);
+        expect(layout.diagnostics?.strictFailure).toBeUndefined();
+        expect(layout.diagnostics?.actualRows).toBe(maxRows);
+        expect(electricalSignature(scene)).toEqual(baselineSignature);
+        checkDrawing(scene);
+        seen.add(JSON.stringify(geometrySignature(scene)));
+      }
+    }
+    // Budgets 8..13 must all draw different geometry (no plateau).
+    expect(seen.size).toBe(6);
+
+    // Budgets at or above the baseline keep the baseline placement.
+    for (const maxRows of [baselineRows, baselineRows + 4]) {
+      const layout = await api.layoutCircuit(circuit, {
+        engine: "semantic",
+        verticalPlacement: { maxRows, mode: "strict" },
+      });
+      const scene = api.buildScene(circuit, layout);
+      expect(layout.diagnostics?.rowLimitApplied).toBe(false);
+      expect(layout.diagnostics?.actualRows).toBe(baselineRows);
+      expect(geometrySignature(scene)).toEqual(geometrySignature(baselineScene));
+    }
+  }, 60_000);
+
   it("does not alter layout when only the independent overlay hints are supplied", async () => {
     const text = divider;
     const baseline = await api.generateSchematic(text);

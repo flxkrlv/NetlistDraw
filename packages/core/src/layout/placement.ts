@@ -334,13 +334,25 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
   const baselineRows = countActualRows();
   const reflow = requestedRows !== undefined && baselineRows > requestedRows;
   if (reflow) {
-    // Placement-stage vertical budget: fold long columns into successive
-    // horizontal chunks at whole-row boundaries, preserving semantic bands
-    // (mirror/pair columns stay adjacent inside each chunk).
-    centers.clear();
-    const levelValues = [...new Set(parts.map(p => p.y))].sort((a, b) => a - b);
-    const levelIndex = new Map(levelValues.map((y, i) => [y, i]));
+    // Placement-stage vertical budget: fold the baseline skyline layout into
+    // successive horizontal chunks of `max` visual rows, preserving semantic
+    // bands (mirror/pair columns stay adjacent inside each chunk). Row indices
+    // come from the actual baseline centers, not raw constraint levels: skyline
+    // packing can place several levels on one visual row or shift a level, so
+    // raw-level folding plateaued for every budget above the level count.
+    const baselineYs = [...new Set(devices.map(d => Math.round(centers.get(d.instanceName ?? d.id)!.y)))]
+      .sort((a, b) => a - b);
+    const baselineRowByY = new Map(baselineYs.map((y, i) => [y, i]));
+    const rowIndex = new Map<string, number>();
+    for (const p of parts) rowIndex.set(p.key, baselineRowByY.get(Math.round(centers.get(p.key)!.y)) ?? 0);
+    for (const k of tailKeys) {
+      if (!rowIndex.has(k)) {
+        rowIndex.set(k, baselineRowByY.get(Math.round(centers.get(k)!.y)) ?? 0);
+      }
+    }
     const max = requestedRows!;
+    const rowOf = (key: string): number => rowIndex.get(key) ?? 0;
+    centers.clear();
     let foldCol = 0;
     const tailByPair = new Map<string, string>();
     for (const [tail, pair] of tails) {
@@ -354,12 +366,12 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
         columns: Map<number, Entry[]>;
         tails: Array<{ key: string; row: number }>;
       }>();
-      const chunkOf = (key: string, y: number): {
+      const chunkOf = (key: string): {
         chunk: number;
         row: number;
         c: { columns: Map<number, Entry[]>; tails: Array<{ key: string; row: number }> };
       } => {
-        const level = levelIndex.get(y)!;
+        const level = rowOf(key);
         const chunk = Math.floor(level / max);
         const row = level % max;
         const c = chunks.get(chunk) ?? { columns: new Map<number, Entry[]>(), tails: [] };
@@ -368,7 +380,7 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       };
       for (const [colIdx, c] of g.entries()) {
         for (const p of c) {
-          const { c: cc, row } = chunkOf(p.key, p.y);
+          const { c: cc, row } = chunkOf(p.key);
           const list = cc.columns.get(colIdx) ?? [];
           list.push({ key: p.key, row });
           cc.columns.set(colIdx, list);
@@ -379,10 +391,9 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
           const tail = tailByPair.get(p.key);
           if (tail && !placedTails.has(tail)) {
             // Attach the tail once, using its own folded row.
-            const tp = part.get(tail)!;
-            const { c: cc, row, chunk } = chunkOf(tail, tp.y);
+            const { c: cc, row, chunk } = chunkOf(tail);
             const pair = tails.get(tail)!;
-            const pairLevels = pair.map(k => levelIndex.get(part.get(k)!.y)!);
+            const pairLevels = pair.map(k => rowOf(k));
             const pairChunk = Math.floor(Math.min(...pairLevels) / max);
             if (chunk === pairChunk) continue; // placed at pair midpoint below
             cc.tails.push({ key: tail, row });
@@ -412,10 +423,9 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
           if (!tailKeys.has(tailKey) || placedTails.has(tailKey)) continue;
           if (!pair.every(k => centers.has(k))) continue;
           const pairCenters = pair.map(k => centers.get(k)!);
-          const tp = part.get(tailKey)!;
-          const level = levelIndex.get(tp.y)!;
+          const level = rowOf(tailKey);
           const chunkOfTail = Math.floor(level / max);
-          const pairLevels = pair.map(k => levelIndex.get(part.get(k)!.y)!);
+          const pairLevels = pair.map(k => rowOf(k));
           const pairChunk = Math.floor(Math.min(...pairLevels) / max);
           if (chunkOfTail !== pairChunk || chunkOfTail !== chunk) continue;
           centers.set(tailKey, {
@@ -430,11 +440,10 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       if (centers.has(k)) continue;
       const [a, b] = tails.get(k)!;
       const l = centers.get(a), r = centers.get(b);
-      const p = part.get(k)!;
       if (l && r) {
         centers.set(k, {
           x: (l.x + r.x) / 2,
-          y: (levelIndex.get(p.y)! % max) * height,
+          y: (rowOf(k) % max) * height,
         });
       }
     }
