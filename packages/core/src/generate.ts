@@ -103,6 +103,7 @@ export async function buildCellScenes(circuit: CircuitModel, options: GenerateOp
     const scene = buildScene(child, layout, {
       title: block.name,
       values: options.values,
+      hideStandardMosBulk: options.layout?.hideStandardMosBulk,
     });
     cells.push({ id: block.regionId, name: block.name, netlistName: moduleName, scene });
   }
@@ -125,6 +126,7 @@ export async function generateSchematic(text: string, options: GenerateOptions =
   const scene = buildScene(circuit, layout, {
     title: options.name ?? circuit.moduleName,
     values: options.values,
+    hideStandardMosBulk: options.layout?.hideStandardMosBulk,
     ...(options.scene ?? {}),
   });
 
