@@ -90,6 +90,56 @@ export function canonicalNetKey(name: string): string {
   return s.trim().toLowerCase();
 }
 
+/** Minimum hint confidence required before a preset acts on a device or net.
+ *  Low only trusts strong hints; high accepts weaker hints and carries more
+ *  global placement weight. */
+export function influenceConfidenceThreshold(influence: ElectricalInfluence): number {
+  if (influence === "low") return 0.85;
+  if (influence === "high") return 0.2;
+  return 0.5;
+}
+
+/** Normalized potential relative to the reference/supply span. Returns
+ *  `undefined` when the span is zero or too small for a meaningful ratio.
+ *  Values outside 0..1 are preserved (negative/boosted rails are valid). */
+export function relativeVoltage(
+  voltage: number,
+  referenceVoltage: number | undefined,
+  supplyVoltage: number | undefined,
+): number | undefined {
+  if (!isFiniteNumber(voltage) || referenceVoltage === undefined || supplyVoltage === undefined) return undefined;
+  const span = supplyVoltage - referenceVoltage;
+  if (!isFiniteNumber(span) || Math.abs(span) <= electricalDeadband(referenceVoltage, supplyVoltage)) return undefined;
+  return (voltage - referenceVoltage) / span;
+}
+
+/** Relative potential of a node sampled at `referenceVoltage` and
+ *  `supplyVoltage`, falling back to the observed node min/max span when the
+ *  host did not provide explicit rail voltages. */
+export function nodeRelativePotential(
+  voltage: number,
+  resolved: ResolvedElectricalHints,
+): number | undefined {
+  let ref = resolved.referenceVoltage;
+  let supply = resolved.supplyVoltage;
+  if (ref === undefined || supply === undefined) {
+    const values = [...resolved.nodes.values()].map(n => n.voltage).filter(isFiniteNumber);
+    if (!values.length) return undefined;
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    if (ref === undefined) ref = lo;
+    if (supply === undefined) supply = hi;
+  }
+  return relativeVoltage(voltage, ref, supply);
+}
+
+export function deviceHintApplies(
+  hint: DeviceElectricalHint | undefined,
+  influence: ElectricalInfluence,
+): hint is DeviceElectricalHint {
+  return !!hint && hint.decisive && hint.confidence >= influenceConfidenceThreshold(influence);
+}
+
 export function validateVerticalPlacement(options: VerticalPlacementOptions | undefined): void {
   if (options === undefined) return;
   if (options === null || typeof options !== "object") {

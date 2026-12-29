@@ -198,16 +198,16 @@ describe("DC voltage overlay", () => {
   });
 
   it("works independently when OP-guided placement is off", async () => {
-    const r = await api.generateSchematic(divider, {
-      layout: { electricalHints: { nodes: { VDD: { voltage: 5 } } } },
+    const base = await api.generateSchematic(divider);
+    expect(base.layout.diagnostics?.operatingPoint).toBe("off");
+    const labels = api.buildVoltageOverlay(base.scene, {
+      nodes: { VDD: { voltage: 5 }, n1: { voltage: 3.3 }, n2: { voltage: 1.7 }, "0": { voltage: 0 } },
     });
-    expect(r.layout.diagnostics?.operatingPoint).toBe("valid");
-    const labels = api.buildVoltageOverlay(r.scene, {
-      nodes: { VDD: { voltage: 5 }, "0": { voltage: 0 } },
-    });
-    expect(labels.length).toBe(2);
-    const xs = labels.map(l => l.x);
-    expect(Number.isFinite(xs[0])).toBe(true);
+    expect(labels.map(l => l.netName).sort()).toEqual(["0", "VDD", "n1", "n2"]);
+    // Overlay hints alone never alter the placement.
+    const again = await api.generateSchematic(divider);
+    expect(again.scene.positions).toEqual(base.scene.positions);
+    expect(again.scene.orientations).toEqual(base.scene.orientations);
   });
 });
 
@@ -255,15 +255,103 @@ describe("OP-guided placement", () => {
     for (const [id, name] of base.circuit.namedNets) {
       nodes[name] = { voltage: id % 2 ? 4 + id * 0.01 : 1 - id * 0.02, confidence: 0.9 };
     }
-    const r = await api.generateSchematic(text, { layout: { electricalHints: { nodes, influence: "high" } } });
-    expect(r.layout.engine).toBe("semantic");
-    const pairs = r.layout.structures?.filter(s => s.kind === "differential-pair") ?? [];
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const pair of pairs) {
-      expect(r.scene.positions[pair.devices[0]].y).toBeCloseTo(r.scene.positions[pair.devices[1]].y, 1);
+    for (const influence of ["low", "balanced", "high"] as const) {
+      const r = await api.generateSchematic(text, { layout: { electricalHints: { nodes, influence } } });
+      expect(r.layout.engine).toBe("semantic");
+      expect(r.layout.diagnostics?.influence).toBe(influence);
+      const pairs = r.layout.structures?.filter(s => s.kind === "differential-pair") ?? [];
+      expect(pairs.length).toBeGreaterThan(0);
+      for (const pair of pairs) {
+        expect(r.scene.positions[pair.devices[0]].y).toBeCloseTo(r.scene.positions[pair.devices[1]].y, 1);
+      }
+      expect(r.layout.diagnostics?.semanticGroupsPreserved).toBe(r.layout.diagnostics?.semanticGroups);
+      checkDrawing(r.scene);
     }
-    expect(r.layout.diagnostics?.semanticGroupsPreserved).toBe(r.layout.diagnostics?.semanticGroups);
-    checkDrawing(r.scene);
+  });
+
+  it("applies confidence thresholds per influence preset", async () => {
+    const circuit = api.loadCircuit(divider);
+    const hintsAt = (confidence: number): api.ElectricalLayoutHints => ({
+      nodes: {
+        VDD: { voltage: 5, confidence: 1 },
+        n1: { voltage: 3.3, confidence },
+        n2: { voltage: 1.7, confidence },
+        "0": { voltage: 0, confidence: 1 },
+      },
+    });
+    const mid = 0.6;
+    const low = await api.layoutCircuit(circuit, { electricalHints: { ...hintsAt(mid), influence: "low" } });
+    const balanced = await api.layoutCircuit(circuit, { electricalHints: { ...hintsAt(mid), influence: "balanced" } });
+    const high = await api.layoutCircuit(circuit, { electricalHints: { ...hintsAt(mid), influence: "high" } });
+    expect(low.orientations?.R2?.rot).not.toBe(180);
+    expect(balanced.orientations?.R2?.rot).toBe(180);
+    expect(high.orientations?.R2?.rot).toBe(180);
+    expect(low.diagnostics?.opOrientations).toBeLessThan(balanced.diagnostics!.opOrientations);
+
+    const weak = 0.3;
+    const weakBalanced = await api.layoutCircuit(circuit, { electricalHints: { ...hintsAt(weak), influence: "balanced" } });
+    const weakHigh = await api.layoutCircuit(circuit, { electricalHints: { ...hintsAt(weak), influence: "high" } });
+    expect(weakBalanced.orientations?.R2?.rot).not.toBe(180);
+    expect(weakHigh.orientations?.R2?.rot).toBe(180);
+    expect(weakHigh.diagnostics?.opOrientations).toBeGreaterThan(weakBalanced.diagnostics!.opOrientations);
+  });
+
+  it("uses stronger global ordering at high influence without breaking supplies or semantics", async () => {
+    const stages = [
+      "V1 VDD 0 5",
+      ".model NMOD NMOS level=1",
+      "M1 d1 in 0 0 NMOD",
+      "R1 VDD d1 10k",
+      "M2 d2 d1 0 0 NMOD",
+      "R2 VDD d2 10k",
+    ].join("\n");
+    const circuit = api.loadCircuit(stages);
+    const hints: api.ElectricalLayoutHints = {
+      nodes: {
+        VDD: { voltage: 5, confidence: 1 },
+        "0": { voltage: 0, confidence: 1 },
+        in: { voltage: 2, confidence: 1 },
+        d1: { voltage: 4.5, confidence: 1 },
+        d2: { voltage: 0.5, confidence: 1 },
+      },
+    };
+    const low = await api.layoutCircuit(circuit, { electricalHints: { ...hints, influence: "low" } });
+    const balanced = await api.layoutCircuit(circuit, { electricalHints: { ...hints, influence: "balanced" } });
+    const high = await api.layoutCircuit(circuit, { electricalHints: { ...hints, influence: "high" } });
+    // High influence overturns the weak signal-flow ordering based on the
+    // voltage potential; low/balanced keep the baseline flow order.
+    expect(balanced.positions.R1.x).toBe(low.positions.R1.x);
+    expect(high.positions.R1.x).not.toBe(balanced.positions.R1.x);
+    expect(high.positions.R1.x).toBeGreaterThan(high.positions.R2.x);
+    for (const influence of ["low", "balanced", "high"] as const) {
+      const r = await api.layoutCircuit(circuit, { electricalHints: { ...hints, influence } });
+      const scene = api.buildScene(circuit, r);
+      checkDrawing(scene);
+      // Supply source stays on the left of the circuit blocks.
+      expect(r.positions.V1.x).toBeLessThan(Math.min(r.positions.M1.x, r.positions.M2.x));
+    }
+  });
+
+  it("round-trips JSON options deterministically", async () => {
+    const circuit = api.loadCircuit(divider);
+    const options = JSON.parse(JSON.stringify({
+      electricalHints: {
+        nodes: { VDD: { voltage: 5 }, n1: { voltage: 3.3 }, n2: { voltage: 1.7 }, "0": { voltage: 0 } },
+        influence: "balanced",
+        referenceVoltage: 0,
+        supplyVoltage: 5,
+      },
+      verticalPlacement: { maxRows: 2, mode: "strict" },
+    })) as api.AnalogLayoutOptions;
+    const a = await api.layoutCircuit(circuit, options);
+    const b = await api.layoutCircuit(circuit, options);
+    expect(b.positions).toEqual(a.positions);
+    expect(b.orientations).toEqual(a.orientations);
+    const stripTiming = (d: api.LayoutDiagnostics | undefined) => {
+      const { placementMs: _p, routingMs: _r, ...rest } = d ?? ({} as api.LayoutDiagnostics);
+      return rest;
+    };
+    expect(stripTiming(b.diagnostics)).toEqual(stripTiming(a.diagnostics));
   });
 });
 
@@ -295,6 +383,29 @@ describe("vertical row budget", () => {
     for (const maxRows of [0, -2, 2.5, Number.NaN]) {
       await expect(api.layoutCircuit(circuit, { verticalPlacement: { maxRows } })).rejects.toThrow(RangeError);
     }
+  });
+
+  it("reports strict and soft failures when locked devices exceed the row budget", async () => {
+    const circuit = api.loadCircuit(chain);
+    const locked = new Set(["R1", "R2", "R3"]);
+    const strict = await api.layoutCircuit(circuit, {
+      excludeKeys: locked,
+      verticalPlacement: { maxRows: 2, mode: "strict" },
+    });
+    expect(strict.diagnostics?.requestedRows).toBe(2);
+    expect(strict.diagnostics?.actualRows).toBeGreaterThan(2);
+    expect(strict.diagnostics?.rowLimitSatisfied).toBe(false);
+    expect(strict.diagnostics?.strictFailure).toBe(true);
+    expect(strict.diagnostics?.rowViolations).toBeGreaterThanOrEqual(1);
+    expect(strict.diagnostics?.warnings.some(w => w.includes("Strict row limit"))).toBe(true);
+    const soft = await api.layoutCircuit(circuit, {
+      excludeKeys: locked,
+      verticalPlacement: { maxRows: 2, mode: "soft" },
+    });
+    expect(soft.diagnostics?.strictFailure).toBeUndefined();
+    expect(soft.diagnostics?.rowLimitSatisfied).toBe(false);
+    expect(soft.diagnostics?.rowLimitMode).toBe("soft");
+    expect(soft.diagnostics?.warnings.some(w => w.includes("Soft row limit"))).toBe(true);
   });
 
   it("reflows the ELK path and re-routes without overlaps", async () => {

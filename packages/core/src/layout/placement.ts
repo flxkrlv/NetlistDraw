@@ -3,7 +3,11 @@ import type { AnalogLayoutOptions, DeviceOrientationLike, Point } from "./engine
 import { indexBy, railKind, transistor, type AnalogStructure } from "./topology";
 import {
   deviceElectricalHint,
+  deviceHintApplies,
+  influenceConfidenceThreshold,
+  nodeRelativePotential,
   type DeviceElectricalHint,
+  type ElectricalInfluence,
   type ResolvedElectricalHints,
   type RowLimitMode,
 } from "./electrical";
@@ -70,6 +74,8 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
   const orientations: Record<string, DeviceOrientationLike> = {};
   const rows = new Ranks();
   const opRelations = new Set<string>();
+  const influence: ElectricalInfluence = electrical?.influence ?? "balanced";
+  const confidenceThreshold = influenceConfidenceThreshold(influence);
   let opOrientations = 0;
   const parts = devices.map(d => {
     const key = d.instanceName ?? d.id;
@@ -78,7 +84,7 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
     let top = t?.top ?? d.terminals[0].netId;
     let bottom = t?.bottom ?? d.terminals[1].netId;
     let opApplied = false;
-    if (pe?.decisive) {
+    if (deviceHintApplies(pe, influence)) {
       // Electrical hints only choose the graphical rotation and which
       // principal terminal leads the branch. Terminal IDs, nets, models and
       // device polarity are never modified.
@@ -217,6 +223,36 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       }
     }
   }
+  // OP global placement (Gate 6): band potentials are normalized relative
+  // potentials, never direct screen Y coordinates. The presets differ:
+  //   low      — no global voltage term (orientation only);
+  //   balanced — mild preference: higher-potential bands move right;
+  //   high     — strong preference, able to overturn weak signal-flow
+  //              conflicts while semantic bands are still constructed before
+  //              scoring and P1/P2 structural anchors stay dominant.
+  const globalVoltageWeight = influence === "high" ? 120 : influence === "balanced" ? 1 : 0;
+  // Voltage preference is P3: it may outrank weak flow heuristics (P4) at
+  // high influence, but must never outrank supplies (P1) or matched input
+  // pairs/symmetric structures (P2).
+  const voltageStructuralWeight = globalVoltageWeight > 0 ? 10000 : 1;
+  const bandPotential = new Map<Band, number>();
+  if (electrical?.active && globalVoltageWeight > 0) {
+    for (const group of groups) {
+      const values: number[] = [];
+      for (const col of group) for (const p of col) {
+        const vs = [p.top, p.bottom]
+          .map(id => electrical.nodes.get(id))
+          .filter((n): n is NonNullable<typeof n> => !!n && n.confidence >= confidenceThreshold)
+          .map(n => nodeRelativePotential(n.voltage, electrical))
+          .filter((v): v is number => v !== undefined);
+        if (vs.length) values.push(vs.reduce((s, v) => s + v, 0) / vs.length);
+      }
+      if (values.length) {
+        const mean = values.reduce((s, v) => s + v, 0) / values.length;
+        bandPotential.set(group, Math.max(-4, Math.min(4, mean)));
+      }
+    }
+  }
   // Bounded insertion sweeps minimize inter-branch span and backward control
   // flow. Prefer input pairs on the left and isolated supply sources first.
   const cost = (order: Band[]) => {
@@ -226,8 +262,14 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       const dx = x.get(b)! - x.get(a)!;
       score += weight * (Math.abs(dx) + (directed && dx < 0 ? 2 : 0));
     }
-    for (const m of pairs) score += x.get(bandOf(m.devices[0]))! * 2;
-    for (const p of supplies) score += x.get(bandOf(p.key))! * 30;
+    for (const m of pairs) score += x.get(bandOf(m.devices[0]))! * 2 * voltageStructuralWeight;
+    for (const p of supplies) score += x.get(bandOf(p.key))! * 30 * voltageStructuralWeight;
+    if (globalVoltageWeight > 0 && bandPotential.size > 1) {
+      for (let i = 0; i < order.length; i++) {
+        const pot = bandPotential.get(order[i]);
+        if (pot !== undefined) score += globalVoltageWeight * (0.5 - pot) * i;
+      }
+    }
     return score;
   };
   for (let pass = 0; pass < 2; pass++) for (const g of [...groups]) {

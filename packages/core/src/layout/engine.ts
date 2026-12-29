@@ -38,6 +38,7 @@ import {
   validateVerticalPlacement,
   operatingPointStatus,
   deviceElectricalHint,
+  deviceHintApplies,
   type ElectricalLayoutHints,
   type VerticalPlacementOptions,
   type LayoutDiagnostics,
@@ -673,7 +674,7 @@ function finalizeNonSemanticLayout(
     const key = deviceKey(d);
     if (!positions[key]) continue;
     const pe = deviceElectricalHint(d, electrical);
-    if (!pe?.decisive) continue;
+    if (!deviceHintApplies(pe, electrical.influence)) continue;
     opOrientations++;
     const next = pe.orientation;
     const prev = orientations?.[key];
@@ -712,9 +713,17 @@ function finalizeNonSemanticLayout(
     }
   }
   const after = countDeviceRows(devices, result.positions, result.sizes);
-  const rowLimitSatisfied = requestedRows === undefined || after.rows <= requestedRows;
+  // Locked devices are excluded from the fresh placement (their stored
+  // positions live in the host store). Each locked device can occupy a
+  // distinct row, so use their count as a conservative lower bound.
+  const lockedCount = devices.filter(d => opts.excludeKeys?.has(deviceKey(d))).length;
+  const reportedRows = Math.max(after.rows, lockedCount);
+  const rowLimitSatisfied = requestedRows === undefined || reportedRows <= requestedRows;
   const strictFailure = requestedRows !== undefined && rowMode === "strict" && !rowLimitSatisfied;
-  if (strictFailure) diagnosticsWarnings.push(`Strict row limit ${requestedRows} could not be satisfied (actual ${after.rows}).`);
+  if (strictFailure) diagnosticsWarnings.push(`Strict row limit ${requestedRows} could not be satisfied (actual ${reportedRows}).`);
+  else if (requestedRows !== undefined && !rowLimitSatisfied) {
+    diagnosticsWarnings.push(`Soft row limit ${requestedRows} exceeded (actual ${reportedRows}); locked devices or constraints could not be folded.`);
+  }
   const placementMs = baseMs + (clock() - started);
   const backend = result.engine === "grid" ? "grid" : result.usedFallback ? "grid" : "elk";
   const diagnostics: LayoutDiagnostics = {
@@ -728,11 +737,11 @@ function finalizeNonSemanticLayout(
     ignored: electrical.ignored,
     influence: electrical.active ? electrical.influence : undefined,
     requestedRows,
-    actualRows: after.rows,
+    actualRows: reportedRows,
     rowLimitMode: requestedRows !== undefined ? rowMode : undefined,
     rowLimitSatisfied,
     rowLimitApplied,
-    rowViolations: requestedRows === undefined ? 0 : Math.max(0, after.rows - requestedRows),
+    rowViolations: requestedRows === undefined ? 0 : Math.max(0, reportedRows - requestedRows),
     opOrientations,
     opOrderingRelations: 0,
     semanticGroups: 0,
