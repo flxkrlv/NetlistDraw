@@ -156,6 +156,30 @@ export type {
 } from "./layout/engine";
 export { computeJunctions } from "./layout/junctions";
 export type { PlacedEdge, Junction } from "./layout/junctions";
+export {
+  canonicalNetKey,
+  validateVerticalPlacement,
+  resolveElectricalHints,
+  deviceElectricalHint,
+  principalTerminalNames,
+  voltageOrder,
+  electricalDeadband,
+  operatingPointStatus,
+  formatVoltage,
+  formatVoltageFull,
+} from "./layout/electrical";
+export type {
+  ElectricalNodeHint,
+  ElectricalLayoutHints,
+  ElectricalInfluence,
+  VerticalPlacementOptions,
+  RowLimitMode,
+  ResolvedNodeHint,
+  ResolvedElectricalHints,
+  DeviceElectricalHint,
+  IgnoredElectricalHint,
+  LayoutDiagnostics,
+} from "./layout/electrical";
 
 // Scene + rendering
 export { buildScene } from "./scene";

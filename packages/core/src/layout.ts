@@ -19,6 +19,10 @@ import {
 } from "./layout/engine";
 import { parseSymbolSkin, type SymbolTable } from "./symbols/templates";
 import type { CompactionLevel, LayoutDirection, LayoutStrategy } from "./symbols/skin";
+import type {
+  ElectricalLayoutHints,
+  VerticalPlacementOptions,
+} from "./layout/electrical";
 
 export interface LayoutOptions {
   engine?: AnalogLayoutOptions["engine"];
@@ -39,6 +43,10 @@ export interface LayoutOptions {
   excludeKeys?: Set<string>;
   /** Reuse a parsed symbol table (the GUI parses it once). */
   tableOverride?: SymbolTable;
+  /** Precomputed DC operating-point hints (optional, serializable). */
+  electricalHints?: ElectricalLayoutHints;
+  /** Placement-stage vertical row budget (optional, independent of hints). */
+  verticalPlacement?: VerticalPlacementOptions;
 }
 
 export interface LayoutResult extends InteractiveLayoutResult {
@@ -109,6 +117,8 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
       : undefined,
     blocks: circuit.blocks,
     excludeKeys: options.excludeKeys,
+    electricalHints: options.electricalHints,
+    verticalPlacement: options.verticalPlacement,
   };
 
   const result = await runInteractiveLayout(circuit.devices, circuit.namedNets, table, elkOptions);

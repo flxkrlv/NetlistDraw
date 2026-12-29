@@ -33,6 +33,17 @@ import { computeJunctions, type PlacedEdge } from "./junctions";
 import { semanticLayout } from "./semantic";
 import { railKind, type AnalogStructure } from "./topology";
 import type { LayoutStrategy, LayoutDirection, CompactionLevel } from "../symbols/skin";
+import {
+  resolveElectricalHints,
+  validateVerticalPlacement,
+  operatingPointStatus,
+  deviceElectricalHint,
+  type ElectricalLayoutHints,
+  type VerticalPlacementOptions,
+  type LayoutDiagnostics,
+  type ResolvedElectricalHints,
+} from "./electrical";
+import { TreeRouter, type Access, type Tree } from "./treeRouter";
 
 // ── Public types ─────────────────────────────────────────────────
 
@@ -94,6 +105,8 @@ export interface InteractiveLayoutResult {
   /** ELK settings actually applied — same as requested unless ELK kept
    *  failing and the auto-degrade stepped them down. */
   applied?: { strategy: LayoutStrategy; direction: LayoutDirection; compaction: CompactionLevel };
+  /** Real, computed placement/electrical diagnostics (optional on legacy results). */
+  diagnostics?: LayoutDiagnostics;
 }
 
 export interface AnalogLayoutOptions {
@@ -137,6 +150,10 @@ export interface AnalogLayoutOptions {
   /** Block boundary pins (external nets of the currently-open region).
    *  Rendered as inputExt/outputExt pseudo-devices at the layout edges. */
   blockPins?: Array<{ netId: number; name: string; direction?: "input" | "output" }>;
+  /** Precomputed DC operating-point hints (serializable, optional). */
+  electricalHints?: ElectricalLayoutHints;
+  /** Placement-stage vertical row budget (optional, independent of hints). */
+  verticalPlacement?: VerticalPlacementOptions;
 }
 
 /**
@@ -548,6 +565,9 @@ export async function runInteractiveLayout(
   table: SymbolTable,
   opts: AnalogLayoutOptions = {},
 ): Promise<InteractiveLayoutResult> {
+  validateVerticalPlacement(opts.verticalPlacement);
+  const electrical = resolveElectricalHints(opts.electricalHints, devices, namedNets);
+  const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   if ((opts.engine ?? (opts.strategy ? "elk" : "auto")) !== "elk") {
     const layout = semanticLayout(devices, namedNets, table, opts);
     if (layout) return layout;
@@ -567,15 +587,17 @@ export async function runInteractiveLayout(
     const startCompaction = si === 0 ? requestedCompaction : Math.min(requestedCompaction, 2);
     for (let c = startCompaction; c >= 0; c--) {
       try {
+        const elkStarted = clock();
         const res = await elkInteractiveLayout(devices, namedNets, table, {
           ...opts,
           strategy: s,
           direction,
           compaction: c as CompactionLevel,
         });
+        const elkMs = clock() - elkStarted;
         res.applied = { strategy: s, direction, compaction: c as CompactionLevel };
         res.engine = "elk";
-        return res;
+        return finalizeNonSemanticLayout(res, devices, namedNets, table, opts, electrical, elkMs);
       } catch (err) {
         console.warn(
           `[interactiveAnalogLayout] ELK failed (strategy=${s}, compaction=${c}, direction=${direction}), degrading:`,
@@ -585,7 +607,473 @@ export async function runInteractiveLayout(
     }
   }
   console.warn("[interactiveAnalogLayout] all ELK settings failed — grid fallback");
-  return gridFallback(devices, namedNets, table, opts);
+  const grid = gridFallback(devices, namedNets, table, opts);
+  return finalizeNonSemanticLayout(grid, devices, namedNets, table, opts, electrical, 0);
+}
+
+/** Row cluster index for devices in an arbitrary (ELK/grid) placement. */
+function countDeviceRows(
+  devices: AnalogDevice[],
+  positions: Record<string, Point>,
+  sizes: Record<string, { w: number; h: number }>,
+): { rows: number; rowsByKey: Map<string, number>; clusters: number[] } {
+  const entries = devices
+    .map(d => {
+      const key = deviceKey(d);
+      const p = positions[key];
+      const s = sizes[key] ?? { w: 30, h: 40 };
+      return p ? { key, y: p.y + s.h / 2, h: s.h } : undefined;
+    })
+    .filter((e): e is { key: string; y: number; h: number } => !!e);
+  if (!entries.length) return { rows: 0, rowsByKey: new Map(), clusters: [] };
+  const avgH = entries.reduce((s, e) => s + e.h, 0) / entries.length;
+  const eps = Math.max(15, avgH * 0.35);
+  const sorted = [...entries].sort((a, b) => a.y - b.y || a.key.localeCompare(b.key));
+  const clusters: number[] = [];
+  const rowsByKey = new Map<string, number>();
+  let row = -1, last = -Infinity;
+  for (const e of sorted) {
+    if (row < 0 || e.y - last > eps) {
+      row++;
+      clusters.push(e.y);
+    }
+    rowsByKey.set(e.key, row);
+    last = e.y;
+  }
+  return { rows: row + 1, rowsByKey, clusters };
+}
+
+/** Apply OP rotations and the placement-stage row budget to an ELK/grid
+ * layout, then re-route because pin anchors moved. When neither feature is
+ * active the result is returned unchanged apart from computed diagnostics. */
+function finalizeNonSemanticLayout(
+  result: InteractiveLayoutResult,
+  devices: AnalogDevice[],
+  namedNets: Map<number, string>,
+  table: SymbolTable,
+  opts: AnalogLayoutOptions,
+  electrical: ResolvedElectricalHints,
+  baseMs: number,
+): InteractiveLayoutResult {
+  const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  const started = clock();
+  const positions = result.positions;
+  const sizes = result.sizes;
+  const diagnosticsWarnings = [...electrical.warnings];
+  const requestedRows = opts.verticalPlacement?.maxRows;
+  const rowMode = opts.verticalPlacement?.mode ?? "soft";
+
+  // OP rotations are graphical only and stay limited to two-terminal devices.
+  let opOrientations = 0;
+  let orientationsChanged = false;
+  let orientations: Record<string, DeviceOrientationLike> | undefined = result.orientations
+    ? { ...result.orientations } : undefined;
+  for (const d of devices) {
+    if (d.kind === "mos" || d.kind === "bjt_npn" || d.kind === "bjt_pnp") continue;
+    const key = deviceKey(d);
+    if (!positions[key]) continue;
+    const pe = deviceElectricalHint(d, electrical);
+    if (!pe?.decisive) continue;
+    opOrientations++;
+    const next = pe.orientation;
+    const prev = orientations?.[key];
+    const prevRot = prev?.rot ?? 0;
+    const prevFlip = prev?.flip ?? "none";
+    if (prevRot !== next.rot || prevFlip !== next.flip) orientationsChanged = true;
+    if (!prev || prevRot !== next.rot || prevFlip !== next.flip) {
+      orientations = orientations ?? {};
+      orientations[key] = next;
+    }
+  }
+  if (orientations) result.orientations = orientations;
+
+  // Row budget: reflow at row boundaries when the placement exceeds maxRows.
+  let rowLimitApplied = false;
+  let reflowed = false;
+  const before = countDeviceRows(devices, positions, sizes);
+  if (requestedRows !== undefined && before.rows > requestedRows) {
+    rowLimitApplied = true;
+    reflowed = reflowDeviceRows(result, devices, opts, requestedRows);
+    if (reflowed) repositionAuxiliaryNodes(result, devices, namedNets, opts);
+  }
+
+  let wiresUpdated = false;
+  if (orientationsChanged || reflowed) {
+    const wires = rerouteNonSemantic(result, devices, namedNets, table, opts);
+    if (wires) {
+      result.wires = wires;
+      let maxX = 0, maxY = 0;
+      for (const [key, p] of Object.entries(result.positions)) {
+        maxX = Math.max(maxX, p.x + (result.sizes[key]?.w ?? 30));
+        maxY = Math.max(maxY, p.y + (result.sizes[key]?.h ?? 40));
+      }
+      result.bbox = { width: maxX + 16, height: maxY + 16 };
+      wiresUpdated = true;
+    }
+  }
+  const after = countDeviceRows(devices, result.positions, result.sizes);
+  const rowLimitSatisfied = requestedRows === undefined || after.rows <= requestedRows;
+  const strictFailure = requestedRows !== undefined && rowMode === "strict" && !rowLimitSatisfied;
+  if (strictFailure) diagnosticsWarnings.push(`Strict row limit ${requestedRows} could not be satisfied (actual ${after.rows}).`);
+  const placementMs = baseMs + (clock() - started);
+  const backend = result.engine === "grid" ? "grid" : result.usedFallback ? "grid" : "elk";
+  const diagnostics: LayoutDiagnostics = {
+    strategy: electrical.active ? (backend === "grid" ? "Grid + OP" : "ELK + OP") : (backend === "grid" ? "Grid" : "ELK"),
+    operatingPoint: operatingPointStatus(opts.electricalHints, electrical),
+    backend,
+    mappedNets: electrical.mappedNets,
+    totalNets: electrical.totalNets,
+    usableHints: electrical.usableHints,
+    ignoredHints: electrical.ignoredHints,
+    ignored: electrical.ignored,
+    influence: electrical.active ? electrical.influence : undefined,
+    requestedRows,
+    actualRows: after.rows,
+    rowLimitMode: requestedRows !== undefined ? rowMode : undefined,
+    rowLimitSatisfied,
+    rowLimitApplied,
+    rowViolations: requestedRows === undefined ? 0 : Math.max(0, after.rows - requestedRows),
+    opOrientations,
+    opOrderingRelations: 0,
+    semanticGroups: 0,
+    semanticGroupsPreserved: 0,
+    placementMs,
+    routingMs: wiresUpdated ? clock() - started : 0,
+    warnings: diagnosticsWarnings,
+    confidenceWarnings: electrical.confidenceWarnings,
+    ...(strictFailure ? { strictFailure: true } : {}),
+  };
+  result.diagnostics = diagnostics;
+  return result;
+}
+
+/** Fold an over-tall arbitrary placement into horizontal chunks at whole-row
+ * boundaries. Locked devices stay untouched at their stored positions. */
+function reflowDeviceRows(
+  result: InteractiveLayoutResult,
+  devices: AnalogDevice[],
+  opts: AnalogLayoutOptions,
+  maxRows: number,
+): boolean {
+  const { positions, sizes } = result;
+  const locked = opts.excludeKeys ?? new Set<string>();
+  const movable = devices.filter(d => positions[deviceKey(d)] && !locked.has(deviceKey(d)));
+  if (movable.length < 2) return false;
+  const rowInfo = countDeviceRows(movable, positions, sizes);
+  if (rowInfo.rows <= maxRows) return false;
+
+  // Column clusters by x centre preserve the existing left-to-right branches.
+  const entries = movable.map(d => {
+    const key = deviceKey(d);
+    const p = positions[key];
+    const s = sizes[key] ?? { w: 30, h: 40 };
+    return { key, cx: p.x + s.w / 2, cy: p.y + s.h / 2, w: s.w, h: s.h };
+  });
+  const avgW = entries.reduce((s, e) => s + e.w, 0) / entries.length;
+  const avgH = entries.reduce((s, e) => s + e.h, 0) / entries.length;
+  const xEps = Math.max(20, avgW * 0.6);
+  const sortedX = [...entries].sort((a, b) => a.cx - b.cx || a.key.localeCompare(b.key));
+  const colOf = new Map<string, number>();
+  let col = -1, lastX = -Infinity;
+  for (const e of sortedX) {
+    if (col < 0 || e.cx - lastX > xEps) col++;
+    colOf.set(e.key, col);
+    lastX = e.cx;
+  }
+  const columns = col + 1;
+  const levels = [...new Set(rowInfo.rowsByKey.values())].sort((a, b) => a - b);
+  const rowIndex = new Map(levels.map((v, i) => [v, i]));
+
+  const pitch = Math.max(180, Math.ceil((145 + (opts.nodeNode ?? 35)) / 20) * 20);
+  const height = Math.max(120, Math.ceil((110 + (opts.betweenLayers ?? 5)) / 10) * 10);
+  let originX = 60;
+  let originY = 60;
+  if (locked.size) {
+    let maxRight = -Infinity, minTop = Infinity;
+    for (const key of locked) {
+      const p = positions[key];
+      if (!p) continue;
+      maxRight = Math.max(maxRight, p.x + (sizes[key]?.w ?? 30));
+      minTop = Math.min(minTop, p.y);
+    }
+    if (Number.isFinite(maxRight)) originX = Math.ceil((maxRight + 100) / 10) * 10;
+    if (Number.isFinite(minTop)) originY = Math.floor(minTop / 10) * 10;
+  }
+  // Chunk-major emission: each chunk is a horizontal band of columns, so a
+  // long vertical chain is read left-to-right across chunk blocks.
+  const maxChunk = Math.max(...entries.map(e => Math.floor(rowIndex.get(rowInfo.rowsByKey.get(e.key)!)! / maxRows)));
+  const byCol = new Map<number, typeof entries>();
+  for (const e of entries) {
+    const list = byCol.get(colOf.get(e.key)!) ?? [];
+    list.push(e);
+    byCol.set(colOf.get(e.key)!, list);
+  }
+  for (const list of byCol.values()) list.sort((a, b) => rowInfo.rowsByKey.get(a.key)! - rowInfo.rowsByKey.get(b.key)! || a.key.localeCompare(b.key));
+  let outCol = 0;
+  for (let chunk = 0; chunk <= maxChunk; chunk++) {
+    for (let c = 0; c < columns; c++) {
+      const list = byCol.get(c) ?? [];
+      const chunkEntries = list.filter(e => Math.floor(rowIndex.get(rowInfo.rowsByKey.get(e.key)!)! / maxRows) === chunk);
+      if (!chunkEntries.length) continue;
+      // Keep one device per row per emitted column; duplicate rows become
+      // adjacent sub-columns rather than overlapping.
+      const byRow = new Map<number, typeof entries>();
+      for (const e of chunkEntries) {
+        const row = rowIndex.get(rowInfo.rowsByKey.get(e.key)!)! % maxRows;
+        const group = byRow.get(row) ?? [];
+        group.push(e);
+        byRow.set(row, group);
+      }
+      const maxParallel = Math.max(...[...byRow.values()].map(g => g.length));
+      for (let pass = 0; pass < maxParallel; pass++) {
+        const slot = chunkEntries.filter(e => {
+          const row = rowIndex.get(rowInfo.rowsByKey.get(e.key)!)! % maxRows;
+          const group = byRow.get(row)!;
+          return group[pass] === e;
+        }).sort((a, b) => rowInfo.rowsByKey.get(a.key)! - rowInfo.rowsByKey.get(b.key)!);
+        if (!slot.length) continue;
+        const x = originX + outCol * pitch;
+        outCol++;
+        for (const e of slot) {
+          const row = rowIndex.get(rowInfo.rowsByKey.get(e.key)!)! % maxRows;
+          const s = sizes[e.key] ?? { w: 30, h: 40 };
+          positions[e.key] = {
+            x: Math.round(x + (pitch - s.w) / 2),
+            y: Math.round(originY + row * height + (height - s.h) / 2),
+          };
+        }
+      }
+    }
+  }
+  return true;
+}
+
+/** Re-anchor power/io/block-pin/block nodes around a reflowed device area. */
+function repositionAuxiliaryNodes(
+  result: InteractiveLayoutResult,
+  devices: AnalogDevice[],
+  namedNets: Map<number, string>,
+  opts: AnalogLayoutOptions,
+) {
+  const { positions, sizes } = result;
+  const deviceKeys = new Set(devices.map(deviceKey));
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const key of deviceKeys) {
+    const p = positions[key];
+    if (!p) continue;
+    const s = sizes[key] ?? { w: 30, h: 40 };
+    minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x + s.w); maxY = Math.max(maxY, p.y + s.h);
+  }
+  if (!Number.isFinite(minX)) return;
+  const netCenters = new Map<number, Point[]>();
+  for (const d of devices) {
+    const p = positions[deviceKey(d)];
+    if (!p) continue;
+    const s = sizes[deviceKey(d)] ?? { w: 30, h: 40 };
+    for (const t of d.terminals) {
+      if (t.netId < 0) continue;
+      const list = netCenters.get(t.netId) ?? [];
+      list.push({ x: p.x + s.w / 2, y: p.y + s.h / 2 });
+      netCenters.set(t.netId, list);
+    }
+  }
+  const anchorOf = (netId: number, fallbackX: number, fallbackY: number): Point => {
+    const list = netCenters.get(netId);
+    if (!list?.length) return { x: fallbackX, y: fallbackY };
+    return {
+      x: (Math.min(...list.map(p => p.x)) + Math.max(...list.map(p => p.x))) / 2,
+      y: (Math.min(...list.map(p => p.y)) + Math.max(...list.map(p => p.y))) / 2,
+    };
+  };
+  for (const power of powerDevices(devices, namedNets, opts)) {
+    const key = deviceKey(power);
+    if (!(key in positions)) continue;
+    const net = power.terminals[0].netId;
+    const low = railKind(namedNets.get(net) ?? "", opts) === "gnd";
+    const c = anchorOf(net, (minX + maxX) / 2, low ? maxY : minY);
+    const x = Math.round(c.x / 10) * 10;
+    const y = low ? maxY + 50 : minY - 50;
+    positions[key] = { x: x - 10, y: y + (low ? 25 : -40) };
+    sizes[key] = { w: 20, h: 30 };
+  }
+  for (const io of ioNetList(devices, namedNets, opts)) {
+    const key = `io:${io.netId}`;
+    if (!(key in positions)) continue;
+    const c = anchorOf(io.netId, maxX + 80, (minY + maxY) / 2);
+    positions[key] = { x: Math.round((maxX + 80) / 10) * 10, y: Math.round(c.y / 10) * 10 - 10 };
+    sizes[key] = { w: 30, h: 20 };
+  }
+  for (const bp of opts.blockPins ?? []) {
+    const key = `bp:${bp.netId}`;
+    if (!(key in positions)) continue;
+    const isInput = bp.direction === "input";
+    const c = anchorOf(bp.netId, (minX + maxX) / 2, (minY + maxY) / 2);
+    positions[key] = {
+      x: Math.round((isInput ? minX - 100 : maxX + 70) / 10) * 10,
+      y: Math.round(c.y / 10) * 10 - 10,
+    };
+    sizes[key] = { w: 30, h: 20 };
+  }
+  if (opts.blocks?.length) {
+    const x = Math.round((maxX + 160) / 10) * 10;
+    let y = Math.round(minY / 10) * 10;
+    for (const block of opts.blocks) {
+      const key = `blk:${block.regionId}`;
+      if (!(key in positions)) continue;
+      const size = blockSize(block);
+      positions[key] = { x, y };
+      sizes[key] = size;
+      y += size.h + 60;
+    }
+  }
+}
+
+/** Re-route every net after an OP rotation or row reflow using the same
+ * local obstacle-aware router as the grid fallback. */
+function rerouteNonSemantic(
+  result: InteractiveLayoutResult,
+  devices: AnalogDevice[],
+  namedNets: Map<number, string>,
+  table: SymbolTable,
+  opts: AnalogLayoutOptions,
+): Map<number, WireData> | undefined {
+  const { positions, sizes } = result;
+  const orientations = result.orientations ?? {};
+  type PostAccess = Access & { anchor: AnchorInfo };
+  const accesses = new Map<number, PostAccess[]>();
+  const add = (netId: number, info: PostAccess) => {
+    if (netId < 0) return;
+    const list = accesses.get(netId) ?? [];
+    list.push(info);
+    accesses.set(netId, list);
+  };
+  const snap = (n: number) => Math.round(n / 10) * 10;
+  for (const d of devices) {
+    const key = deviceKey(d);
+    const pos = positions[key];
+    const template = templateForDevice(table, d);
+    if (!pos || !template) continue;
+    const o = orientations[key];
+    const w = template.width, h = template.height;
+    const cx = pos.x + w / 2, cy = pos.y + h / 2;
+    for (const t of d.terminals) {
+      if (t.netId < 0) continue;
+      if (t.name.toUpperCase() === "B" && opts.hiddenMosBulkTerminals?.has(`${key}\u0000B`)) continue;
+      const local = pinForTerminal(d, t.name, template);
+      if (!local) continue;
+      const tp = transformPin(local, w, h, o);
+      const pin = { x: pos.x + tp.dx, y: pos.y + tp.dy };
+      const end = Math.abs(pin.x - cx) < 0.01
+        ? { x: snap(cx), y: snap(cy + Math.sign(pin.y - cy || 1) * 30) }
+        : { x: snap(cx + Math.sign(pin.x - cx) * (local.position === "left" ? 40 : 20)), y: snap(cy) };
+      add(t.netId, {
+        key, terminal: t.name, pin, end,
+        anchor: { point: pin, deviceKey: key, terminal: t.name },
+      });
+    }
+  }
+  const deviceObstacles = Object.entries(positions).map(([key, p]) =>
+    deviceObstacle(p, sizes[key] ?? { w: 30, h: 40 }, orientations[key]),
+  );
+  let minBoxY = Infinity, maxBoxY = -Infinity;
+  for (const b of deviceObstacles) { minBoxY = Math.min(minBoxY, b.y); maxBoxY = Math.max(maxBoxY, b.y + b.h); }
+  const railTop = Number.isFinite(minBoxY) ? Math.floor((minBoxY - 60) / 10) * 10 : 0;
+  const railBottom = Number.isFinite(maxBoxY) ? Math.ceil((maxBoxY + 60) / 10) * 10 : 0;
+  for (const power of powerDevices(devices, namedNets, opts)) {
+    const key = deviceKey(power);
+    const pos = positions[key];
+    if (!pos) continue;
+    const low = railKind(namedNets.get(power.terminals[0].netId) ?? "", opts) === "gnd";
+    const pin = { x: snap(pos.x + 10), y: pos.y + (low ? -15 : 30) };
+    const end = { x: pin.x, y: low ? railBottom : railTop };
+    add(power.terminals[0].netId, {
+      key, terminal: "PLUS", pin, end,
+      anchor: { point: pin, deviceKey: key, terminal: "PLUS" },
+    });
+  }
+  for (const io of ioNetList(devices, namedNets, opts)) {
+    const key = `io:${io.netId}`;
+    const pos = positions[key];
+    if (!pos) continue;
+    const pin = { x: snap(pos.x + 30), y: snap(pos.y + 10) };
+    const end = { x: pin.x + 20, y: pin.y };
+    add(io.netId, {
+      key, terminal: "Y", pin, end,
+      anchor: { point: pin, deviceKey: key, terminal: "Y" },
+    });
+  }
+  for (const bp of opts.blockPins ?? []) {
+    const key = `bp:${bp.netId}`;
+    const pos = positions[key];
+    if (!pos) continue;
+    const isInput = bp.direction === "input";
+    const pin = { x: snap(pos.x + (isInput ? 0 : 30)), y: snap(pos.y + 10) };
+    const end = { x: pin.x + (isInput ? -20 : 20), y: pin.y };
+    add(bp.netId, {
+      key, terminal: isInput ? "A" : "Y", pin, end,
+      anchor: { point: pin, deviceKey: key, terminal: isInput ? "A" : "Y" },
+    });
+  }
+  for (const block of opts.blocks ?? []) {
+    const key = `blk:${block.regionId}`;
+    const pos = positions[key];
+    if (!pos) continue;
+    for (const port of blockPorts(block)) {
+      if (port.netId < 0) continue;
+      const pin = { x: pos.x + port.x, y: pos.y + port.y };
+      const end = { x: snap(pin.x + (port.side === "WEST" ? -20 : 20)), y: snap(pin.y) };
+      add(port.netId, {
+        key, terminal: port.pid, pin, end,
+        anchor: { point: pin, deviceKey: key, terminal: port.pid },
+      });
+    }
+  }
+  // Prefer the lattice tree router (orthogonal, junction-aware) when all
+  // escape points lie on the 10-unit grid; otherwise use the local router.
+  let gridMin = { x: Infinity, y: Infinity }, gridMax = { x: -Infinity, y: -Infinity };
+  for (const list of accesses.values()) for (const a of list) {
+    for (const p of [a.pin, a.end]) {
+      gridMin.x = Math.min(gridMin.x, p.x); gridMin.y = Math.min(gridMin.y, p.y);
+      gridMax.x = Math.max(gridMax.x, p.x); gridMax.y = Math.max(gridMax.y, p.y);
+    }
+  }
+  let aligned = Number.isFinite(gridMin.x);
+  for (const list of accesses.values()) for (const a of list) {
+    if (a.end.x % 10 !== 0 || a.end.y % 10 !== 0) aligned = false;
+  }
+  if (aligned) {
+    const min = { x: Math.floor((gridMin.x - 100) / 10) * 10, y: Math.floor((gridMin.y - 100) / 10) * 10 };
+    const max = { x: Math.ceil((gridMax.x + 100) / 10) * 10, y: Math.ceil((gridMax.y + 100) / 10) * 10 };
+    const trees: Tree[] = [];
+    for (const [net, list] of accesses) {
+      const clean = list.filter((a, i, arr) =>
+        arr.findIndex(b => Math.abs(a.pin.x - b.pin.x) < 0.5 && Math.abs(a.pin.y - b.pin.y) < 0.5) === i);
+      if (clean.length < 2) continue;
+      const rail = railKind(namedNets.get(net) ?? "", opts)
+        ? clean.find(a => Math.abs(a.pin.x - a.end.x) < 0.01)
+        : undefined;
+      trees.push({ net, pins: clean, railY: rail ? rail.end.y : undefined });
+    }
+    const router = new TreeRouter(min, max, 10);
+    for (const b of deviceObstacles) router.box(b.x, b.y, b.x + b.w, b.y + b.h);
+    const routed = router.route(trees, false) ?? router.route(trees, true);
+    if (routed) return routed;
+  }
+  const wires = new Map<number, WireData>();
+  for (const [netId, list] of accesses) {
+    const clean = list.map(a => a.anchor).filter((a, i, arr) =>
+      arr.findIndex(b => Math.abs(a.point.x - b.point.x) < 0.5 && Math.abs(a.point.y - b.point.y) < 0.5) === i);
+    if (clean.length < 2) continue;
+    const wire = routeNetLocal(clean, deviceObstacles);
+    for (const edge of wire.edges ?? []) {
+      edge.netId = netId;
+      edge.id = `${netId}:${edge.id}`;
+    }
+    wire.junctions = computeJunctions([{ id: String(netId), netId, polylines: wire.polylines }]);
+    wires.set(netId, wire);
+  }
+  return wires;
 }
 
 /** Build (but do not run) the ELK graph for the interactive layout.

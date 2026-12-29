@@ -1,6 +1,12 @@
 import type { AnalogDevice } from "../model/types";
 import type { AnalogLayoutOptions, DeviceOrientationLike, Point } from "./engine";
 import { indexBy, railKind, transistor, type AnalogStructure } from "./topology";
+import {
+  deviceElectricalHint,
+  type DeviceElectricalHint,
+  type ResolvedElectricalHints,
+  type RowLimitMode,
+} from "./electrical";
 
 /** A potential union-find. An equation y(b) - y(a) = delta is accepted
  * unless a higher-priority path already relates the two devices. */
@@ -25,8 +31,33 @@ class Ranks {
   }
 }
 
+export interface PlacementStats {
+  /** Distinct device row levels in the final placement. */
+  actualRows: number;
+  requestedRows?: number;
+  rowLimitMode?: RowLimitMode;
+  rowLimitSatisfied: boolean;
+  rowLimitApplied: boolean;
+  rowViolations: number;
+  /** Devices whose graphical orientation was chosen from OP hints. */
+  opOrientations: number;
+  /** Conduction-stack ordering relations confirmed by OP hints. */
+  opOrderingRelations: number;
+  semanticGroups: number;
+  semanticGroupsPreserved: number;
+}
+
+export interface PlacementResult {
+  centers: Map<string, Point>;
+  orientations: Record<string, DeviceOrientationLike>;
+  pitch: number;
+  height: number;
+  stats: PlacementStats;
+}
+
 export function placeBranches(devices: AnalogDevice[], names: Map<number, string>,
-  matches: AnalogStructure[], opts: AnalogLayoutOptions) {
+  matches: AnalogStructure[], opts: AnalogLayoutOptions,
+  electrical?: ResolvedElectricalHints): PlacementResult {
   // A testbench may supply a pass device and its mirror from an input
   // voltage rather than a named rail. This hint affects only placement.
   const feeds = new Set(devices.filter(d => d.kind === "voltage_source" &&
@@ -38,16 +69,29 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
   const rail = (id: number) => railKind(names.get(id) ?? "", opts) ?? (feeds.has(id) ? "vcc" : undefined);
   const orientations: Record<string, DeviceOrientationLike> = {};
   const rows = new Ranks();
+  const opRelations = new Set<string>();
+  let opOrientations = 0;
   const parts = devices.map(d => {
     const key = d.instanceName ?? d.id;
     const t = transistor(d);
+    const pe = t ? undefined : deviceElectricalHint(d, electrical);
     let top = t?.top ?? d.terminals[0].netId;
     let bottom = t?.bottom ?? d.terminals[1].netId;
-    if (!t && bottom !== top && (rail(bottom) === "vcc" || (rail(top) === "gnd" && !rail(bottom)))) {
+    let opApplied = false;
+    if (pe?.decisive) {
+      // Electrical hints only choose the graphical rotation and which
+      // principal terminal leads the branch. Terminal IDs, nets, models and
+      // device polarity are never modified.
+      top = pe.topNetId;
+      bottom = pe.bottomNetId;
+      orientations[key] = pe.orientation;
+      opApplied = true;
+      opOrientations++;
+    } else if (!t && bottom !== top && (rail(bottom) === "vcc" || (rail(top) === "gnd" && !rail(bottom)))) {
       [top, bottom] = [bottom, top];
       orientations[key] = { rot: 180, flip: "none" };
     }
-    return { key, t, top, bottom, kind: d.kind, y: 0 };
+    return { key, t, pe, opApplied, top, bottom, kind: d.kind, y: 0 };
   }).sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true }));
   type Part = typeof parts[number];
   const part = new Map(parts.map(p => [p.key, p]));
@@ -101,6 +145,9 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
     for (const a of above) for (const b of below) {
       if (tails.has(a.key) || tails.has(b.key)) continue;
       stack(a.key, b.key, a.t && b.t ? 7 : a.kind === "capacitor" || b.kind === "capacitor" ? 2 : 5);
+      if (electrical?.nodes.has(net) && (a.opApplied || b.opApplied)) {
+        opRelations.add(`${a.key}>${b.key}`);
+      }
     }
   }
   constraints.sort((a, b) => b.weight - a.weight);
@@ -197,43 +244,155 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
   const pitch = Math.max(180, Math.ceil((145 + (opts.nodeNode ?? 35)) / 20) * 20);
   const height = Math.max(120, Math.ceil((110 + (opts.betweenLayers ?? 5)) / 10) * 10);
   const centers = new Map<string, Point>();
-  let col = 0;
-  // On large schematics, pack nearby branch groups in a skyline. Local
-  // constraints travel intact with each group; short stacks fill the gaps
-  // left by longer ones instead of inheriting the global longest path.
-  const limit = columns.length > 14
-    ? Math.max(...groups.map(g => g.length), Math.ceil(Math.sqrt(parts.length * height / pitch) * 1.25)) : 0;
-  const skyline = Array<number>(limit).fill(0);
-  const placed = new Map<Band, number>();
-  for (const g of groups) {
-    let row = 0;
-    if (limit) {
-      const levels = g.flat().map(p => p.y);
-      for (const [k, pair] of tails) if (bandOf(pair[0]) === g) levels.push(part.get(k)!.y);
-      const low = Math.min(...levels), high = Math.max(...levels);
-      let best = Infinity;
-      const links = flows.filter(f => (f.a === g && placed.has(f.b)) || (f.b === g && placed.has(f.a)));
-      for (let x = 0; x <= limit - g.length; x++) {
-        const y = Math.max(...skyline.slice(x, x + g.length));
-        const span = links.reduce((s, f) => s + Math.abs(x - placed.get(f.a === g ? f.b : f.a)!), 0);
-        const score = y + span / Math.max(1, links.length);
-        if (score < best) { col = x; row = y - low; best = score; }
+  const requestedRows = opts.verticalPlacement?.maxRows;
+  const rowLimitMode: RowLimitMode = opts.verticalPlacement?.mode ?? "soft";
+  const levelValues = [...new Set(parts.map(p => p.y))].sort((a, b) => a - b);
+  const baselineRows = levelValues.length;
+  const reflow = requestedRows !== undefined && baselineRows > requestedRows;
+  if (reflow) {
+    // Placement-stage vertical budget: fold long columns into successive
+    // horizontal chunks at whole-row boundaries, preserving semantic bands
+    // (mirror/pair columns stay adjacent inside each chunk).
+    const levelIndex = new Map(levelValues.map((y, i) => [y, i]));
+    const max = requestedRows!;
+    let col = 0;
+    const tailByPair = new Map<string, string>();
+    for (const [tail, pair] of tails) {
+      if (!tailKeys.has(tail)) continue;
+      for (const member of pair) tailByPair.set(member, tail);
+    }
+    const placedTails = new Set<string>();
+    for (const g of groups) {
+      type Entry = { key: string; row: number };
+      const chunks = new Map<number, {
+        columns: Map<number, Entry[]>;
+        tails: Array<{ key: string; row: number }>;
+      }>();
+      const chunkOf = (key: string, y: number): {
+        chunk: number;
+        row: number;
+        c: { columns: Map<number, Entry[]>; tails: Array<{ key: string; row: number }> };
+      } => {
+        const level = levelIndex.get(y)!;
+        const chunk = Math.floor(level / max);
+        const row = level % max;
+        const c = chunks.get(chunk) ?? { columns: new Map<number, Entry[]>(), tails: [] };
+        chunks.set(chunk, c);
+        return { chunk, row, c };
+      };
+      for (const [colIdx, c] of g.entries()) {
+        for (const p of c) {
+          const { c: cc, row } = chunkOf(p.key, p.y);
+          const list = cc.columns.get(colIdx) ?? [];
+          list.push({ key: p.key, row });
+          cc.columns.set(colIdx, list);
+        }
       }
-      placed.set(g, col);
-      skyline.fill(row + high + 1, col, col + g.length);
+      for (const c of g) {
+        for (const p of c) {
+          const tail = tailByPair.get(p.key);
+          if (tail && !placedTails.has(tail)) {
+            // Attach the tail once, using its own folded row.
+            const tp = part.get(tail)!;
+            const { c: cc, row, chunk } = chunkOf(tail, tp.y);
+            const pair = tails.get(tail)!;
+            const pairLevels = pair.map(k => levelIndex.get(part.get(k)!.y)!);
+            const pairChunk = Math.floor(Math.min(...pairLevels) / max);
+            if (chunk === pairChunk) continue; // placed at pair midpoint below
+            cc.tails.push({ key: tail, row });
+            placedTails.add(tail);
+          }
+        }
+      }
+      const chunkKeys = [...chunks.keys()].sort((a, b) => a - b);
+      for (const chunk of chunkKeys) {
+        const cc = chunks.get(chunk)!;
+        const colKeys = [...cc.columns.keys()].sort((a, b) => a - b);
+        for (const colIdx of colKeys) {
+          const entries = cc.columns.get(colIdx)!;
+          entries.sort((a, b) => a.row - b.row || a.key.localeCompare(b.key, "en", { numeric: true }));
+          const x = col * pitch;
+          col++;
+          for (const e of entries) centers.set(e.key, { x, y: e.row * height });
+        }
+        for (const tail of cc.tails) {
+          const x = col * pitch;
+          col++;
+          centers.set(tail.key, { x, y: tail.row * height });
+          placedTails.add(tail.key);
+        }
+        // Tails whose pair lives in this chunk sit centred below the pair.
+        for (const [tailKey, pair] of tails) {
+          if (!tailKeys.has(tailKey) || placedTails.has(tailKey)) continue;
+          if (!pair.every(k => centers.has(k))) continue;
+          const pairCenters = pair.map(k => centers.get(k)!);
+          const tp = part.get(tailKey)!;
+          const level = levelIndex.get(tp.y)!;
+          const chunkOfTail = Math.floor(level / max);
+          const pairLevels = pair.map(k => levelIndex.get(part.get(k)!.y)!);
+          const pairChunk = Math.floor(Math.min(...pairLevels) / max);
+          if (chunkOfTail !== pairChunk || chunkOfTail !== chunk) continue;
+          centers.set(tailKey, {
+            x: (Math.min(...pairCenters.map(p => p.x)) + Math.max(...pairCenters.map(p => p.x))) / 2,
+            y: (level % max) * height,
+          });
+          placedTails.add(tailKey);
+        }
+      }
     }
-    for (const c of g) {
-      for (const p of c) centers.set(p.key, { x: col * pitch, y: (row + p.y) * height });
-      col++;
+    for (const k of tailKeys) {
+      if (centers.has(k)) continue;
+      const [a, b] = tails.get(k)!;
+      const l = centers.get(a), r = centers.get(b);
+      const p = part.get(k)!;
+      if (l && r) {
+        centers.set(k, {
+          x: (l.x + r.x) / 2,
+          y: (levelIndex.get(p.y)! % max) * height,
+        });
+      }
     }
-  }
-  for (const k of tailKeys) {
-    const [a, b] = tails.get(k)!;
-    const l = centers.get(a)!, r = centers.get(b)!;
-    centers.set(k, { x: (l.x + r.x) / 2, y: l.y + (part.get(k)!.y - part.get(a)!.y) * height });
+  } else {
+    let col = 0;
+    // On large schematics, pack nearby branch groups in a skyline. Local
+    // constraints travel intact with each group; short stacks fill the gaps
+    // left by longer ones instead of inheriting the global longest path.
+    const limit = columns.length > 14
+      ? Math.max(...groups.map(g => g.length), Math.ceil(Math.sqrt(parts.length * height / pitch) * 1.25)) : 0;
+    const skyline = Array<number>(limit).fill(0);
+    const placed = new Map<Band, number>();
+    for (const g of groups) {
+      let row = 0;
+      if (limit) {
+        const levels = g.flat().map(p => p.y);
+        for (const [k, pair] of tails) if (bandOf(pair[0]) === g) levels.push(part.get(k)!.y);
+        const low = Math.min(...levels), high = Math.max(...levels);
+        let best = Infinity;
+        const links = flows.filter(f => (f.a === g && placed.has(f.b)) || (f.b === g && placed.has(f.a)));
+        for (let x = 0; x <= limit - g.length; x++) {
+          const y = Math.max(...skyline.slice(x, x + g.length));
+          const span = links.reduce((s, f) => s + Math.abs(x - placed.get(f.a === g ? f.b : f.a)!), 0);
+          const score = y + span / Math.max(1, links.length);
+          if (score < best) { col = x; row = y - low; best = score; }
+        }
+        placed.set(g, col);
+        skyline.fill(row + high + 1, col, col + g.length);
+      }
+      for (const c of g) {
+        for (const p of c) centers.set(p.key, { x: col * pitch, y: (row + p.y) * height });
+        col++;
+      }
+    }
+    for (const k of tailKeys) {
+      const [a, b] = tails.get(k)!;
+      const l = centers.get(a)!, r = centers.get(b)!;
+      centers.set(k, { x: (l.x + r.x) / 2, y: l.y + (part.get(k)!.y - part.get(a)!.y) * height });
+    }
   }
   const flip = (key: string, right: boolean) => {
-    if (right) orientations[key] = { rot: 0, flip: "h" };
+    const existing = orientations[key];
+    if (right) orientations[key] = { rot: existing?.rot ?? 0, flip: "h" };
+    else if (existing && existing.rot) orientations[key] = { rot: existing.rot, flip: "none" };
     else delete orientations[key];
   };
   for (const { devices: keys, kind } of matches) {
@@ -247,5 +406,76 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
     flip(a, reverse);
     flip(b, !reverse);
   }
-  return { centers, orientations, pitch, height };
+  const actualRows = centers.size
+    ? new Set(devices.map(d => Math.round(centers.get(d.instanceName ?? d.id)!.y))).size
+    : 0;
+  const rowLimitSatisfied = requestedRows === undefined || actualRows <= requestedRows;
+  const semanticGroups = matches.length;
+  const semanticGroupsPreserved = countPreservedGroups(matches, centers);
+  return {
+    centers, orientations, pitch, height,
+    stats: {
+      actualRows,
+      requestedRows,
+      rowLimitMode: requestedRows !== undefined ? rowLimitMode : undefined,
+      rowLimitSatisfied,
+      rowLimitApplied: reflow,
+      rowViolations: requestedRows === undefined ? 0 : Math.max(0, actualRows - requestedRows),
+      opOrientations,
+      opOrderingRelations: opRelations.size,
+      semanticGroups,
+      semanticGroupsPreserved,
+    },
+  };
+}
+
+/** Check that recognized analog structures survived placement (alignment of
+ * pairs/mirrors and relative order of stacks; folded chains may advance
+ * horizontally into the next row-budget chunk). */
+function countPreservedGroups(matches: AnalogStructure[], centers: Map<string, Point>): number {
+  const y = (k: string) => centers.get(k)?.y;
+  const x = (k: string) => centers.get(k)?.x;
+  const aligned = (keys: string[]) => {
+    if (!keys.length || keys.some(k => y(k) === undefined)) return false;
+    return keys.every(k => Math.abs(y(k)! - y(keys[0])!) < 1);
+  };
+  const ordered = (a: string, b: string) => {
+    const ya = y(a), yb = y(b), xa = x(a), xb = x(b);
+    if (ya === undefined || yb === undefined || xa === undefined || xb === undefined) return false;
+    return ya < yb - 1 || (xa < xb - 1 && ya >= yb - 1);
+  };
+  let count = 0;
+  for (const m of matches) {
+    const keys = m.devices;
+    if (keys.some(k => !centers.has(k))) continue;
+    let ok = true;
+    switch (m.kind) {
+      case "diode-connected":
+        ok = true;
+        break;
+      case "differential-pair":
+        ok = aligned(keys.slice(0, 2));
+        if (ok && keys[2]) {
+          const pairX = Math.min(x(keys[0])!, x(keys[1])!);
+          ok = y(keys[2])! > y(keys[0])! || x(keys[2])! > pairX + 1;
+        }
+        break;
+      case "active-load":
+        ok = aligned(keys.slice(0, 2)) && aligned(keys.slice(2, 4)) && !aligned([keys[0], keys[2]]);
+        break;
+      case "current-mirror":
+      case "cascode-mirror":
+      case "cross-coupled":
+      case "shared-bias":
+        ok = aligned(keys);
+        break;
+      case "cascode":
+      case "inverter":
+      case "gain-stage":
+        ok = keys.length === 2 ? ordered(keys[0], keys[1]) : keys.slice(1).every((k, i) => ordered(keys[i], k));
+        break;
+    }
+    if (ok) count++;
+  }
+  return count;
 }

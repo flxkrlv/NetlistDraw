@@ -5,6 +5,14 @@ import { blockPorts, blockSize, deviceKey, ioNetList, powerDevices, transformPin
 import { indexBy, railKind, recognizeAnalogStructures, transistor } from "./topology";
 import { placeBranches } from "./placement";
 import { TreeRouter, type Access, type Tree } from "./treeRouter";
+import {
+  resolveElectricalHints,
+  validateVerticalPlacement,
+  operatingPointStatus,
+  type LayoutDiagnostics,
+} from "./electrical";
+
+const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 type Box = [number, number, number, number];
 const snap = (n: number) => 10 * Math.round(n / 10);
@@ -13,14 +21,19 @@ const snap = (n: number) => 10 * Math.round(n / 10);
  * reflection changes the latter but must never jog a continuous branch. */
 export function semanticLayout(devices: AnalogDevice[], names: Map<number, string>, table: SymbolTable,
   opts: AnalogLayoutOptions): InteractiveLayoutResult | undefined {
+  validateVerticalPlacement(opts.verticalPlacement);
   const blocks = opts.blocks ?? [];
   if ((!devices.length && !blocks.length) || opts.blockPins?.length || opts.excludeKeys?.size
     || (opts.direction && opts.direction !== "DOWN") || devices.some(d => d.terminals.length < 2)) return;
   if ([opts.nodeNode, opts.betweenLayers].some(gap => gap !== undefined &&
     (!Number.isFinite(gap) || gap > 5000))) return;
+  const electrical = resolveElectricalHints(opts.electricalHints, devices, names);
   const structures = recognizeAnalogStructures(devices, names, opts);
-  if (!blocks.length && opts.engine !== "semantic" && opts.rails !== "distributed" && !devices.some(transistor)) return;
-  const { centers, orientations, pitch } = placeBranches(devices, names, structures, opts);
+  if (!blocks.length && opts.engine !== "semantic" && opts.rails !== "distributed" && !devices.some(transistor)
+    && !opts.verticalPlacement?.maxRows && !electrical.active) return;
+  const startedAt = clock();
+  const placed = placeBranches(devices, names, structures, opts, electrical);
+  const { centers, orientations, pitch, stats } = placed;
   const positions: Record<string, Point> = {};
   const sizes: InteractiveLayoutResult["sizes"] = {};
   const accesses = new Map<number, Access[]>();
@@ -173,13 +186,45 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
   const min = { x: Math.min(...boxes.map(b => b[0])) - 100, y: Math.min(...boxes.map(b => b[1])) - 100 };
   const max = { x: Math.max(...boxes.map(b => b[2])) + 100, y: Math.max(...boxes.map(b => b[3])) + 100 };
   if ((max.x - min.x) * (max.y - min.y) > 1e8) return;
+  const placementMs = clock() - startedAt;
   const route = (step: number, railsFirst: boolean) => {
     const router = new TreeRouter(min, max, step);
     for (const box of boxes) router.box(...box);
     return router.route(trees, railsFirst);
   };
+  const routeStartedAt = clock();
   const wires = route(10, false) ?? route(10, true) ?? route(5, true) ?? route(5, false);
+  const routingMs = clock() - routeStartedAt;
   if (!wires) return;
+  const strictFailure = stats.requestedRows !== undefined && stats.rowLimitMode === "strict" && !stats.rowLimitSatisfied;
+  const warnings = [...electrical.warnings];
+  if (strictFailure) warnings.push(`Strict row limit ${stats.requestedRows} could not be satisfied (actual ${stats.actualRows}).`);
+  const diagnostics: LayoutDiagnostics = {
+    strategy: electrical.active ? "Semantic + OP" : "Semantic",
+    operatingPoint: operatingPointStatus(opts.electricalHints, electrical),
+    backend: "semantic",
+    mappedNets: electrical.mappedNets,
+    totalNets: electrical.totalNets,
+    usableHints: electrical.usableHints,
+    ignoredHints: electrical.ignoredHints,
+    ignored: electrical.ignored,
+    influence: electrical.active ? electrical.influence : undefined,
+    requestedRows: stats.requestedRows,
+    actualRows: stats.actualRows,
+    rowLimitMode: stats.rowLimitMode,
+    rowLimitSatisfied: stats.rowLimitSatisfied,
+    rowLimitApplied: stats.rowLimitApplied,
+    rowViolations: stats.rowViolations,
+    opOrientations: stats.opOrientations,
+    opOrderingRelations: stats.opOrderingRelations,
+    semanticGroups: stats.semanticGroups,
+    semanticGroupsPreserved: stats.semanticGroupsPreserved,
+    placementMs,
+    routingMs,
+    warnings,
+    confidenceWarnings: electrical.confidenceWarnings,
+    ...(strictFailure ? { strictFailure: true } : {}),
+  };
   const offset = (p: Point) => ({ x: p.x - min.x, y: p.y - min.y });
   for (const [key, p] of Object.entries(positions)) positions[key] = offset(p);
   for (const wire of wires.values()) {
@@ -188,7 +233,7 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
     for (const edge of wire.edges ?? []) edge.polylines = edge.polylines.map(line => line.map(offset));
   }
   return { positions, sizes, orientations, wires, powers, structures, engine: "semantic",
-    bbox: offsetToSize(min, max), usedFallback: false };
+    bbox: offsetToSize(min, max), usedFallback: false, diagnostics };
 }
 
 function offsetToSize(min: Point, max: Point) {
