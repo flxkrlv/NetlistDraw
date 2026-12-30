@@ -39,6 +39,55 @@ Repeated symbols carry their actual net name; every drawn component of a
 distributed supply has a marker. Ordinary nets, including shared gates,
 bias, feedback and compensation, remain explicit in every mode.
 
+## Optional electrical hints and vertical placement
+
+`layoutCircuit`, `generateSchematic` and `InteractiveAnalogSchematic` accept
+optional precomputed operating-point data; NetlistDraw never solves a circuit
+or reads simulator files. The public fields are:
+
+```ts
+interface ElectricalLayoutHints {
+  nodes: Record<string, { voltage: number; confidence?: number; warnings?: string[] }>;
+  influence?: "low" | "balanced" | "high"; // default "balanced"
+  referenceVoltage?: number;
+  supplyVoltage?: number;
+  aliases?: Record<string, string | string[]>;
+}
+
+interface VerticalPlacementOptions {
+  maxRows?: number;               // validated positive integer
+  mode?: "soft" | "strict";       // default "soft"
+}
+```
+
+Pass them as `electricalHints` and `verticalPlacement` in the layout options.
+Without active hints the drawing is byte-for-byte the baseline; `influence:
+"low"` applies only high-confidence orientation hints and keeps baseline rows.
+With active `balanced` or `high` hints, semantic placement additionally:
+
+- orders rows by descending principal-terminal DC potential (normalized by
+  `referenceVoltage`/`supplyVoltage`, or the observed voltage span), so
+  supply-referenced devices move toward the top and ground/low-bias devices
+  toward the bottom;
+- moves structural equality units (mirrors, pairs, active loads, shared bias)
+  together, preserves stack order and X columns, and keeps differential tails
+  adjacent to their pair; `low` influence never does this;
+- recognizes supply-like suffix names such as `VCC_1`/`GND_1` only when their
+  hint passes the confidence threshold and sits within 1e-3 of a normalized
+  rail; power symbol kinds are then resolved from those potentials and exposed
+  in `layout.powerKinds` (legacy rail names and fallback behavior are
+  unchanged without active hints or at `low` influence);
+- runs the independent row budget after the vertical remap. `soft` is
+  best-effort, while `strict` records `strictFailure` and still returns a
+  valid drawing.
+
+Unknown, ambiguous or invalid hints are ignored and never treated as 0 V.
+Diagnostics on `layout.diagnostics` report `operatingPoint` status, mapped
+nets, ignored hints, influence, row-budget results and semantic-group counts.
+The optional voltage overlay is independent of placement and excluded from
+exports unless explicitly requested (`renderSchematicSvg` with
+`showNodeVoltages` and `electricalHints`, or the React canvas prop).
+
 ## How it works
 
 1. [`topology.ts`](../packages/core/src/layout/topology.ts) indexes the

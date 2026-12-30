@@ -137,6 +137,14 @@ const layout = await layoutCircuit(circuit, { engine: "auto", rails: "auto" });
 const scene = buildScene(circuit, layout);
 ```
 
+Placement can optionally use precomputed DC node voltages through
+`layout: { electricalHints: { nodes: { VDD: { voltage: 20 }, OUT: { voltage: 10 } }, influence: "balanced" } }`;
+`verticalPlacement: { maxRows: 4, mode: "soft" }` adds an independent row
+budget. Both are off by default: without them the baseline drawing is
+unchanged. NetlistDraw never runs a simulator itself. See the
+[layout guide](docs/ANALOG_LAYOUT.md#optional-electrical-hints-and-vertical-placement)
+for the hint fields, vertical potential ordering and diagnostic behavior.
+
 Releases are published from tags (`v*`) by `.github/workflows/release.yml`.
 
 ## Continue editing in Analog Canvas
