@@ -2,10 +2,11 @@ import type { AnalogDevice } from "../model/types";
 import { pinForTerminal, templateForDevice, type SymbolTable } from "../symbols/templates";
 import { blockPorts, blockSize, deviceKey, ioNetList, powerDevices, transformPin, type AnalogLayoutOptions,
   type InteractiveLayoutResult, type Point } from "./engine";
-import { indexBy, railKind, recognizeAnalogStructures, transistor } from "./topology";
+import { indexBy, recognizeAnalogStructures, transistor } from "./topology";
 import { placeBranches } from "./placement";
 import { TreeRouter, type Access, type Tree } from "./treeRouter";
 import {
+  hintedRailKind,
   resolveElectricalHints,
   validateVerticalPlacement,
   operatingPointStatus,
@@ -111,12 +112,13 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
   const ys = [...centers.values()].map(p => p.y);
   const top = Math.min(...ys), bottom = Math.max(...ys);
   const powers: AnalogDevice[] = [];
+  const powerKinds: Record<string, "vcc" | "gnd"> = {};
   const trees: Tree[] = [];
-  for (const supply of powerDevices(devices, names, opts)) {
+  for (const supply of powerDevices(devices, names, opts, electrical)) {
     const net = supply.terminals[0].netId;
     const pins = accesses.get(net);
     if (!pins?.length) continue;
-    const low = railKind(names.get(net)!, opts) === "gnd";
+    const low = hintedRailKind(names.get(net)!, net, opts, electrical) === "gnd";
     const sign = low ? 1 : -1;
     // Split only supply nets, never a shared gate or a feedback path.
     // A row of neighboring taps remains a bus, even in distributed mode.
@@ -151,6 +153,7 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
       positions[key] = { x: x - 10, y: y + (low ? 25 : -40) };
       sizes[key] = { w: 20, h: 30 };
       powers.push({ ...supply, id: key, instanceName: key });
+      powerKinds[key] = low ? "gnd" : "vcc";
       trees.push({ net, railY: y, pins: [{ key, terminal: "PLUS", pin: { x, y: y + sign * 10 }, end: { x, y } }, ...group] });
     }
     accesses.delete(net);
@@ -232,7 +235,7 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
     wire.junctions = wire.junctions.map(offset);
     for (const edge of wire.edges ?? []) edge.polylines = edge.polylines.map(line => line.map(offset));
   }
-  return { positions, sizes, orientations, wires, powers, structures, engine: "semantic",
+  return { positions, sizes, orientations, wires, powers, powerKinds, structures, engine: "semantic",
     bbox: offsetToSize(min, max), usedFallback: false, diagnostics };
 }
 

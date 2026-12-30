@@ -1,11 +1,13 @@
 import type { AnalogDevice } from "../model/types";
 import type { AnalogLayoutOptions, DeviceOrientationLike, Point } from "./engine";
-import { indexBy, railKind, transistor, type AnalogStructure } from "./topology";
+import { indexBy, transistor, type AnalogStructure } from "./topology";
 import {
   deviceElectricalHint,
   deviceHintApplies,
+  hintedRailKind,
   influenceConfidenceThreshold,
   nodeRelativePotential,
+  principalTerminalNames,
   type DeviceElectricalHint,
   type ElectricalInfluence,
   type ResolvedElectricalHints,
@@ -65,12 +67,13 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
   // A testbench may supply a pass device and its mirror from an input
   // voltage rather than a named rail. This hint affects only placement.
   const feeds = new Set(devices.filter(d => d.kind === "voltage_source" &&
-    railKind(names.get(d.terminals[1].netId) ?? "", opts) === "gnd" &&
+    hintedRailKind(names.get(d.terminals[1].netId) ?? "", d.terminals[1].netId, opts, electrical) === "gnd" &&
     devices.filter(q => {
       const t = transistor(q);
       return t?.high && t.source === d.terminals[0].netId;
     }).length >= 2).map(d => d.terminals[0].netId));
-  const rail = (id: number) => railKind(names.get(id) ?? "", opts) ?? (feeds.has(id) ? "vcc" : undefined);
+  const rail = (id: number) => hintedRailKind(names.get(id) ?? "", id, opts, electrical)
+    ?? (feeds.has(id) ? "vcc" : undefined);
   const orientations: Record<string, DeviceOrientationLike> = {};
   const rows = new Ranks();
   const opRelations = new Set<string>();
@@ -97,7 +100,7 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       [top, bottom] = [bottom, top];
       orientations[key] = { rot: 180, flip: "none" };
     }
-    return { key, t, pe, opApplied, top, bottom, kind: d.kind, y: 0 };
+    return { key, t, pe, opApplied, top, bottom, kind: d.kind, device: d, y: 0 };
   }).sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true }));
   type Part = typeof parts[number];
   const part = new Map(parts.map(p => [p.key, p]));
@@ -331,6 +334,22 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
     centers.set(k, { x: (l.x + r.x) / 2, y: l.y + (part.get(k)!.y - part.get(a)!.y) * height });
   }
 
+  // OP vertical placement (balanced/high only): reassign device rows from
+  // normalized DC potentials. The structural pass above decides columns and
+  // semantic grouping; this pass only changes Y coordinates, preserving
+  // terminal identity, nets, polarity and horizontal structure. Low influence
+  // stays orientation-only and inactive hints keep the baseline untouched.
+  if (electrical?.active && influence !== "low") {
+    const unitKey = (key: string) => {
+      const [root, rank] = rows.find(key);
+      return `${root}\u0000${Math.round(rank)}`;
+    };
+    remapVerticalByPotential({
+      parts, centers, height, electrical, confidenceThreshold, constraints,
+      tails, tailKeys, unitKey,
+    });
+  }
+
   const baselineRows = countActualRows();
   const reflow = requestedRows !== undefined && baselineRows > requestedRows;
   if (reflow) {
@@ -486,6 +505,202 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       semanticGroupsPreserved,
     },
   };
+}
+
+const POTENTIAL_TIER_TOLERANCE = 1e-4;
+
+interface VerticalPart {
+  key: string;
+  device: AnalogDevice;
+}
+
+/** Reassign the Y row of each structural equality unit from principal-terminal
+ *  DC potentials. Higher potential moves toward the top (smaller row index).
+ *  Structural stack edges and same-column collisions are hard constraints;
+ *  semantic equality units move as one row so pairs/mirrors stay aligned. */
+function remapVerticalByPotential(args: {
+  parts: VerticalPart[];
+  centers: Map<string, Point>;
+  height: number;
+  electrical: ResolvedElectricalHints;
+  confidenceThreshold: number;
+  constraints: Array<{ a: string; b: string }>;
+  tails: Map<string, string[]>;
+  tailKeys: Set<string>;
+  unitKey: (key: string) => string;
+}): void {
+  const { parts, centers, height, electrical, confidenceThreshold, constraints, tails, tailKeys, unitKey } = args;
+  interface Unit {
+    key: string;
+    count: number;
+    baseY: number;
+    potSum: number;
+    potCount: number;
+    pot?: number;
+    row: number;
+  }
+  const units = new Map<string, Unit>();
+  const devicePotential = (device: AnalogDevice): number | undefined => {
+    const pair = principalTerminalNames(device);
+    if (!pair) return undefined;
+    let best: number | undefined;
+    for (const name of pair) {
+      const terminal = device.terminals.find(t => t.name.toUpperCase() === name.toUpperCase());
+      if (!terminal || terminal.netId < 0) continue;
+      const hint = electrical.nodes.get(terminal.netId);
+      if (!hint || hint.confidence < confidenceThreshold) continue;
+      const potential = nodeRelativePotential(hint.voltage, electrical);
+      if (potential === undefined || !Number.isFinite(potential)) continue;
+      if (best === undefined || potential > best) best = potential;
+    }
+    return best;
+  };
+  for (const p of parts) {
+    const c = centers.get(p.key);
+    if (!c) continue;
+    const key = unitKey(p.key);
+    let unit = units.get(key);
+    if (!unit) {
+      unit = { key, count: 0, baseY: 0, potSum: 0, potCount: 0, row: 0 };
+      units.set(key, unit);
+    }
+    unit.count++;
+    unit.baseY += c.y;
+    const potential = devicePotential(p.device);
+    if (potential !== undefined) {
+      unit.potSum += potential;
+      unit.potCount++;
+    }
+  }
+  for (const unit of units.values()) {
+    unit.baseY /= unit.count;
+    if (unit.potCount > 0) unit.pot = unit.potSum / unit.potCount;
+  }
+  const guided = [...units.values()].filter((u): u is Unit & { pot: number } => u.pot !== undefined);
+  if (guided.length < 2) return;
+  let minPot = Infinity, maxPot = -Infinity;
+  for (const u of guided) { minPot = Math.min(minPot, u.pot); maxPot = Math.max(maxPot, u.pot); }
+  if (maxPot - minPot <= POTENTIAL_TIER_TOLERANCE) return;
+
+  // Unguided units (partial mapping) inherit a deterministic potential from
+  // their baseline structural row relative to guided units.
+  if (guided.length < units.size) {
+    const byY = new Map<number, { sum: number; n: number }>();
+    for (const u of guided) {
+      const entry = byY.get(u.baseY) ?? { sum: 0, n: 0 };
+      entry.sum += u.pot;
+      entry.n++;
+      byY.set(u.baseY, entry);
+    }
+    const points = [...byY.entries()]
+      .map(([y, v]) => ({ y, pot: v.sum / v.n }))
+      .sort((a, b) => a.y - b.y);
+    for (const unit of units.values()) {
+      if (unit.pot !== undefined) continue;
+      if (unit.baseY <= points[0].y) { unit.pot = points[0].pot; continue; }
+      const last = points[points.length - 1];
+      if (unit.baseY >= last.y) { unit.pot = last.pot; continue; }
+      const right = points.findIndex(p => p.y >= unit.baseY);
+      const a = points[right - 1], b = points[right];
+      const t = b.y === a.y ? 0 : (unit.baseY - a.y) / (b.y - a.y);
+      unit.pot = a.pot + (b.pot - a.pot) * t;
+    }
+  }
+
+  // Potential tiers: descending potential -> row 0 (top), deterministic
+  // baseline-row/key tie-breaks; values within the deadband share a row.
+  const ordered = [...units.values()].sort((a, b) =>
+    b.pot! - a.pot! || a.baseY - b.baseY || a.key.localeCompare(b.key, "en"));
+  let cluster = -1;
+  let anchor = Number.NaN;
+  for (const unit of ordered) {
+    if (Number.isNaN(anchor) || anchor - unit.pot! > POTENTIAL_TIER_TOLERANCE) {
+      cluster++;
+      anchor = unit.pot!;
+    }
+    unit.row = cluster;
+  }
+  if (cluster < 1) return;
+
+  // Structural stacks keep their baseline top-to-bottom order. Same-physical-
+  // column devices (including skyline-packed unrelated bands) must occupy
+  // distinct rows; collisions bump the later row downward deterministically.
+  const edges: Array<[string, string]> = [];
+  const edgeKeys = new Set<string>();
+  const addEdge = (a: string, b: string) => {
+    if (a === b) return;
+    const key = `${a}\u0000${b}`;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
+    edges.push([a, b]);
+  };
+  for (const { a, b } of constraints) {
+    const ua = unitKey(a), ub = unitKey(b);
+    if (ua === ub) continue;
+    const unitA = units.get(ua), unitB = units.get(ub);
+    if (!unitA || !unitB) continue;
+    if (unitA.baseY < unitB.baseY) addEdge(ua, ub);
+    else if (unitB.baseY < unitA.baseY) addEdge(ub, ua);
+    else addEdge(ua, ub);
+  }
+  const xGroups = new Map<number, Set<string>>();
+  for (const p of parts) {
+    const c = centers.get(p.key);
+    if (!c) continue;
+    const x = Math.round(c.x * 1000) / 1000;
+    let group = xGroups.get(x);
+    if (!group) { group = new Set(); xGroups.set(x, group); }
+    group.add(unitKey(p.key));
+  }
+  const rowOf = new Map([...units.values()].map(u => [u.key, u.row]));
+  let pass = 0;
+  const maxPass = Math.max(32, units.size * units.size * 2 + 8);
+  let changed = true;
+  while (changed && pass++ < maxPass) {
+    changed = false;
+    for (const [ua, ub] of edges) {
+      const ra = rowOf.get(ua)!, rb = rowOf.get(ub)!;
+      if (rb <= ra) { rowOf.set(ub, ra + 1); changed = true; }
+    }
+    for (const group of xGroups.values()) {
+      if (group.size < 2) continue;
+      const list = [...group]
+        .map(k => ({ k, row: rowOf.get(k)!, baseY: units.get(k)!.baseY }))
+        .sort((a, b) => a.row - b.row || a.baseY - b.baseY || a.k.localeCompare(b.k, "en"));
+      for (let i = 1; i < list.length; i++) {
+        if (list[i].row <= list[i - 1].row) {
+          const next = list[i - 1].row + 1;
+          rowOf.set(list[i].k, next);
+          list[i].row = next;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  // Single-column differential tails stay adjacent to their pair row.
+  for (const tail of tailKeys) {
+    const tailUnit = unitKey(tail);
+    const unit = units.get(tailUnit);
+    if (!unit || unit.count !== 1) continue;
+    const pair = tails.get(tail);
+    const pairRow = pair?.length ? rowOf.get(unitKey(pair[0])) : undefined;
+    if (pairRow === undefined) continue;
+    const tailY = centers.get(tail)?.y;
+    const pairY = pair?.length ? centers.get(pair[0])?.y : undefined;
+    if (tailY === undefined || pairY === undefined) continue;
+    rowOf.set(tailUnit, pairRow + (tailY > pairY ? 1 : -1));
+  }
+
+  let minRow = Infinity;
+  for (const unit of units.values()) minRow = Math.min(minRow, rowOf.get(unit.key)!);
+  if (!Number.isFinite(minRow)) return;
+  for (const p of parts) {
+    const c = centers.get(p.key);
+    const row = rowOf.get(unitKey(p.key));
+    if (!c || row === undefined) continue;
+    c.y = (row - minRow) * height;
+  }
 }
 
 /** Check that recognized analog structures survived placement (alignment of

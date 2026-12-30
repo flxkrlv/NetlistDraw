@@ -9,6 +9,7 @@
 
 import type { AnalogDevice } from "../model/types";
 import type { DeviceOrientationLike } from "./engine";
+import { railKind, type RailNames } from "./topology";
 
 export type ElectricalInfluence = "low" | "balanced" | "high";
 export type RowLimitMode = "soft" | "strict";
@@ -138,6 +139,42 @@ export function deviceHintApplies(
   influence: ElectricalInfluence,
 ): hint is DeviceElectricalHint {
   return !!hint && hint.decisive && hint.confidence >= influenceConfidenceThreshold(influence);
+}
+
+/** Supply/reference-like names that may acquire a suffix in extracted
+ *  schematics (`VCC_1`, `GND_1`, `VDD:core`, ...). */
+const HINTED_RAIL_NAME = /^(vdd|vcc|gnd|vss|vee)(?:[_:.\-].*)?$/i;
+
+/** Classify a resolved rail from its DC operating point alone. The host's
+ *  reference/supply span defines the ends; only hints passing the influence
+ *  confidence threshold count. Returns undefined without a usable span. */
+export function potentialRailKind(
+  netId: number,
+  resolved: ResolvedElectricalHints | undefined,
+): "vcc" | "gnd" | undefined {
+  if (!resolved?.active) return undefined;
+  const hint = resolved.nodes.get(netId);
+  if (!hint || hint.confidence < influenceConfidenceThreshold(resolved.influence)) return undefined;
+  const potential = nodeRelativePotential(hint.voltage, resolved);
+  if (potential === undefined) return undefined;
+  if (potential <= 1e-3) return "gnd";
+  if (potential >= 1 - 1e-3) return "vcc";
+  return undefined;
+}
+
+/** Legacy rail-name classification, extended only while OP guidance is active
+ *  (balanced/high) for supply-named nets whose voltage sits at a rail. */
+export function hintedRailKind(
+  name: string,
+  netId: number,
+  opts: RailNames,
+  resolved?: ResolvedElectricalHints,
+): "vcc" | "gnd" | undefined {
+  const named = railKind(name, opts);
+  if (named) return named;
+  if (!resolved?.active || resolved.influence === "low") return undefined;
+  if (!HINTED_RAIL_NAME.test(name.trim())) return undefined;
+  return potentialRailKind(netId, resolved);
 }
 
 export function validateVerticalPlacement(options: VerticalPlacementOptions | undefined): void {

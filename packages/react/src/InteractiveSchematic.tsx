@@ -416,7 +416,8 @@ export function InteractiveAnalogSchematic({
     for (const p of powers) {
       const key = deviceKey(p);
       if (positions[key] == null) continue;
-      const powerKind = railKind(namedNets.get(p.terminals[0].netId) ?? "", opts) ?? "vcc";
+      const powerKind = elkResult.powerKinds?.[key]
+        ?? railKind(namedNets.get(p.terminals[0].netId) ?? "", opts) ?? "vcc";
       out.push({
         key,
         kind: "power",

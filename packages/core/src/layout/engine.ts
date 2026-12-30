@@ -39,6 +39,7 @@ import {
   operatingPointStatus,
   deviceElectricalHint,
   deviceHintApplies,
+  hintedRailKind,
   type ElectricalLayoutHints,
   type VerticalPlacementOptions,
   type LayoutDiagnostics,
@@ -95,6 +96,8 @@ export interface InteractiveLayoutResult {
   structures?: AnalogStructure[];
   /** Includes every graphical occurrence of a distributed supply. */
   powers?: AnalogDevice[];
+  /** Supply symbol kind per power node key as resolved during placement. */
+  powerKinds?: Record<string, "vcc" | "gnd">;
   /** Top-left position per node key (devices + VDD/GND + io pins). */
   positions: Record<string, Point>;
   sizes: Record<string, { w: number; h: number }>;
@@ -427,6 +430,7 @@ export function powerDevices(
   devices: AnalogDevice[],
   namedNets: Map<number, string>,
   opts: AnalogLayoutOptions,
+  electrical?: ResolvedElectricalHints,
 ): AnalogDevice[] {
   const used = new Set<number>();
   for (const b of opts.blocks ?? []) for (const n of b.nets) used.add(n.netId);
@@ -434,7 +438,7 @@ export function powerDevices(
   const out: AnalogDevice[] = [];
   for (const [netId, name] of namedNets) {
     if (!used.has(netId)) continue;
-    if (railKind(name, opts)) {
+    if (hintedRailKind(name, netId, opts, electrical)) {
       out.push({
         id: `${name}:${netId}`,
         kind: "power",

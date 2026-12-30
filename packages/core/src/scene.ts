@@ -130,7 +130,8 @@ export function buildScene(circuit: CircuitModel, layout: LayoutResult, options:
   for (const power of layout.powers) {
     const key = deviceKey(power);
     if (positions[key] == null) continue;
-    const powerKind = railKind(circuit.namedNets.get(power.terminals[0].netId) ?? "", layout.options) ?? "vcc";
+    const powerKind = layout.powerKinds?.[key]
+      ?? railKind(circuit.namedNets.get(power.terminals[0].netId) ?? "", layout.options) ?? "vcc";
     nodes.push({
       key,
       kind: "power",

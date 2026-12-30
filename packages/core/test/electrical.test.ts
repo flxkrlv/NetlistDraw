@@ -269,6 +269,142 @@ describe("OP-guided placement", () => {
     }
   });
 
+  it("places supply-referenced mirrors at the top and ground/0.7 V bias devices at the bottom", async () => {
+    const stack = [
+      "V1 VCC_1 GND_1 20",
+      "M1 d1 d1 VCC_1 VCC_1 pch w=4u l=1u",
+      "M2 out d1 VCC_1 VCC_1 pch w=4u l=1u",
+      "I1 VCC_1 bias 10u",
+      "Q1 bias bias GND_1 npn",
+      "R1 d1 GND_1 10k",
+      "R2 out GND_1 10k",
+      "R3 bias GND_1 1k",
+      "R0 n0 GND_1 1k",
+    ].join("\n");
+    const circuit = api.loadCircuit(stack, { format: "spice" });
+    const railOptions = { vdd: "VCC", gnd: "GND" };
+    const baseHints: api.ElectricalLayoutHints = {
+      nodes: {
+        VCC_1: { voltage: 20 },
+        GND_1: { voltage: 0 },
+        d1: { voltage: 18 },
+        out: { voltage: 10 },
+        bias: { voltage: 0.7 },
+        n0: { voltage: 0 },
+      },
+      referenceVoltage: 0,
+      supplyVoltage: 20,
+    };
+    const baseline = await api.layoutCircuit(circuit, { engine: "semantic", ...railOptions });
+    const baselineScene = api.buildScene(circuit, baseline);
+    const centerY = (scene: api.SchematicScene, key: string) =>
+      scene.positions[key].y + scene.nodes.find((node) => node.key === key)!.size.h / 2;
+    const deviceKeys = circuit.devices.map((device) => api.deviceKey(device));
+
+    for (const influence of ["balanced", "high"] as const) {
+      const layout = await api.layoutCircuit(circuit, {
+        engine: "semantic",
+        ...railOptions,
+        electricalHints: { ...baseHints, influence },
+      });
+      const scene = api.buildScene(circuit, layout);
+      const y = (key: string) => centerY(scene, key);
+
+      // The 20 V source and the PMOS mirror referenced to it sit at the top.
+      expect(y("V1")).toBeLessThanOrEqual(Math.min(...deviceKeys.map(y)) + 1);
+      expect(y("M1")).toBeCloseTo(y("M2"), 1);
+      expect(y("M1")).toBeLessThanOrEqual(y("V1") + 1);
+      expect(y("M1")).toBeLessThan(y("R1") - 1);
+      // The 0 V ground-referenced device sits at the bottom, below the 0.7 V
+      // bias transistor and its ground resistor, which sit just above it.
+      expect(y("Q1")).toBeCloseTo(y("R3"), 1);
+      expect(y("Q1")).toBeGreaterThan(y("R1") + 1);
+      expect(deviceKeys.filter((key) => y(key) > y("Q1") + 1)).toEqual(["R0"]);
+      expect(y("R0")).toBeGreaterThan(Math.max(...deviceKeys.map(y)) - 1);
+
+      // VCC_1/GND_1 become real supply symbols only under active OP guidance,
+      // and their symbol kinds follow the resolved potential rather than the
+      // legacy vdd/gnd names.
+      const supplies = scene.nodes
+        .filter((node) => node.kind === "power")
+        .map((node) => ({ key: node.key, kind: node.powerKind, label: node.label }))
+        .sort((a, b) => a.key.localeCompare(b.key, "en"));
+      expect(supplies).toEqual([
+        { key: "GND_1:2", kind: "gnd", label: "GND_1" },
+        { key: "VCC_1:1", kind: "vcc", label: "VCC_1" },
+      ]);
+      expect(centerY(scene, "VCC_1:1")).toBeLessThan(y("V1"));
+      expect(centerY(scene, "GND_1:2")).toBeGreaterThan(y("R0"));
+      checkDrawing(scene);
+
+      const repeat = await api.layoutCircuit(circuit, {
+        engine: "semantic",
+        ...railOptions,
+        electricalHints: { ...baseHints, influence },
+      });
+      expect(repeat.positions).toEqual(layout.positions);
+      expect(repeat.orientations).toEqual(layout.orientations);
+    }
+
+    // Low influence is orientation-only: no vertical remap and no OP-derived
+    // rail symbols, so every device keeps its baseline row.
+    const low = await api.layoutCircuit(circuit, {
+      engine: "semantic",
+      ...railOptions,
+      electricalHints: { ...baseHints, influence: "low" },
+    });
+    const lowScene = api.buildScene(circuit, low);
+    expect(lowScene.nodes.filter((node) => node.kind === "power")).toEqual([]);
+    for (const key of deviceKeys) {
+      expect(centerY(lowScene, key)).toBeCloseTo(centerY(baselineScene, key), 1);
+    }
+  }, 30_000);
+
+  it("folds the vertical OP placement into a row budget without losing connectivity", async () => {
+    const stack = [
+      "V1 VCC_1 GND_1 20",
+      "M1 d1 d1 VCC_1 VCC_1 pch w=4u l=1u",
+      "M2 out d1 VCC_1 VCC_1 pch w=4u l=1u",
+      "I1 VCC_1 bias 10u",
+      "Q1 bias bias GND_1 npn",
+      "R1 d1 GND_1 10k",
+      "R2 out GND_1 10k",
+      "R3 bias GND_1 1k",
+      "R0 n0 GND_1 1k",
+    ].join("\n");
+    const circuit = api.loadCircuit(stack, { format: "spice" });
+    const hints: api.ElectricalLayoutHints = {
+      nodes: {
+        VCC_1: { voltage: 20 },
+        GND_1: { voltage: 0 },
+        d1: { voltage: 18 },
+        out: { voltage: 10 },
+        bias: { voltage: 0.7 },
+        n0: { voltage: 0 },
+      },
+      influence: "high",
+      referenceVoltage: 0,
+      supplyVoltage: 20,
+    };
+    for (const mode of ["soft", "strict"] as const) {
+      const layout = await api.layoutCircuit(circuit, {
+        engine: "semantic",
+        vdd: "VCC",
+        gnd: "GND",
+        electricalHints: hints,
+        verticalPlacement: { maxRows: 3, mode },
+      });
+      expect(layout.diagnostics?.requestedRows).toBe(3);
+      expect(layout.diagnostics?.rowLimitMode).toBe(mode);
+      expect(layout.diagnostics?.rowLimitSatisfied).toBe(true);
+      expect(layout.diagnostics?.rowViolations).toBe(0);
+      expect(layout.diagnostics?.strictFailure).toBeUndefined();
+      expect(layout.diagnostics?.actualRows).toBeLessThanOrEqual(3);
+      expect(layout.diagnostics?.semanticGroupsPreserved).toBe(layout.diagnostics?.semanticGroups);
+      checkDrawing(api.buildScene(circuit, layout));
+    }
+  }, 30_000);
+
   it("applies confidence thresholds per influence preset", async () => {
     const circuit = api.loadCircuit(divider);
     const hintsAt = (confidence: number): api.ElectricalLayoutHints => ({
