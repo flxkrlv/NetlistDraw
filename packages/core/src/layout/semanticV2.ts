@@ -835,6 +835,16 @@ function assembleSceneV2(
   // IO flags.
   const ios = ioNetList(devices, names, opts).filter(io => !supply.byNet.has(io.netId));
   const control = (id: number) => accesses.get(id)?.some(p => p.terminal === "G" || p.terminal === "B");
+  const coversExistingAccess = (rect: Box) => {
+    for (const list of accesses.values()) for (const a of list) {
+      for (const pt of [a.pin, a.via, a.end]) {
+        if (pt && pt.x >= rect[0] && pt.x <= rect[2] && pt.y >= rect[1] && pt.y <= rect[3]) return true;
+      }
+    }
+    return false;
+  };
+  const pointInBoxes = (x: number, y: number) =>
+    boxes.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
   for (const io of ios.sort((a, b) => Number(control(b.netId)) - Number(control(a.netId)))) {
     const pins = accesses.get(io.netId);
     if (!pins?.length) continue;
@@ -850,6 +860,10 @@ function assembleSceneV2(
       const x = center.x + sign * 70;
       const rect: Box = [x - 20, y - 30, x + 20, y + 10];
       if (!clear(rect)) continue;
+      // Keep the flag and its escape cell off existing terminal escapes and
+      // symbol bodies (a wide hierarchy port can otherwise trap the pin).
+      if (coversExistingAccess(rect)) continue;
+      if (pointInBoxes(x - sign * 30, y)) continue;
       boxes.push(rect);
       positions[key] = { x: x - 15, y: y - 10 };
       sizes[key] = { w: 30, h: 20 };

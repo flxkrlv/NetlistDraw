@@ -50,6 +50,8 @@ export interface LayoutOptions {
   verticalPlacement?: VerticalPlacementOptions;
   /** Supply-oriented placement shape. Omitted keeps the legacy path. */
   layoutShape?: LayoutShape;
+  /** Semantic implementation: omitted/"v3" is production, "v2" frozen. */
+  placementVersion?: "v2" | "v3";
   /** Locked device top-left positions (v2 only; see AnalogLayoutOptions). */
   lockedPositions?: Record<string, { x: number; y: number }>;
 }
@@ -125,6 +127,7 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
     electricalHints: options.electricalHints,
     verticalPlacement: options.verticalPlacement,
     layoutShape: options.layoutShape,
+    placementVersion: options.placementVersion,
     lockedPositions: options.lockedPositions,
   };
 

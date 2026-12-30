@@ -272,6 +272,18 @@ export function analyzeSupplyDomains(
         }
         rail.role = next;
       }
+      // A ground-named rail without its own OP vector (for example ngspice
+      // folds a "GND" alias into node 0) still acts as a reference when the
+      // measured rails straddle zero: +/- supplies with a separate ground.
+      // The default gnd derived from circuit.power.gnd is marked explicit, so
+      // it must not block this ground classification.
+      if (max[1] > 0 && min[1] < 0) {
+        for (const rail of group) {
+          if (opValues.has(rail.netId)) continue;
+          if (nameKind(rail.name) !== "gnd") continue;
+          rail.role = "reference";
+        }
+      }
     } else {
       // No usable OP ordering (absent, incomplete or indistinguishable equal
       // potentials): name heuristics. Positive + negative + ground means

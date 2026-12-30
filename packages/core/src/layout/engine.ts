@@ -32,6 +32,7 @@ import {
 import { computeJunctions, type PlacedEdge } from "./junctions";
 import { semanticLayout } from "./semantic";
 import { semanticLayoutV2 } from "./semanticV2";
+import { semanticLayoutV3 } from "./semanticV3";
 import { analyzeSupplyDomains, type SupplyAnalysis } from "./supply";
 import { railKind, type AnalogStructure } from "./topology";
 import type { LayoutStrategy, LayoutDirection, CompactionLevel } from "../symbols/skin";
@@ -163,8 +164,11 @@ export interface AnalogLayoutOptions {
   verticalPlacement?: VerticalPlacementOptions;
   /** Supply-oriented placement shape. Omitted keeps the legacy path. */
   layoutShape?: LayoutShape;
+  /** Semantic placement implementation. Omitted selects v3 (production);
+   *  "v2" reproduces the frozen v2 solver for comparison. */
+  placementVersion?: "v2" | "v3";
   /** Locked device top-left positions (same coordinate contract as
-   *  `result.positions`). v2 keeps these devices fixed and counts their
+   *  `result.positions`). v2/v3 keep these devices fixed and count their
    *  actual rows when verifying a row limit. */
   lockedPositions?: Record<string, Point>;
 }
@@ -584,14 +588,24 @@ export async function runInteractiveLayout(
   const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   if ((opts.engine ?? (opts.strategy ? "elk" : "auto")) !== "elk") {
     if (opts.layoutShape !== undefined) {
-      const v2 = semanticLayoutV2(devices, namedNets, table, opts);
-      if (v2) return v2;
+      const semantic = opts.placementVersion === "v2"
+        ? semanticLayoutV2(devices, namedNets, table, opts)
+        : semanticLayoutV3(devices, namedNets, table, opts);
+      if (semantic) return semantic;
     }
     const layout = semanticLayout(devices, namedNets, table, opts);
     if (layout) {
+      const version = opts.placementVersion === "v2" ? "v2" : "v3";
+      const lockedMissing = [...(opts.excludeKeys ?? [])].some(key =>
+        devices.some(d => deviceKey(d) === key) && !(key in (opts.lockedPositions ?? {})));
+      const reason = lockedMissing
+        ? `missing-locked-coords: ${version} cannot place excluded keys without stored coordinates; legacy semantic path used`
+        : (opts.direction && opts.direction !== "DOWN") || opts.blockPins?.length
+          || devices.some(d => d.terminals.length < 2)
+          ? `unsupported-backend: ${version} does not support this direction/block-pin/device shape; legacy semantic path used`
+          : `supply-oriented ${version} declined or was not selected; legacy semantic path used`;
       return annotateFallbackDiagnostics(
-        layout, opts, devices, namedNets, electrical,
-        "supply-oriented v2 declined or was not selected; legacy semantic path used",
+        layout, opts, devices, namedNets, electrical, reason,
       );
     }
   }
@@ -775,11 +789,19 @@ function finalizeNonSemanticLayout(
     ...(strictFailure ? { strictFailure: true } : {}),
   };
   result.diagnostics = diagnostics;
+  const fallbackVersion = opts.placementVersion === "v2" ? "v2" : "v3";
+  const fallbackLockedMissing = [...(opts.excludeKeys ?? [])].some(key =>
+    devices.some(d => deviceKey(d) === key) && !(key in (opts.lockedPositions ?? {})));
+  const fallbackReason = opts.engine === "elk"
+    ? "explicit ELK backend requested; supply-oriented v2 placement does not run on ELK"
+    : fallbackLockedMissing
+      ? `missing-locked-coords: ${fallbackVersion} cannot place excluded keys without stored coordinates; ELK/grid fallback used`
+      : (opts.direction && opts.direction !== "DOWN") || opts.blockPins?.length
+        || devices.some(d => d.terminals.length < 2)
+        ? `unsupported-backend: ${fallbackVersion} does not support this direction/block-pin/device shape; ELK/grid fallback used`
+        : "ELK/grid fallback; supply-oriented v2 placement declined or was not selected";
   return annotateFallbackDiagnostics(
-    result, opts, devices, namedNets, electrical,
-    opts.engine === "elk"
-      ? "explicit ELK backend requested; supply-oriented v2 placement does not run on ELK"
-      : "ELK/grid fallback; supply-oriented v2 placement declined or was not selected",
+    result, opts, devices, namedNets, electrical, fallbackReason,
   );
 }
 
@@ -805,13 +827,24 @@ function annotateFallbackDiagnostics(
   const legacyFold = d.rowLimitApplied === true;
   const satisfied = within && !(strict && legacyFold);
   const strictFailed = strict && !satisfied;
+  // Locked devices keep their stored Y coordinates across backends. If they
+  // already occupy more rows than Strict allows, the limit is provably
+  // impossible even when v3 declined before producing its own diagnostics.
+  const validLocks = Object.entries(opts.lockedPositions ?? {})
+    .filter(([key, p]) => devices.some(device => deviceKey(device) === key) && Number.isFinite(p?.y));
+  const lockedRows = new Set(validLocks.map(([, p]) => Math.round(p.y))).size;
+  const lockedRowConflict = strictFailed && requestedRows !== undefined
+    && validLocks.length > 0 && lockedRows > requestedRows
+    && reason.includes("declined or was not selected");
   if (strictFailed) {
     d.strictFailure = true;
     d.rowLimitSatisfied = false;
     d.warnings = [
       ...d.warnings,
-      `Strict row limit ${requestedRows} is not verified in legacy fallback (${reason})`
-        + `${legacyFold ? "; legacy row folding is not accepted as a Strict v2 result" : `; actual ${actualRows}`}.`,
+      lockedRowConflict
+        ? `Strict row limit ${requestedRows} is impossible: ${validLocks.length} locked device(s) occupy ${lockedRows} rows at stored Y coordinates (${reason})`
+        : `Strict row limit ${requestedRows} is not verified in legacy fallback (${reason})`
+          + `${legacyFold ? "; legacy row folding is not accepted as a Strict v2 result" : `; actual ${actualRows}`}.`,
     ];
   }
   let supply: SupplyAnalysis;
@@ -873,7 +906,20 @@ function annotateFallbackDiagnostics(
     railMode: opts.rails ?? "auto",
     railModeEffective: {},
     opRelations: { accepted: d.opOrderingRelations, rejected: 0, violations: 0 },
-    ...(strictFailed ? { strictFailureReason: `legacy-fallback: ${reason}` } : {}),
+    ...(strictFailed ? {
+      strictFailureReason: lockedRowConflict
+        ? `proven-conflict: ${validLocks.length} locked device(s) occupy ${lockedRows} rows at stored Y coordinates, exceeding Strict limit ${requestedRows}`
+        : reason.startsWith("missing-locked-coords")
+          ? reason
+          : reason.startsWith("unsupported-backend")
+            ? reason
+            : `legacy-fallback: ${reason}`,
+      strictFailureKind: (lockedRowConflict
+        ? "proven-conflict"
+        : reason.startsWith("missing-locked-coords")
+          ? "missing-locked-coords"
+          : "unsupported-backend") as NonNullable<NonNullable<LayoutDiagnostics["search"]>["strictFailureKind"]>,
+    } : {}),
     timings: { analysisMs: 0, candidatesMs: 0, routingMs: d.routingMs, totalMs: d.placementMs + d.routingMs },
   };
   return result;

@@ -106,8 +106,8 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
   it("lays out 14x8 analog, compact and wide deterministically and without drawing defects", async () => {
     const text = parallel(14, 8);
     for (const shape of ["analog", "compact", "wide"] as const) {
-      const a = await run(text, { engine: "semantic", layoutShape: shape });
-      const b = await run(text, { engine: "semantic", layoutShape: shape });
+      const a = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: shape });
+      const b = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: shape });
       expect(a.layout.diagnostics?.placementVersion).toBe("v2");
       expect(a.layout.diagnostics?.layoutShape).toBe(shape);
       expect(a.layout.diagnostics?.backend).toBe("semantic");
@@ -116,8 +116,8 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       expect(geometrySignature(a.scene)).toEqual(geometrySignature(b.scene));
       checkDrawing(a.scene);
     }
-    const analog = await run(text, { engine: "semantic", layoutShape: "analog" });
-    const wide = await run(text, { engine: "semantic", layoutShape: "wide" });
+    const analog = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
+    const wide = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "wide" });
     expect(wide.layout.diagnostics!.actualRows).toBeLessThan(analog.layout.diagnostics!.actualRows);
     expect(wide.layout.bbox.width).toBeGreaterThanOrEqual(analog.layout.bbox.width);
     expect(wide.layout.diagnostics?.search?.railModeEffective).toMatchObject({
@@ -128,7 +128,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
 
   it("keeps the unbounded baseline as a control point for limits at or above baseline rows", async () => {
     const text = parallel(14, 8);
-    const baseline = await run(text, { engine: "semantic", layoutShape: "analog" });
+    const baseline = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     const baselineRows = baseline.layout.diagnostics!.actualRows;
     expect(baselineRows).toBeLessThanOrEqual(15);
     const baselineSig = geometrySignature(baseline.scene);
@@ -137,7 +137,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       for (const mode of ["soft", "strict"] as const) {
         const r = await run(text, {
           engine: "semantic",
-          layoutShape: "analog",
+          placementVersion: "v2", layoutShape: "analog",
           verticalPlacement: { maxRows, mode },
         });
         expect(geometrySignature(r.scene)).toEqual(baselineSig);
@@ -153,12 +153,12 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
 
   it("Soft keeps baseline with an explicit reason while Strict selects a fitting, different geometry", async () => {
     const text = parallel(14, 8);
-    const baseline = await run(text, { engine: "semantic", layoutShape: "analog" });
+    const baseline = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     const baselineRows = baseline.layout.diagnostics!.actualRows;
     expect(baselineRows).toBe(8);
     const soft = await run(text, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       verticalPlacement: { maxRows: 7, mode: "soft" },
     });
     expect(soft.layout.diagnostics?.actualRows).toBe(8);
@@ -170,7 +170,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
 
     const strict = await run(text, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       verticalPlacement: { maxRows: 7, mode: "strict" },
     });
     expect(strict.layout.diagnostics?.actualRows).toBeLessThanOrEqual(7);
@@ -184,7 +184,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
   it("reports an explicit strict failure for an impossible structural limit", async () => {
     const r = await run(example("opamp-2stage.sp"), {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       verticalPlacement: { maxRows: 1, mode: "strict" },
     });
     expect(r.layout.diagnostics?.strictFailure).toBe(true);
@@ -220,7 +220,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       ".model nch nmos level=1 vto=0.7 kp=120u lambda=0.02",
       ".model pch pmos level=1 vto=-0.7 kp=40u lambda=0.02",
     ].join("\n");
-    const r = await run(text, { engine: "semantic", rails: "continuous", layoutShape: "analog" });
+    const r = await run(text, { engine: "semantic", rails: "continuous", placementVersion: "v2", layoutShape: "analog" });
     expect(r.layout.diagnostics?.placementVersion).toBe("v2");
     expect(r.layout.diagnostics?.layoutShape).toBe("analog");
     expect(r.layout.diagnostics?.search?.backendFallbackReason).toBeUndefined();
@@ -245,10 +245,10 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       "R3 floatC floatD 10k",
     ].join("\n");
     for (const text of [divider, bridge, floating]) {
-      const auto = await run(text, { engine: "semantic", layoutShape: "analog" });
+      const auto = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
       const limited = await run(text, {
         engine: "semantic",
-        layoutShape: "analog",
+        placementVersion: "v2", layoutShape: "analog",
         verticalPlacement: { maxRows: 6, mode: "strict" },
       });
       expect(limited.layout.diagnostics?.backend).toBe(auto.layout.diagnostics?.backend);
@@ -256,7 +256,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       checkDrawing(auto.scene);
       checkDrawing(limited.scene);
     }
-    const dividerAuto = await run(divider, { engine: "semantic", layoutShape: "analog" });
+    const dividerAuto = await run(divider, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     expect(dividerAuto.layout.diagnostics?.actualRows).toBe(3);
   }, 30_000);
 
@@ -270,7 +270,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       [keys[1]]: { x: 320, y: 90 },
     };
     const r1 = await run(text, {
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       excludeKeys: new Set(keys),
       lockedPositions: sameRow,
       verticalPlacement: { maxRows: 1, mode: "strict" },
@@ -288,7 +288,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
       [keys[1]]: { x: 320, y: 290 },
     };
     const r2 = await run(text, {
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       excludeKeys: new Set(keys),
       lockedPositions: differentRows,
       verticalPlacement: { maxRows: 1, mode: "strict" },
@@ -305,7 +305,7 @@ describe("v2 supply-oriented placement: baseline and row limits", () => {
 
   it("falls back explicitly without claiming a verified Strict result when locks have no coordinates", async () => {
     const r = await run(parallel(2, 3), {
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       excludeKeys: new Set(["R0_0"]),
       verticalPlacement: { maxRows: 1, mode: "strict" },
     });
@@ -378,7 +378,7 @@ describe("v2 supply domains and rails", () => {
     hints.nodes.out = { voltage: 4.8, confidence: 0.99 };
     const withOp = await run(specialText, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       electricalHints: hints,
     });
     const rails = withOp.layout.diagnostics?.search?.supplyRails.map(r => r.name) ?? [];
@@ -419,7 +419,7 @@ describe("v2 supply domains and rails", () => {
     expect(analysis.rails.find(r => r.name === "AGND")?.role).toBe("bottom");
     expect(analysis.rails.find(r => r.name === "DGND")?.role).toBe("bottom");
 
-    const layout = await run(text, { engine: "semantic", layoutShape: "analog" });
+    const layout = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     expect(layout.layout.diagnostics?.search?.supplyConflicts.join(" ")).toMatch(/multiple supply domains/i);
     checkDrawing(layout.scene);
   }, 30_000);
@@ -438,8 +438,8 @@ describe("v2 supply domains and rails", () => {
 
   it("keeps Auto continuous on a large single-domain circuit, exposes explicit modes and single-tap leads", async () => {
     const text = parallel(14, 8);
-    const auto = await run(text, { engine: "semantic", layoutShape: "analog", rails: "auto" });
-    const cont = await run(text, { engine: "semantic", layoutShape: "analog", rails: "continuous" });
+    const auto = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog", rails: "auto" });
+    const cont = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog", rails: "continuous" });
     expect(auto.layout.diagnostics?.search?.railModeEffective).toEqual(
       cont.layout.diagnostics?.search?.railModeEffective,
     );
@@ -460,12 +460,12 @@ describe("v2 supply domains and rails", () => {
     expect(cy(cont.layout.positions[api.deviceKey(vddSymbol)], api.deviceKey(vddSymbol))).toBeLessThan(deviceMinY);
     expect(cy(cont.layout.positions[api.deviceKey(gndSymbol)], api.deviceKey(gndSymbol))).toBeGreaterThan(deviceMaxY);
 
-    const dist = await run(text, { engine: "semantic", layoutShape: "analog", rails: "distributed" });
+    const dist = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog", rails: "distributed" });
     expect(dist.layout.diagnostics?.search?.railModeEffective["VDD:1"]).toBe("distributed");
     expect(dist.layout.powers.length).toBeGreaterThan(2);
     checkDrawing(dist.scene);
 
-    const single = await run("R1 VDD 0 1k", { engine: "semantic", layoutShape: "analog" });
+    const single = await run("R1 VDD 0 1k", { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     expect(single.layout.powers).toHaveLength(2);
     const vddKey = single.layout.powers.find(p => p.instanceName?.startsWith("VDD"))!.instanceName!;
     expect(single.layout.powers.some(p => p.instanceName === vddKey)).toBe(true);
@@ -483,7 +483,7 @@ describe("v2 supply domains and rails", () => {
     };
     const r = await run(divider, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       vdd: "VDD",
       gnd: "0",
       electricalHints: hints,
@@ -497,15 +497,15 @@ describe("v2 supply domains and rails", () => {
 describe("v2 OP-guided placement", () => {
   it("produces identical geometry when hints are absent, empty or unusable", async () => {
     const text = example("opamp-2stage.sp");
-    const off = await run(text, { engine: "semantic", layoutShape: "analog" });
+    const off = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     const empty = await run(text, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       electricalHints: { nodes: {} },
     });
     const unusable = await run(text, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       electricalHints: {
         nodes: {
           missingNet: { voltage: 2, confidence: 0.9 },
@@ -524,12 +524,12 @@ describe("v2 OP-guided placement", () => {
   it("does not invent relations for equal potentials or sort the whole sheet by voltage", async () => {
     const text = example("opamp-2stage.sp");
     const circuit = api.loadCircuit(text);
-    const off = await run(text, { engine: "semantic", layoutShape: "analog" });
+    const off = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog" });
     const nodes: Record<string, api.ElectricalNodeHint> = {};
     for (const name of circuit.namedNets.values()) nodes[name] = { voltage: 2.5, confidence: 0.99 };
     const equal = await run(text, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       electricalHints: { nodes, influence: "high" },
     });
     expect(geometrySignature(equal.scene)).toEqual(geometrySignature(off.scene));
@@ -541,8 +541,8 @@ describe("v2 OP-guided placement", () => {
     const circuit = api.loadCircuit(text);
     for (const influence of ["low", "balanced", "high"] as const) {
       const hints = syntheticHints(circuit, influence);
-      const a = await run(text, { engine: "semantic", layoutShape: "analog", electricalHints: hints });
-      const b = await run(text, { engine: "semantic", layoutShape: "analog", electricalHints: hints });
+      const a = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog", electricalHints: hints });
+      const b = await run(text, { engine: "semantic", placementVersion: "v2", layoutShape: "analog", electricalHints: hints });
       expect(a.layout.diagnostics?.influence).toBe(influence);
       expect(a.layout.diagnostics?.search?.opRelations.violations).toBeGreaterThanOrEqual(0);
       expect(a.layout.diagnostics?.search?.opRelations.accepted).toBeGreaterThanOrEqual(0);
@@ -561,7 +561,7 @@ describe("v2 OP-guided placement", () => {
     const hints = syntheticHints(circuit, "balanced");
     const r = await run(text, {
       engine: "semantic",
-      layoutShape: "analog",
+      placementVersion: "v2", layoutShape: "analog",
       electricalHints: hints,
     });
     const out = [...circuit.namedNets.entries()].find(([, n]) => n === "out")![0];

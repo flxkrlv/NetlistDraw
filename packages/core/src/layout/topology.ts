@@ -17,8 +17,12 @@ export interface RailNames { vdd?: string; gnd?: string }
 export function railKind(name: string, opts: RailNames = {}) {
   if (name === opts.vdd) return "vcc";
   if (name === opts.gnd) return "gnd";
-  if (/^(vdd|vcc)$/i.test(name)) return "vcc";
-  if (/^(0|gnd|vss|vee)$/i.test(name)) return "gnd";
+  // Share the base naming families with supply analysis so named domain rails
+  // (AVDD/DVDD/AGND/DGND/VSSA/VSSD...) are recognized as rails instead of
+  // floating common-source nodes. Suffixed names like VCC_1/GND_1 stay
+  // hint-driven: OP guidance turns them into supply symbols when confirmed.
+  if (/^(?:vdd|vcc|avdd|dvdd|pvdd|vddio|vpos|vplus)$/i.test(name)) return "vcc";
+  if (/^(?:0|gnd|ground|agnd|dgnd|gnda|gndd|gndio|iognd|vss|vssa|vssd|avss|dvss|vee|avee|dvee|vneg|vminus|neg|vnn)$/i.test(name)) return "gnd";
   return undefined;
 }
 

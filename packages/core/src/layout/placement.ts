@@ -344,10 +344,15 @@ export function placeBranches(devices: AnalogDevice[], names: Map<number, string
       const [root, rank] = rows.find(key);
       return `${root}\u0000${Math.round(rank)}`;
     };
-    remapVerticalByPotential({
+    const before = new Map([...centers].map(([k, p]) => [k, { ...p }]));
+    const ok = remapVerticalByPotential({
       parts, centers, height, electrical, confidenceThreshold, constraints,
-      tails, tailKeys, unitKey,
+      tails, tailKeys, unitKey, pitch,
     });
+    if (!ok) {
+      centers.clear();
+      for (const [k, p] of before) centers.set(k, p);
+    }
   }
 
   const baselineRows = countActualRows();
@@ -528,8 +533,14 @@ function remapVerticalByPotential(args: {
   tails: Map<string, string[]>;
   tailKeys: Set<string>;
   unitKey: (key: string) => string;
-}): void {
-  const { parts, centers, height, electrical, confidenceThreshold, constraints, tails, tailKeys, unitKey } = args;
+  pitch: number;
+}): boolean {
+  const { parts, centers, height, electrical, confidenceThreshold, constraints, tails, tailKeys, unitKey, pitch } = args;
+  // A structural equality unit is aligned to one row only when its parts
+  // actually shared a baseline row. Skyline packing can shift unrelated bands
+  // of the same Ranks unit to different baseline rows; separating by baseline
+  // y keeps them from collapsing onto the same center (and same x column).
+  const unitKeyOf = (key: string) => `${unitKey(key)}\u0000${Math.round(centers.get(key)?.y ?? 0)}`;
   interface Unit {
     key: string;
     count: number;
@@ -558,7 +569,7 @@ function remapVerticalByPotential(args: {
   for (const p of parts) {
     const c = centers.get(p.key);
     if (!c) continue;
-    const key = unitKey(p.key);
+    const key = unitKeyOf(p.key);
     let unit = units.get(key);
     if (!unit) {
       unit = { key, count: 0, baseY: 0, potSum: 0, potCount: 0, row: 0 };
@@ -577,10 +588,10 @@ function remapVerticalByPotential(args: {
     if (unit.potCount > 0) unit.pot = unit.potSum / unit.potCount;
   }
   const guided = [...units.values()].filter((u): u is Unit & { pot: number } => u.pot !== undefined);
-  if (guided.length < 2) return;
+  if (guided.length < 2) return true;
   let minPot = Infinity, maxPot = -Infinity;
   for (const u of guided) { minPot = Math.min(minPot, u.pot); maxPot = Math.max(maxPot, u.pot); }
-  if (maxPot - minPot <= POTENTIAL_TIER_TOLERANCE) return;
+  if (maxPot - minPot <= POTENTIAL_TIER_TOLERANCE) return true;
 
   // Unguided units (partial mapping) inherit a deterministic potential from
   // their baseline structural row relative to guided units.
@@ -620,7 +631,7 @@ function remapVerticalByPotential(args: {
     }
     unit.row = cluster;
   }
-  if (cluster < 1) return;
+  if (cluster < 1) return true;
 
   // Structural stacks keep their baseline top-to-bottom order. Same-physical-
   // column devices (including skyline-packed unrelated bands) must occupy
@@ -635,7 +646,7 @@ function remapVerticalByPotential(args: {
     edges.push([a, b]);
   };
   for (const { a, b } of constraints) {
-    const ua = unitKey(a), ub = unitKey(b);
+    const ua = unitKeyOf(a), ub = unitKeyOf(b);
     if (ua === ub) continue;
     const unitA = units.get(ua), unitB = units.get(ub);
     if (!unitA || !unitB) continue;
@@ -650,7 +661,7 @@ function remapVerticalByPotential(args: {
     const x = Math.round(c.x * 1000) / 1000;
     let group = xGroups.get(x);
     if (!group) { group = new Set(); xGroups.set(x, group); }
-    group.add(unitKey(p.key));
+    group.add(unitKeyOf(p.key));
   }
   const rowOf = new Map([...units.values()].map(u => [u.key, u.row]));
   let pass = 0;
@@ -680,11 +691,11 @@ function remapVerticalByPotential(args: {
 
   // Single-column differential tails stay adjacent to their pair row.
   for (const tail of tailKeys) {
-    const tailUnit = unitKey(tail);
+    const tailUnit = unitKeyOf(tail);
     const unit = units.get(tailUnit);
     if (!unit || unit.count !== 1) continue;
     const pair = tails.get(tail);
-    const pairRow = pair?.length ? rowOf.get(unitKey(pair[0])) : undefined;
+    const pairRow = pair?.length ? rowOf.get(unitKeyOf(pair[0])) : undefined;
     if (pairRow === undefined) continue;
     const tailY = centers.get(tail)?.y;
     const pairY = pair?.length ? centers.get(pair[0])?.y : undefined;
@@ -694,13 +705,34 @@ function remapVerticalByPotential(args: {
 
   let minRow = Infinity;
   for (const unit of units.values()) minRow = Math.min(minRow, rowOf.get(unit.key)!);
-  if (!Number.isFinite(minRow)) return;
+  if (!Number.isFinite(minRow)) return true;
+  // Do not accept a remap that puts two centers on the same visual row closer
+  // than one symbol pitch (e.g. a centered differential tail next to an
+  // unrelated device). The structural baseline is collision-free, so keep it.
+  const nextRows = new Map<string, number>();
+  for (const p of parts) {
+    const row = rowOf.get(unitKeyOf(p.key));
+    if (row !== undefined) nextRows.set(p.key, row - minRow);
+  }
+  const rowMembers = new Map<number, Array<{ x: number }>>();
   for (const p of parts) {
     const c = centers.get(p.key);
-    const row = rowOf.get(unitKey(p.key));
+    const row = nextRows.get(p.key);
     if (!c || row === undefined) continue;
-    c.y = (row - minRow) * height;
+    const list = rowMembers.get(row) ?? [];
+    for (const other of list) {
+      if (Math.abs(other.x - c.x) < pitch - 1) return false;
+    }
+    list.push({ x: c.x });
+    rowMembers.set(row, list);
   }
+  for (const p of parts) {
+    const c = centers.get(p.key);
+    const row = nextRows.get(p.key);
+    if (!c || row === undefined) continue;
+    c.y = row * height;
+  }
+  return true;
 }
 
 /** Check that recognized analog structures survived placement (alignment of

@@ -42,6 +42,8 @@ export interface PlacementV2Options {
   nodeNode?: number;
   betweenLayers?: number;
   hiddenMosBulkKeys?: Set<string>;
+  /** v3-only OP terminal-role/fanout refinement; frozen v2 leaves it off. */
+  opRefine?: boolean;
 }
 
 export interface PlacementNode {
@@ -227,7 +229,7 @@ export function buildPlacementModel(args: {
   supply: SupplyAnalysis;
   electrical?: ResolvedElectricalHints;
   holes: Array<{ key: string; template: { width: number; height: number; pins: Array<{ pid: string; dx: number; dy: number; position: string }> } }>;
-  opts: Pick<PlacementV2Options, "nodeNode" | "betweenLayers" | "shape"> & {
+  opts: Pick<PlacementV2Options, "nodeNode" | "betweenLayers" | "shape" | "opRefine"> & {
     vdd?: string;
     gnd?: string;
     engine?: string;
@@ -548,6 +550,9 @@ export function buildPlacementModel(args: {
   }
 
   // OP branch-order relations for connected devices in the same domain.
+  // v3 (opRefine) refines this graph before geometry: a shared net alone is
+  // not proof of vertical order. Terminal roles/kinds decide whether a pair
+  // can carry a current sequence; frozen v2 keeps the original heuristic.
   const opEdges: StackEdge[] = [];
   if (electrical?.active && devicePotentials.size >= 2 && influence !== "low") {
     const membersByNet = new Map<number, Array<{ key: string; terminal: string }>>();
@@ -560,7 +565,7 @@ export function buildPlacementModel(args: {
       }
     }
     const seenPairs = new Set<string>();
-    const consider = (ka: string, kb: string, net: number) => {
+    const consider = (ka: string, kb: string, net: number, roleFactor = 1) => {
       if (ka === kb || !nodes.has(ka) || !nodes.has(kb)) return;
       const ua = unitOf.get(ka), ub = unitOf.get(kb);
       if (ua && ub && ua === ub) return; // structural equality wins
@@ -614,7 +619,7 @@ export function buildPlacementModel(args: {
       const edge: StackEdge = {
         a: upper,
         b: lower,
-        weight: Math.max(1, Math.round(confidence * 4 * (influence === "high" ? 2 : 1))),
+        weight: Math.max(1, Math.round(confidence * 4 * roleFactor * (influence === "high" ? 2 : 1))),
         mandatory: false,
         source: "op",
         key: id,
@@ -622,14 +627,152 @@ export function buildPlacementModel(args: {
       stackEdges.push(edge);
       opEdges.push(edge);
     };
+    const terminalRole = (node: PlacementNode, terminal: string): {
+      role: "control" | "bulk" | "conduction" | "other";
+      token: string;
+    } => {
+      const up = terminal.toUpperCase();
+      const kind = node.device.kind;
+      if (kind === "mos" || kind === "jfet_n" || kind === "jfet_p") {
+        if (up === "G") return { role: "control", token: up };
+        if (up === "B") return { role: "bulk", token: up };
+        if (up === "D" || up === "S") return { role: "conduction", token: up };
+        return { role: "other", token: up };
+      }
+      if (kind === "bjt_npn" || kind === "bjt_pnp") {
+        if (up === "B") return { role: "control", token: up };
+        if (up === "C" || up === "E") return { role: "conduction", token: up };
+        return { role: "other", token: up };
+      }
+      if (kind === "diode" || kind === "zener" || kind === "schottky") {
+        if (up === "A" || up === "K") return { role: "conduction", token: up };
+        if (up === "PLUS" || up === "MINUS") return { role: "conduction", token: up };
+        return { role: "other", token: up };
+      }
+      if (kind === "resistor" || kind === "capacitor" || kind === "inductor"
+        || kind === "voltage_source" || kind === "current_source") {
+        if (up === "PLUS" || up === "MINUS") return { role: "conduction", token: up };
+        return { role: "other", token: up };
+      }
+      return { role: "other", token: up };
+    };
+    /** v3 pair evidence: returns a weight factor (0 = not evidence). */
+    const opPairFactor = (
+      a: { key: string; terminals: string[] },
+      b: { key: string; terminals: string[] },
+    ): number => {
+      const na = nodes.get(a.key), nb = nodes.get(b.key);
+      if (!na || !nb) return 0;
+      const rolesA = a.terminals.map(t => terminalRole(na, t)).filter(r => r.role !== "bulk");
+      const rolesB = b.terminals.map(t => terminalRole(nb, t)).filter(r => r.role !== "bulk");
+      // A bulk-only tie (MOS body / BJT substrate bulk) never orders current.
+      if (!rolesA.length || !rolesB.length) return 0;
+      const aHasControl = rolesA.some(r => r.role === "control");
+      const bHasControl = rolesB.some(r => r.role === "control");
+      const aCond = rolesA.filter(r => r.role === "conduction");
+      const bCond = rolesB.filter(r => r.role === "conduction");
+      const aOther = rolesA.some(r => r.role === "other");
+      const bOther = rolesB.some(r => r.role === "other");
+      // Control-control (G-G, B-B at BJT) has no current sequence.
+      if (aHasControl && !aCond.length && bHasControl && !bCond.length) return 0;
+      // Conduction-conduction is strong only when the two terminals play
+      // different conduction roles (D-S, C-E, resistor PLUS-MINUS, A-K).
+      if (aCond.length && bCond.length) {
+        let different = false;
+        for (const ra of aCond) for (const rb of bCond) {
+          if (ra.token !== rb.token) different = true;
+        }
+        if (different) return 1;
+      }
+      // A control terminal tied to a conduction terminal is contextual:
+      // diode-connected devices, mirror bias and feedback (gate/base to
+      // drain/collector) are useful but weaker than series conduction.
+      const controlToConduction = (ctrl: PlacementNode, condNode: PlacementNode, condRoles: typeof aCond): number => {
+        if (!condRoles.length) return 0;
+        // Only D/C/PLUS-like upper conduction terminals carry bias/feedback
+        // context; gate-to-source or base-to-emitter is not a branch order.
+        const contextual = condRoles.some(r => r.token === "D" || r.token === "C" || r.token === "A" || r.token === "PLUS");
+        if (!contextual) return 0;
+        // Require a concrete context: the conduction device is diode-connected
+        // (its own control terminal shares this net) or the control device is
+        // a transistor. This keeps arbitrary shared nets out.
+        const diodeConnected = condNode.gateNet >= 0 && condNode.device.terminals.some(t =>
+          t.name.toUpperCase() === (condNode.family.startsWith("bjt") ? "B" : "G")
+          && t.netId === condNode.gateNet
+          && (t.netId === condNode.top || t.netId === condNode.bottom));
+        const controlDevice = ctrl.isTransistor;
+        if (diodeConnected) return 0.5;
+        if (controlDevice) return 0.35;
+        return 0;
+      };
+      if (aHasControl && bCond.length) return controlToConduction(na, nb, bCond);
+      if (bHasControl && aCond.length) return controlToConduction(nb, na, aCond);
+      if (aOther || bOther) return 0;
+      return 0;
+    };
     for (const [net, members] of membersByNet) {
       if (net < 0 || rail(net)) continue;
-      // Only pairs sharing a non-supply net, deterministic order, bounded.
-      const unique = [...new Map(members.map(m => [m.key, m])).values()]
+      // Group per device while keeping every terminal on the net so a
+      // diode-connected device contributes both its control and conduction
+      // roles. No arbitrary fanout exclusion: important structures stay in
+      // the graph even above 8 shared pins; comparisons are bounded by
+      // relevant neighbours instead.
+      const grouped = new Map<string, { key: string; terminals: string[] }>();
+      for (const m of members) {
+        const entry = grouped.get(m.key) ?? { key: m.key, terminals: [] };
+        if (!entry.terminals.includes(m.terminal)) entry.terminals.push(m.terminal);
+        grouped.set(m.key, entry);
+      }
+      const unique = [...grouped.values()]
         .sort((a, b) => naturalCompare(a.key, b.key));
-      if (unique.length > 8) continue;
-      for (let i = 0; i < unique.length; i++)
-        for (let j = i + 1; j < unique.length; j++) consider(unique[i].key, unique[j].key, net);
+      if (!unique.length) continue;
+      const pairs: Array<[typeof unique[number], typeof unique[number]]> = [];
+      if (!opts.opRefine) {
+        if (unique.length > 8) continue;
+        for (let i = 0; i < unique.length; i++)
+          for (let j = i + 1; j < unique.length; j++) pairs.push([unique[i], unique[j]]);
+      } else if (unique.length <= 12) {
+        for (let i = 0; i < unique.length; i++)
+          for (let j = i + 1; j < unique.length; j++) pairs.push([unique[i], unique[j]]);
+      } else {
+        // High-fanout net: compare each member only with its nearest
+        // potential neighbours (plus deterministic tie-breakers), bounding
+        // work at O(n * K) instead of all pairs.
+        const chosen = new Map<string, [typeof unique[number], typeof unique[number]]>();
+        const K = 4;
+        const SCAN_LIMIT = 32;
+        for (const a of unique) {
+          const pa = devicePotentials.get(a.key);
+          if (!pa) continue;
+          const ordered = unique
+            .filter(b => b.key !== a.key && devicePotentials.has(b.key))
+            .sort((b, c) => {
+              const pb = devicePotentials.get(b.key)!, pc = devicePotentials.get(c.key)!;
+              return Math.abs(pa.value - pb.value) - Math.abs(pa.value - pc.value)
+                || naturalCompare(b.key, c.key);
+            });
+          let taken = 0;
+          for (const b of ordered.slice(0, SCAN_LIMIT)) {
+            if (taken >= K) break;
+            // Role/kind compatibility filter: only take neighbours that can
+            // actually carry a branch-order relation (conduction roles etc).
+            if (opPairFactor(a, b) <= 0) continue;
+            const [first, second] = naturalCompare(a.key, b.key) <= 0 ? [a, b] : [b, a];
+            chosen.set(`${first.key}|\u0000|${second.key}`, [first, second]);
+            taken++;
+          }
+        }
+        pairs.push(...[...chosen.entries()].sort((x, y) => naturalCompare(x[0], y[0])).map(([, p]) => p));
+      }
+      for (const [a, b] of pairs) {
+        if (!opts.opRefine) {
+          consider(a.key, b.key, net);
+          continue;
+        }
+        const factor = opPairFactor(a, b);
+        if (factor <= 0) continue;
+        consider(a.key, b.key, net, factor);
+      }
     }
   }
 

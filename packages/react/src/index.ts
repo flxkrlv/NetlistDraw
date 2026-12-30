@@ -21,6 +21,22 @@ export {
   orientationMap,
   scopeKey,
 } from "./store";
+
+export {
+  isStrictFailureDiagnostics,
+  strictFailureMessage,
+  decideLayoutApplication,
+  commitLayoutResult,
+  commitSceneLayout,
+} from "./layoutGuard";
+export type {
+  StrictFailureKind,
+  LayoutGuardDecision,
+  LayoutGuardStore,
+  LayoutGuardStoreState,
+  LayoutCommitOutcome,
+  SceneCommitOutcome,
+} from "./layoutGuard";
 export type {
   DevicePos,
   DeviceOrientation,

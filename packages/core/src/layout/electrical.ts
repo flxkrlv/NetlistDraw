@@ -78,6 +78,8 @@ export interface PlacementCandidateDiagnostic {
   reason?: string;
   cost?: PlacementCostBreakdown;
   routed: boolean;
+  /** Normalized geometry signature (translation/empty-margin free). */
+  geometrySignature?: string;
 }
 
 export interface PlacementRequestDiagnostic {
@@ -114,13 +116,55 @@ export interface PlacementSearchDiagnostic {
   supplyConflicts: string[];
   railMode: string;
   railModeEffective: Record<string, string>;
+  /** Per-net explanation of the rail mode decision (auto vs explicit). */
+  railReasons?: Record<string, string>;
   opRelations: {
     accepted: number;
     rejected: number;
     violations: number;
+    /** Per-relation evidence/acceptance/reason for diagnostics and tests. */
+    details?: Array<{
+      kind: string;
+      devices: string[];
+      nets: number[];
+      domain?: string;
+      expected: string;
+      confidence: number;
+      accepted: boolean;
+      satisfied: boolean;
+      reason?: string;
+    }>;
   };
   lockedRowsVerified?: boolean;
+  /** Target heights evaluated by the free/limited search (includes > natural). */
+  targetRowsSearched?: number[];
+  /** Distinct normalized geometries produced by the search. */
+  distinctGeometries?: number;
+  /** True when at least one searched target height exceeded naturalRows. */
+  searchedAboveNatural?: boolean;
+  /** Deterministic refinement outcome for the selected geometry. */
+  refinement?: {
+    beforeCost: number;
+    afterCost: number;
+    beforeWireLength?: number;
+    afterWireLength?: number;
+    beforeCrossings?: number;
+    afterCrossings?: number;
+    acceptedMoves: number;
+    triedMoves: number;
+    swapMoves: number;
+  };
+  /** Per-candidate Soft guard decisions (before dominance/selection). */
+  softGuard?: Array<{
+    id: string;
+    targetRows: number;
+    actualRows: number;
+    decision: "accepted" | "rejected" | "baseline";
+    reason?: string;
+  }>;
   strictFailureReason?: string;
+  /** Machine-readable Strict failure class. */
+  strictFailureKind?: "proven-conflict" | "search-exhausted" | "missing-locked-coords" | "unsupported-backend";
   timings: {
     analysisMs: number;
     candidatesMs: number;
@@ -604,7 +648,7 @@ export interface LayoutDiagnostics {
   strictFailure?: boolean;
   /** Supply-oriented v2 placement metadata. Absent on legacy results. */
   layoutShape?: LayoutShape | "legacy";
-  placementVersion?: "v1" | "v2";
+  placementVersion?: "v1" | "v2" | "v3";
   search?: PlacementSearchDiagnostic;
 }
 

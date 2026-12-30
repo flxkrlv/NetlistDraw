@@ -82,6 +82,7 @@ import {
   type InteractiveSchematicStoreApi,
 } from "./store";
 import { INTERACTIVE_CANVAS_CSS } from "./styles";
+import { commitLayoutResult, commitSceneLayout } from "./layoutGuard";
 import { useStore } from "zustand";
 
 // ── Props ────────────────────────────────────────────────────────
@@ -108,6 +109,8 @@ interface Props {
   layoutShape?: LayoutShape;
   /** Receives the real placement/electrical diagnostics after each layout. */
   onDiagnostics?: (diagnostics: LayoutDiagnostics | null) => void;
+  /** Optional host-provided notice (e.g. Strict failure / non-persisted preview). */
+  layoutNotice?: string | null;
   /** Optional external legend for inspecting overlapping matches at small scales. */
   semanticLegendHost?: HTMLElement | null;
   compactToolbar?: boolean;
@@ -231,7 +234,7 @@ export function InteractiveAnalogSchematic({
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
-  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, compactToolbar, focusDevice, onDeviceSelect,
+  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, layoutNotice, compactToolbar, focusDevice, onDeviceSelect,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -270,6 +273,14 @@ export function InteractiveAnalogSchematic({
   );
   const table = useMemo(() => parseSymbolSkin(), []);
 
+  // Dataset identity used to keep stale results and old-DUT scenes from
+  // rendering after a project/block/input switch.
+  const dataSig = useMemo(
+    () => `${devices.length}|${namedNets.size}|${[...devices].map((d) => deviceKey(d)).join(",")}|${(blocks ?? []).map((b) => `${b.regionId}:${b.name}:${b.nets.map((n) => `${n.name}:${n.direction}`).join(",")}`).join(";")}`,
+    [devices, namedNets, blocks],
+  );
+  const contextKey = `${scopeKey}|${dataSig}`;
+
   // ── Store slices ─────────────────────────────────────────────
   // IMPORTANT: selectors must return identity-stable references
   // (zustand v5 / useSyncExternalStore re-runs them after every commit
@@ -295,14 +306,29 @@ export function InteractiveAnalogSchematic({
 
   // ── Layout load ──────────────────────────────────────────────
   const [elkResult, setElkResult] = useState<InteractiveLayoutResult | null>(null);
+  // Wires: ELK routes patched by local re-routes (drag / position overrides).
+  const [wires, setWires] = useState<Map<number, WireData>>(new Map());
   const orientations = useMemo(() => ({ ...elkResult?.orientations, ...manual }), [elkResult, manual]);
   const [laying, setLaying] = useState(true);
   /** Notes from the last analog-canvas export, shown until dismissed. */
   const [exportNotes, setExportNotes] = useState<string[]>([]);
   const layoutSeq = useRef(0);
-
-  // Wires: ELK routes patched by local re-routes (drag / position overrides).
-  const [wires, setWires] = useState<Map<number, WireData>>(new Map());
+  /** Last accepted result per context; never replaced by a Strict rejection. */
+  const validResultRef = useRef<{ contextKey: string; result: InteractiveLayoutResult } | null>(null);
+  const activeContextKeyRef = useRef(contextKey);
+  activeContextKeyRef.current = contextKey;
+  const [guardNotice, setGuardNotice] = useState<string | null>(null);
+  const [layoutPreview, setLayoutPreview] = useState(false);
+  const [prevContextKey, setPrevContextKey] = useState(contextKey);
+  if (prevContextKey !== contextKey) {
+    // A project/block/input switch must never render the previous DUT.
+    setPrevContextKey(contextKey);
+    setElkResult(null);
+    setWires(new Map());
+    setGuardNotice(null);
+    setLayoutPreview(false);
+    setLaying(true);
+  }
 
   // Shift key state — when held during a drag, overrides to full re-route.
   const shiftRef = useRef(false);
@@ -717,66 +743,114 @@ export function InteractiveAnalogSchematic({
   }, [elkResult, positions, orientations, nodes, draft, rerouteNets, netsTouched, dragMode]);
 
   const absorbResult = useCallback(
-    (res: InteractiveLayoutResult, ignoreStored: boolean) => {
-      const st = activeStore.getState();
-      const scope = st.layouts[scopeKey];
-      const stored = scope?.positions ?? {};
-      const toApply: Record<string, Point> = {};
-      for (const [key, p] of Object.entries(res.positions)) {
-        // Guards against corrupted persisted state: a scope layout saved in
-        // localStorage can contain ±Infinity/NaN coordinates (e.g. snapped up
-        // from a buggy ELK run before layout-result validation existed).
-        // Treat such entries as absent so the fresh finite ELK position wins.
-        const sp = stored[key];
-        const storedOk = sp != null && isFinite(sp.x) && isFinite(sp.y);
-        const useStored = !ignoreStored && storedOk;
-        if (!useStored) toApply[key] = p;
+    (res: InteractiveLayoutResult, ignoreStored: boolean, seq: number, requestContextKey: string) => {
+      const outcome = commitLayoutResult({
+        store: activeStore,
+        scopeKey,
+        result: res,
+        ignoreStored,
+        contextKey: requestContextKey,
+        lastValidContextKey: validResultRef.current?.contextKey ?? null,
+        hasLastValidScene: validResultRef.current?.contextKey === requestContextKey,
+        request: { seq, contextKey: requestContextKey },
+        current: { seq: layoutSeq.current, contextKey: activeContextKeyRef.current },
+        validKeys: devices.map((d) => deviceKey(d)),
+        renderedPositions: positionsRef.current,
+      });
+      const { decision } = outcome;
+      if (decision.status === "stale") return;
+      if (!decision.accepted) {
+        // Strict failure: never touch scene/state before reporting it.
+        setLaying(false);
+        setGuardNotice(decision.notice ?? null);
+        onDiagnostics?.(decision.diagnostics);
+        if (decision.status === "preview") {
+          setLayoutPreview(true);
+          setElkResult(res);
+          setWires(res.wires);
+        } else {
+          setLayoutPreview(false);
+          const valid = validResultRef.current;
+          if (valid && valid.contextKey === requestContextKey) {
+            setElkResult(valid.result);
+            setWires(valid.result.wires);
+          }
+        }
+        return;
       }
-      // Persist: locked devices are skipped inside the store action.
-      st.applyPositions(scopeKey, toApply);
-
+      validResultRef.current = { contextKey: requestContextKey, result: res };
+      setLayoutPreview(false);
+      setGuardNotice(null);
       setElkResult(res);
       setWires(res.wires);
       setLaying(false);
       onDiagnostics?.(res.diagnostics ?? null);
     },
-    [scopeKey, activeStore, onDiagnostics],
+    [scopeKey, activeStore, devices, onDiagnostics],
+  );
+
+  /** Guarded `useSceneLayout` application for both the normal effect and toolbar. */
+  const applySceneLayout = useCallback(
+    (ignoreStored: boolean) => {
+      const seq = ++layoutSeq.current;
+      const outcome = commitSceneLayout({
+        store: activeStore,
+        scopeKey,
+        result: scene.layout,
+        ignoreStored,
+        contextKey,
+        lastValidContextKey: validResultRef.current?.contextKey ?? null,
+        hasLastValidScene: validResultRef.current?.contextKey === contextKey,
+        request: { seq, contextKey },
+        current: { seq: layoutSeq.current, contextKey: activeContextKeyRef.current },
+        validKeys: Object.keys(scene.layout.positions),
+      });
+      const { decision } = outcome;
+      if (decision.status === "stale") return;
+      if (!decision.accepted) {
+        setLaying(false);
+        setGuardNotice(decision.notice ?? null);
+        onDiagnostics?.(decision.diagnostics);
+        if (decision.status === "preview") {
+          setLayoutPreview(true);
+          setElkResult(scene.layout);
+          setWires(scene.layout.wires);
+        } else {
+          setLayoutPreview(false);
+          const valid = validResultRef.current;
+          if (valid && valid.contextKey === contextKey) {
+            setElkResult(valid.result);
+            setWires(valid.result.wires);
+          }
+        }
+        return;
+      }
+      validResultRef.current = { contextKey, result: scene.layout };
+      setLayoutPreview(false);
+      setGuardNotice(null);
+      setElkResult(scene.layout);
+      setWires(scene.layout.wires);
+      setLaying(false);
+      onDiagnostics?.(scene.layout.diagnostics ?? null);
+    },
+    [activeStore, scopeKey, scene.layout, contextKey, onDiagnostics],
   );
 
   /** Keep locked terminals in the net trees. The store pins their positions. */
   const runLayout = useCallback(
     (ignoreStored: boolean) => {
       if (useSceneLayout) {
-        if (ignoreStored) {
-          const state = activeStore.getState();
-          if (state.clearUnlockedPositions) state.clearUnlockedPositions(scopeKey);
-          else state.applyPositions(scopeKey, scene.layout.positions);
-        }
-        setElkResult(scene.layout);
-        setWires(scene.layout.wires);
-        setLaying(false);
-        onDiagnostics?.(scene.layout.diagnostics ?? null);
+        applySceneLayout(ignoreStored);
         return;
       }
       const seq = ++layoutSeq.current;
+      const requestContextKey = contextKey;
       setLaying(true);
-      const st = activeStore.getState();
-      const lockMapNow = st.layouts[scopeKey]?.locked ?? {};
-      const exclude = new Set(Object.keys(lockMapNow).filter((k) => lockMapNow[k]));
-      // Seed locked devices' CURRENT render positions into the store before
-      // ELK runs — locked nodes are excluded from ELK entirely, so the
-      // result won't carry their position and a never-dragged locked device
-      // would otherwise vanish from the canvas after re-layout.
-      const seed: Record<string, Point> = {};
-      for (const k of exclude) {
-        const p = positionsRef.current[k];
-        if (p) seed[k] = p;
-      }
-      if (Object.keys(seed).length > 0) st.seedPositions(scopeKey, seed);
+      setGuardNotice(null);
       runInteractiveLayout(devices, namedNets, table, opts)
         .then((res) => {
           if (seq !== layoutSeq.current) return; // stale result — drop
-          absorbResult(res, ignoreStored);
+          absorbResult(res, ignoreStored, seq, requestContextKey);
         })
         .catch((err) => {
           if (seq !== layoutSeq.current) return;
@@ -784,17 +858,13 @@ export function InteractiveAnalogSchematic({
           setLaying(false);
         });
     },
-    [devices, namedNets, table, opts, scopeKey, activeStore, absorbResult, useSceneLayout, scene.layout, onDiagnostics],
+    [devices, namedNets, table, opts, scopeKey, absorbResult, applySceneLayout, useSceneLayout, contextKey],
   );
 
   // Initial load + dataset/settings changes. A dataset change fills in
   // missing positions (restores the persisted arrangement); a layout
   // settings change (strategy/direction/compaction) re-arranges
   // everything except locked devices.
-  const dataSig = useMemo(
-    () => `${devices.length}|${namedNets.size}|${[...devices].map((d) => deviceKey(d)).join(",")}|${(blocks ?? []).map((b) => `${b.regionId}:${b.name}:${b.nets.map((n) => `${n.name}:${n.direction}`).join(",")}`).join(";")}`,
-    [devices, namedNets, blocks],
-  );
   const hintsSig = useMemo(() => electricalHints ? JSON.stringify(electricalHints) : "", [electricalHints]);
   const rowsSig = verticalPlacement ? `${verticalPlacement.maxRows ?? ""}:${verticalPlacement.mode ?? ""}` : "";
   const shapeSig = layoutShape ?? "";
@@ -802,8 +872,6 @@ export function InteractiveAnalogSchematic({
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {
     if (useSceneLayout) return;
-    // Drop persisted entries for devices that no longer exist.
-    activeStore.getState().pruneScope(scopeKey, [...devices].map((d) => deviceKey(d)));
     const prev = prevSigRef.current;
     const settingsChanged = prev != null && prev.settings !== settingsSig;
     // A dataset change after mount (new devices, new hierarchy blocks, a
@@ -821,12 +889,8 @@ export function InteractiveAnalogSchematic({
 
   useEffect(() => {
     if (!useSceneLayout) return;
-    activeStore.getState().pruneScope(scopeKey, Object.keys(scene.layout.positions));
-    setElkResult(scene.layout);
-    setWires(scene.layout.wires);
-    setLaying(false);
-    onDiagnostics?.(scene.layout.diagnostics ?? null);
-  }, [useSceneLayout, scene.layout, scopeKey, activeStore, onDiagnostics]);
+    applySceneLayout(false);
+  }, [useSceneLayout, applySceneLayout]);
 
   // ── Viewport (pan/zoom — LogicSchematicCanvas pattern) ───────
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -1171,7 +1235,8 @@ export function InteractiveAnalogSchematic({
     if (selection.length === 0) return;
     const allLocked = selection.every((k) => locked[k]);
     const st = activeStore.getState();
-    if (useSceneLayout && !allLocked) {
+    // Never persist preview coordinates produced by a rejected Strict layout.
+    if (useSceneLayout && !allLocked && !layoutPreview) {
       const positions = Object.fromEntries(selection.filter(k => !locked[k]).flatMap(k => {
         const position = positionsRef.current[k];
         return position ? [[k, position]] : [];
@@ -1179,7 +1244,7 @@ export function InteractiveAnalogSchematic({
       st.seedPositions(scopeKey, positions);
     }
     for (const k of selection) st.setLocked(scopeKey, k, !allLocked);
-  }, [selection, locked, scopeKey, activeStore, useSceneLayout]);
+  }, [selection, locked, scopeKey, activeStore, useSceneLayout, layoutPreview]);
 
   /** Rotate the selection clockwise by 90°. */
   const onRotate = useCallback(() => {
@@ -1440,6 +1505,15 @@ export function InteractiveAnalogSchematic({
         </div>
       )}
       <style>{INTERACTIVE_CANVAS_CSS}</style>
+      {(layoutNotice ?? guardNotice) && (
+        <div
+          role="status"
+          data-layout-notice={layoutPreview || guardNotice || layoutNotice ? "preview-or-kept" : "info"}
+          style={{ position: "absolute", top: 44, left: "50%", transform: "translateX(-50%)", zIndex: 7, maxWidth: "min(720px, 92%)", padding: "6px 12px", borderRadius: 6, background: "var(--card, #1e2430)", border: "1px solid #e8b931", color: "var(--ink, #e8edf5)", fontSize: 11, lineHeight: 1.35, textAlign: "center", pointerEvents: "none" }}
+        >
+          {layoutNotice ?? guardNotice}
+        </div>
+      )}
       {semanticLegendHost && frames.length > 0 && createPortal(
         <div className="nd-legend" onMouseLeave={() => setInspect(null)}>
           {frames.map(({ structure, style }, i) => (

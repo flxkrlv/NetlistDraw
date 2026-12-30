@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
+  DEMO_EXAMPLES,
+  STARTER_DEMO_SOURCE,
   exportAnalogCanvas,
   generateSchematic,
   renderSchematicSvg,
@@ -12,75 +14,13 @@ import {
 } from "netlistdraw";
 import { InteractiveAnalogSchematic } from "./components/InteractiveSchematic";
 import { NetlistEditor, sourceIndex } from "./components/NetlistEditor";
-
-const STARTER = `* CMOS inverter
-.subckt cmos_inverter in out
-.param wn=2u wp=4u lch=0.18u
-VDD vdd 0 1.8
-VIN in 0 0
-MP out in vdd vdd pch w={wp} l={lch}
-MN out in 0 0 nch w={wn} l={lch}
-CL out 0 10f
-.ends cmos_inverter
-`;
-
-import amsBandgap06 from "../../../examples/amschem/AMSchem-Bandgap-06.scs?raw";
-import amsBandgap14 from "../../../examples/amschem/AMSchem-Bandgap-14.scs?raw";
-import amsBandgap15 from "../../../examples/amschem/AMSchem-Bandgap-15.scs?raw";
-import amsComparatorEasy03 from "../../../examples/amschem/AMSchem-Comparator-easy-03.scs?raw";
-import amsComparatorMedium01 from "../../../examples/amschem/AMSchem-Comparator-medium-01.scs?raw";
-import amsDidoMedium02 from "../../../examples/amschem/AMSchem-DIDO-medium-02.scs?raw";
-import amsDisoEasy01 from "../../../examples/amschem/AMSchem-DISO-easy-01.scs?raw";
-import amsLdoMedium02 from "../../../examples/amschem/AMSchem-LDO-medium-02.scs?raw";
-import amsSiso01 from "../../../examples/amschem/AMSchem-SISO-01.scs?raw";
-import diffPair from "../../../examples/diff-pair.sp?raw";
-import hierarchicalInverter from "../../../examples/hierarchical-inverter.sp?raw";
-import ota from "../../../examples/bipolar-ota.sp?raw";
-import cascode from "../../../examples/cascode-mirror.sp?raw";
-import rcLadder from "../../../examples/rc-ladder.sp?raw";
-import opamp from "../../../examples/opamp-2stage.sp?raw";
-import bandgap from "../../../examples/bandgap.sp?raw";
-import commonSource from "../../../examples/common-source.sp?raw";
-import regulator from "../../../examples/ldo.sp?raw";
-import lm2937 from "../../../examples/lm2937-bandgap.cir?raw";
-
-const EXAMPLES: Record<string, string> = {
-  "CMOS inverter": STARTER,
-  "Current mirror": `* NMOS current mirror
-.subckt current_mirror d1 out
-VDD vdd 0 1.8
-IREF vdd d1 10u
-M1 d1 d1 0 nch w=2u l=0.18u
-M2 out d1 0 nch w=2u l=0.18u
-RLOAD vdd out 10k
-.ends current_mirror
-`,
-  "Differential pair": diffPair,
-  "Hierarchical inverter": hierarchicalInverter,
-  "Bipolar OTA": ota,
-  "Cascoded mirror": cascode,
-  "Two-section RC filter": rcLadder,
-  "Two-stage op amp": opamp,
-  "Common source": commonSource,
-  "Bandgap": bandgap,
-  "LDO": regulator,
-  "LM2937 hierarchy": lm2937,
-  "AMSchem · Bandgap (06)": amsBandgap06,
-  "AMSchem · Bandgap (14)": amsBandgap14,
-  "AMSchem · Bandgap (15)": amsBandgap15,
-  "AMSchem · Comparator (easy 03)": amsComparatorEasy03,
-  "AMSchem · Comparator (medium 01)": amsComparatorMedium01,
-  "AMSchem · Differential input (medium 02)": amsDidoMedium02,
-  "AMSchem · Differential output (easy 01)": amsDisoEasy01,
-  "AMSchem · LDO (medium 02)": amsLdoMedium02,
-  "AMSchem · Single input/output (01)": amsSiso01,
-};
+import { DEMO_SOURCES } from "./demoSources";
 
 type ExportFormat = "svg" | "svg-light" | "png" | "analog-canvas";
 type Theme = "light" | "dark";
 
 export function App() {
-  const [source, setSource] = useState(STARTER);
+  const [source, setSource] = useState(STARTER_DEMO_SOURCE);
   const [example, setExample] = useState("CMOS inverter");
   const [generatedSource, setGeneratedSource] = useState("");
   const [structures, setStructures] = useState(false);
@@ -266,12 +206,12 @@ export function App() {
         <label className="examples"><span>Example</span><select aria-label="Example netlist" value={example} onChange={(event) => {
               const name = event.target.value;
               setExample(name);
-              const preset = EXAMPLES[name];
+              const preset = DEMO_SOURCES[name];
               if (preset !== undefined) {
                 setSource(preset);
                 void generate(preset);
               }
-            }}><option value="custom">Custom</option>{Object.keys(EXAMPLES).map((name) => <option key={name}>{name}</option>)}</select></label>
+            }}><option value="custom">Custom</option>{DEMO_EXAMPLES.map((demo) => <option key={demo.id} value={demo.displayName}>{demo.displayName}</option>)}</select></label>
         <button className="primary" title="Generate schematic (Ctrl+Enter)" onClick={() => void generate()} disabled={busy}>
           {busy ? "Generating…" : "Generate"}
         </button>

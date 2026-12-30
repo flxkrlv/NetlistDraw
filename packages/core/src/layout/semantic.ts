@@ -148,7 +148,25 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
       const y = (split ? first.y : low ? bottom : top) + sign * 50;
       let x = mid;
       const footprint = (): Box => [x - 20, y + (low ? 0 : -60), x + 20, y + (low ? 50 : 0)];
-      for (let j = 1; !clear(footprint()); j++) x = mid + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 30;
+      // Keep a foreign terminal escape from sitting directly against the
+      // rail symbol: with the symbol body boxed, a single blocked track
+      // between them can enclose the rail pin (seen on bipolar supplies).
+      const pinClear = (): boolean => {
+        const zone: Box = low
+          ? [x - 25, y - 30, x + 25, y + 60]
+          : [x - 25, y - 60, x + 25, y + 30];
+        for (const [otherNet, list] of accesses) {
+          if (otherNet === net) continue;
+          for (const p of list) {
+            for (const pt of [p.pin, p.via, p.end]) {
+              if (!pt) continue;
+              if (pt.x >= zone[0] && pt.x <= zone[2] && pt.y >= zone[1] && pt.y <= zone[3]) return false;
+            }
+          }
+        }
+        return true;
+      };
+      for (let j = 1; !clear(footprint()) || !pinClear(); j++) x = mid + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * 30;
       boxes.push(footprint());
       positions[key] = { x: x - 10, y: y + (low ? 25 : -40) };
       sizes[key] = { w: 20, h: 30 };
@@ -162,6 +180,16 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
   // and its anchor together; pin Y is always the point of attachment.
   const ios = ioNetList(devices, names, opts);
   const control = (id: number) => accesses.get(id)?.some(p => p.terminal === "G" || p.terminal === "B");
+  const coversExistingAccess = (rect: Box) => {
+    for (const list of accesses.values()) for (const a of list) {
+      for (const pt of [a.pin, a.via, a.end]) {
+        if (pt && pt.x >= rect[0] && pt.x <= rect[2] && pt.y >= rect[1] && pt.y <= rect[3]) return true;
+      }
+    }
+    return false;
+  };
+  const pointInBoxes = (x: number, y: number) =>
+    boxes.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
   for (const io of ios.sort((a, b) => Number(control(b.netId)) - Number(control(a.netId)))) {
     const pins = accesses.get(io.netId);
     if (!pins?.length) continue;
@@ -177,6 +205,10 @@ export function semanticLayout(devices: AnalogDevice[], names: Map<number, strin
       const x = center.x + sign * 70;
       const rect: Box = [x - 20, y - 30, x + 20, y + 10];
       if (!clear(rect)) continue;
+      // Keep the flag and its escape cell off existing terminal escapes and
+      // symbol bodies (a wide hierarchy port can otherwise trap the pin).
+      if (coversExistingAccess(rect)) continue;
+      if (pointInBoxes(x - sign * 30, y)) continue;
       boxes.push(rect);
       positions[key] = { x: x - 15, y: y - 10 };
       sizes[key] = { w: 30, h: 20 };

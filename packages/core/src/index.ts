@@ -206,6 +206,14 @@ export type {
 export { analyzeSupplyDomains } from "./layout/supply";
 export type { SupplyAnalysis, SupplyRailInfo, SupplyDomainInfo } from "./layout/supply";
 export { semanticLayoutV2, validateLayoutShape, measureRowsFromScene } from "./layout/semanticV2";
+export { semanticLayoutV3, softGuardDecisionV3 } from "./layout/semanticV3";
+export type { SoftGuardMetrics, SoftGuardDecision } from "./layout/semanticV3";
+export {
+  solvePlacementGeometryV3,
+  candidateTargetRowsV3,
+  normalizedGeometrySignatureV3,
+} from "./layout/placementV3";
+export type { PlacementGeometryV3, RefinementDiagnosticsV3 } from "./layout/placementV3";
 
 // Scene + rendering
 export { buildScene } from "./scene";
@@ -239,6 +247,17 @@ export {
   hierarchicalSymbolId,
 } from "./format/analogCanvasProject";
 export type { ConvertResult, ConvertOptions, ConvertStats } from "./format/analogCanvasProject";
+
+// Shared demo registry (used by apps/web and Node benchmark tooling)
+export {
+  DEMO_EXAMPLES,
+  STARTER_DEMO_SOURCE,
+  demoDefinitionByName,
+  demoDefinitionById,
+  demoDisplayNames,
+  isBuiltinDemo,
+} from "./demoRegistry";
+export type { DemoDefinition, DemoFormat, DemoOrigin } from "./demoRegistry";
 
 // One-call pipeline
 export { generateSchematic, buildCellScenes } from "./generate";

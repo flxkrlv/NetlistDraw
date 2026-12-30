@@ -172,9 +172,10 @@ export class TreeRouter {
       if (!t.pins.length) continue;
       const y = t.railY!;
       const xs = t.pins.map(p => p.end.x);
-      // Extend slightly past the extreme connections so pins always attach
-      // on the bus interior and the endpoints can be protected.
-      const lo = Math.min(...xs) - 20, hi = Math.max(...xs) + 20;
+      // Extend past the extreme connections so pins always attach on the bus
+      // interior, the endpoints can be protected, and the global bus stays
+      // the unambiguous longest horizontal trunk when a lead needs a detour.
+      const lo = Math.min(...xs) - 40, hi = Math.max(...xs) + 40;
       railBusInfo.set(t, { y, lo, hi });
       for (let x = Math.ceil(lo / this.step) * this.step; x <= hi; x += this.step) {
         const id = this.index({ x, y });
