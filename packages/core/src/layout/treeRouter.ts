@@ -14,6 +14,8 @@ export interface Tree {
   net: number;
   pins: Access[];
   railY?: number;
+  /** Route as one dedicated global horizontal bus plus vertical leads. */
+  railBus?: boolean;
 }
 
 function simplify(points: Point[]) {
@@ -156,12 +158,200 @@ export class TreeRouter {
       this.box(Math.min(p.pin.x, p.end.x), Math.min(p.pin.y, p.end.y),
         Math.max(p.pin.x, p.end.x), Math.max(p.pin.y, p.end.y));
     }
+    // Dedicated global rail buses (opt-in for v2 continuous rails): one
+    // straight horizontal bus at railY with leads from each pin. All buses
+    // are reserved first (endpoints blocked, interior horizontal-only) so a
+    // lead can drop perpendicularly onto its own bus but never run along or
+    // terminate on a foreign bus. Leads are routed on the same grid so they
+    // detour around device bodies, pin escapes and earlier rails instead of
+    // overlapping a foreign terminal on the same vertical axis.
+    const railBusTrees = trees.filter(t => t.railBus && t.railY !== undefined)
+      .sort((a, b) => a.net - b.net || (a.railY! - b.railY!));
+    const railBusInfo = new Map<Tree, { y: number; lo: number; hi: number }>();
+    for (const t of railBusTrees) {
+      if (!t.pins.length) continue;
+      const y = t.railY!;
+      const xs = t.pins.map(p => p.end.x);
+      // Extend slightly past the extreme connections so pins always attach
+      // on the bus interior and the endpoints can be protected.
+      const lo = Math.min(...xs) - 20, hi = Math.max(...xs) + 20;
+      railBusInfo.set(t, { y, lo, hi });
+      for (let x = Math.ceil(lo / this.step) * this.step; x <= hi; x += this.step) {
+        const id = this.index({ x, y });
+        if (x <= lo || x >= hi) this.occupied[id] = blocked;
+        else this.occupied[id] |= horizontal;
+      }
+    }
+    for (const t of railBusTrees) {
+      const info = railBusInfo.get(t);
+      if (!info) continue;
+      const { y, lo, hi } = info;
+      const { net, pins } = t;
+      if (pins.length < 2) continue;
+      const wire: WireData = result.get(net) ?? { polylines: [], junctions: [], edges: [] };
+      result.set(net, wire);
+      if (hi > lo) wire.polylines.push([{ x: lo, y }, { x: hi, y }]);
+      const goals = new Set<number>();
+      const busCells: number[] = [];
+      for (let x = Math.ceil(lo / this.step) * this.step; x <= hi; x += this.step) {
+        const id = this.index({ x, y });
+        if (this.occupied[id] !== blocked) {
+          goals.add(id);
+          busCells.push(id);
+        }
+      }
+      // The bus and all its leads form one rectilinear tree. Every routed
+      // lead becomes a new goal so later pins may join the nearest existing
+      // trunk (a shared vertical drop or horizontal branch) instead of
+      // dropping individually to the bus. This keeps long ladders and wide
+      // bias banks from growing one full-height lead per pin.
+      const treeCells: number[] = [...busCells];
+      const adj = new Map<number, number[]>();
+      const connect = (a: number, b: number) => {
+        const la = adj.get(a) ?? [];
+        if (!la.includes(b)) la.push(b);
+        adj.set(a, la);
+        const lb = adj.get(b) ?? [];
+        if (!lb.includes(a)) lb.push(a);
+        adj.set(b, lb);
+      };
+      for (let i = 1; i < busCells.length; i++) connect(busCells[i - 1], busCells[i]);
+      const rawLead = (p: Access) => {
+        const lead: Point[] = [p.pin];
+        if (p.via && (p.via.x !== p.pin.x || p.via.y !== p.pin.y)) lead.push(p.via);
+        if (p.end.x !== lead.at(-1)!.x || p.end.y !== lead.at(-1)!.y) lead.push(p.end);
+        return lead;
+      };
+      const leads: Point[][] = pins.map(() => []);
+      const startCells: number[] = pins.map(() => -1);
+      const remaining: number[] = [];
+      for (let i = 0; i < pins.length; i++) {
+        const p = pins[i];
+        const start = this.index(p.end);
+        startCells[i] = start;
+        if (p.end.y === y) {
+          // A pin ending exactly on the bus track is already attached even
+          // when its escape box kept the cell out of the interior goal list.
+          if (!goals.has(start) && busCells.length) {
+            goals.add(start);
+            treeCells.push(start);
+            let nearest = busCells[0], best = Infinity;
+            for (const cell of busCells) {
+              const d = Math.abs(this.point(cell).x - p.end.x);
+              if (d < best) { best = d; nearest = cell; }
+            }
+            connect(start, nearest);
+          }
+          leads[i] = simplify(rawLead(p));
+          continue;
+        }
+        remaining.push(i);
+      }
+      // Attach pins nearest to the growing tree first (Prim-style).
+      const distanceToTree = (cell: number) => {
+        const x = cell % this.width, cy = Math.floor(cell / this.width);
+        let best = Infinity;
+        for (const g of treeCells) {
+          const d = Math.abs(g % this.width - x) + Math.abs(Math.floor(g / this.width) - cy);
+          if (d < best) best = d;
+        }
+        return best;
+      };
+      while (remaining.length) {
+        let pick = 0, best = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const d = distanceToTree(startCells[remaining[i]]);
+          if (d < best) { best = d; pick = i; }
+        }
+        const pinIndex = remaining.splice(pick, 1)[0];
+        const p = pins[pinIndex];
+        const start = startCells[pinIndex];
+        const prevOcc = this.occupied[start];
+        this.occupied[start] = 0;
+        const anchor = p.via ?? p.pin;
+        const initial = anchor.x === p.end.x ? 1 : 0;
+        const path = this.path(start, goals, initial)
+          ?? this.path(start, goals, initial === 1 ? 0 : 1);
+        this.occupied[start] = prevOcc;
+        if (!path) return undefined;
+        for (let i = 1; i < path.length; i++) connect(path[i - 1], path[i]);
+        for (const cell of path) {
+          if (!goals.has(cell)) {
+            goals.add(cell);
+            treeCells.push(cell);
+          }
+        }
+        const lead = rawLead(p);
+        for (const id of path) lead.push(this.point(id));
+        leads[pinIndex] = simplify(lead);
+      }
+      for (const lead of leads) {
+        if (lead.length < 2) continue;
+        if (!wire.polylines.some(existing => JSON.stringify(existing) === JSON.stringify(lead))) {
+          wire.polylines.push(lead);
+        }
+      }
+      // Tree parent pointers rooted at one bus cell so every terminal-to-
+      // terminal edge follows the real routed wire, including shared trunks.
+      let busAnchor = busCells[0], anchorBest = Infinity;
+      for (const cell of busCells) {
+        const d = Math.abs(this.point(cell).x - pins[0].end.x);
+        if (d < anchorBest) { anchorBest = d; busAnchor = cell; }
+      }
+      const parent = new Map<number, number>();
+      const queue = [busAnchor];
+      parent.set(busAnchor, busAnchor);
+      for (let head = 0; head < queue.length; head++) {
+        const cell = queue[head];
+        for (const next of adj.get(cell) ?? []) {
+          if (parent.has(next)) continue;
+          parent.set(next, cell);
+          queue.push(next);
+        }
+      }
+      const chainToAnchor = (cell: number) => {
+        const chain: number[] = [];
+        let cur: number | undefined = cell;
+        while (cur !== undefined && !chain.includes(cur)) {
+          chain.push(cur);
+          if (cur === busAnchor) break;
+          cur = parent.get(cur);
+        }
+        return chain;
+      };
+      const firstPin = pins[0];
+      const firstChain = chainToAnchor(startCells[0]);
+      if (!firstChain.length || firstChain.at(-1) !== busAnchor) return undefined;
+      const firstRaw = rawLead(firstPin);
+      for (let i = 1; i < pins.length; i++) {
+        const p = pins[i];
+        const chain = chainToAnchor(startCells[i]);
+        if (!chain.length || chain.at(-1) !== busAnchor) return undefined;
+        const full: Point[] = [...rawLead(p)];
+        full.push(...chain.slice(1).map(id => this.point(id)));
+        full.push(...[...firstChain].reverse().slice(1).map(id => this.point(id)));
+        full.push(...[...firstRaw].reverse().slice(1));
+        wire.edges!.push({
+          id: `${net}:${wire.edges!.length}`, netId: net,
+          fromKey: p.key, fromTerminal: p.terminal,
+          toKey: firstPin.key, toTerminal: firstPin.terminal,
+          polylines: [simplify(full)],
+        });
+      }
+      // Reserve the finished bus and leads so later rails and signals cannot
+      // share these cells (same-net leads may overlap each other while routed).
+      this.reserve(wire);
+      // Protect all pin ends so later signal routing cannot terminate on a
+      // rail connection.
+      for (const p of pins) this.occupied[this.index(p.end)] = blocked;
+    }
     const span = (t: Tree) => {
       const xs = t.pins.map(p => p.end.x), ys = t.pins.map(p => p.end.y);
       return Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys);
     };
     const priority = (t: Tree) => span(t) - (railsFirst && t.railY != null ? 1e9 : 0);
-    for (const { net, pins, railY } of [...trees].sort((a, b) => priority(a) - priority(b))) {
+    const regularTrees = trees.filter(t => !(t.railBus && t.railY !== undefined));
+    for (const { net, pins, railY } of [...regularTrees].sort((a, b) => priority(a) - priority(b))) {
       if (pins.length < 2) continue;
       const wire = result.get(net) ?? { polylines: [], junctions: [], edges: [] };
       result.set(net, wire);

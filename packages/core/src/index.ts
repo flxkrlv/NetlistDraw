@@ -186,12 +186,26 @@ export type {
   ElectricalInfluence,
   VerticalPlacementOptions,
   RowLimitMode,
+  LayoutShape,
+  SupplyRailRole,
+  SupplyProvenanceKind,
+  SupplyProvenanceEntry,
+  SupplyRailDiagnostic,
+  SupplyDomainDiagnostic,
+  PlacementRelationDiagnostic,
+  PlacementCostBreakdown,
+  PlacementCandidateDiagnostic,
+  PlacementRequestDiagnostic,
+  PlacementSearchDiagnostic,
   ResolvedNodeHint,
   ResolvedElectricalHints,
   DeviceElectricalHint,
   IgnoredElectricalHint,
   LayoutDiagnostics,
 } from "./layout/electrical";
+export { analyzeSupplyDomains } from "./layout/supply";
+export type { SupplyAnalysis, SupplyRailInfo, SupplyDomainInfo } from "./layout/supply";
+export { semanticLayoutV2, validateLayoutShape, measureRowsFromScene } from "./layout/semanticV2";
 
 // Scene + rendering
 export { buildScene } from "./scene";

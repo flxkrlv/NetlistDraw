@@ -63,7 +63,7 @@ interface VerticalPlacementOptions {
 Pass them as `electricalHints` and `verticalPlacement` in the layout options.
 Without active hints the drawing is byte-for-byte the baseline; `influence:
 "low"` applies only high-confidence orientation hints and keeps baseline rows.
-With active `balanced` or `high` hints, semantic placement additionally:
+With active `balanced` or `high` hints, the legacy semantic path additionally:
 
 - orders rows by descending principal-terminal DC potential (normalized by
   `referenceVoltage`/`supplyVoltage`, or the observed voltage span), so
@@ -87,6 +87,97 @@ nets, ignored hints, influence, row-budget results and semantic-group counts.
 The optional voltage overlay is independent of placement and excluded from
 exports unless explicitly requested (`renderSchematicSvg` with
 `showNodeVoltages` and `electricalHints`, or the React canvas prop).
+
+## Supply-oriented placement v2 (experimental, opt-in)
+
+A second placement path is available when `layoutShape` is explicitly set.
+The default public behavior is unchanged: omitting `layoutShape` runs the
+legacy path above, which remains selectable as the A/B control. NetlistDraw
+core, `@netlistdraw/react` (`InteractiveAnalogSchematic` prop `layoutShape`)
+and MMO-CHIP-A share this implementation; no placement logic is duplicated in
+the host.
+
+```ts
+type LayoutShape = "analog" | "compact" | "wide";
+type RowLimitMode = "soft" | "strict";
+
+interface VerticalPlacementOptions {
+  maxRows?: number;            // validated positive integer; omitted = no limit
+  mode?: "soft" | "strict";    // default "soft"
+}
+
+// layoutCircuit(circuit, options) / runInteractiveLayout(..., options)
+const options = {
+  engine: "semantic",        // or "auto"; "elk" ignores layoutShape
+  layoutShape: "analog" as const, // "analog" | "compact" | "wide"
+  rails: "continuous" as const,   // "auto" | "continuous" | "distributed"
+  electricalHints: { nodes: { VDD: { voltage: 5 } }, influence: "balanced" as const },
+  verticalPlacement: { maxRows: 4, mode: "strict" as const }, // omit for no limit
+  // v2 only: keep devices at fixed top-left coordinates (same origin as positions)
+  lockedPositions: { M1: { x: 100, y: 80 } } as Record<string, { x: number; y: number }>,
+};
+```
+
+Priority and combinations:
+
+- `engine: "elk"` always uses ELK; `layoutShape` has no effect (options are
+  still validated).
+- `engine: "auto" | "semantic"` with `layoutShape` omitted uses the legacy
+  path unchanged (including legacy `verticalPlacement` behavior).
+- `engine: "auto" | "semantic"` with `layoutShape` set tries v2 first. If v2
+  cannot handle the input (hierarchy blocks, non-`DOWN` direction, <2-terminal
+  devices, missing/unsupported symbol template, missing locked coordinates,
+  extreme gaps, failed scene invariant) it falls back to legacy
+  semantic/ELK/grid. Fallback diagnostics record `layoutShape: "legacy"`,
+  `placementVersion: "v1"`, `requestedShape`, the reason, and for Strict
+  `strictFailure: true` / `satisfied: false` — legacy folding is never reported
+  as a successful Strict v2 result.
+- Shape semantics: `analog` (Auto) derives natural height from structure and
+  chooses by quality (supply-oriented); `compact` packs denser; `wide`
+  prioritizes horizontal growth/lower height without creating a second shelf
+  from column count. None is an aspect-ratio setting. `rails: "auto"` on v2
+  uses continuous supply rails; continuous emits one connected bus per net
+  outside the device shell; distributed groups local taps.
+- `electricalHints.influence` is `low` (orientation-only), `balanced`
+  (default) or `high`. Constraints and candidate ranking receive OP relations
+  before geometry; conflicts/cycles are logged, equal/unusable hints invent no
+  relations and leave geometry identical to OP Off.
+- `verticalPlacement`: omitted or no positive `maxRows` means no active limit
+  and returns the unbounded baseline control point unchanged. Under an active
+  limit a fresh search runs: `soft` may exceed with an explicit reason/warning
+  (and keeps the baseline if a fitting reduction grows length >15% or width
+  >25% without structural/crossing improvement); `strict` must fit or returns
+  a valid drawing with `strictFailure`, `satisfied: false` and a reason.
+  `excludeKeys` keys require matching `lockedPositions`; locks are measured in
+  the assembled scene (`search.lockedRowsVerified`).
+
+Validation and immutability:
+
+- `validateLayoutShape` rejects anything other than
+  `undefined | "analog" | "compact" | "wide"` with `RangeError`.
+- `validateVerticalPlacement` rejects non-object (`TypeError`), non-positive
+  or non-integer `maxRows` (`RangeError`), and modes other than
+  `"soft" | "strict"` (`RangeError`).
+- Input options are never mutated; returned option objects are fresh.
+
+Diagnostics and serialization:
+
+- `layout.diagnostics` keeps legacy fields and adds `layoutShape`,
+  `placementVersion`, and `search`: natural/baseline/selected height,
+  logical rows, candidate count, routed finalists, dominance-filtered count,
+  selected candidate, cost breakdown, request flags (`binding`,
+  `searchAttempted`, `geometryChanged`, `satisfied`), candidate table with
+  reject reasons, supply rails/domains/conflicts, rail mode, OP relation
+  accept/reject/violation counts, timings and `strictFailureReason`.
+- All options and diagnostics are plain JSON values; `lockedPositions` is a
+  plain record. Public types (`LayoutShape`, `VerticalPlacementOptions`,
+  `RowLimitMode`, `PlacementSearchDiagnostic`, `SupplyRailDiagnostic`,
+  `PlacementCostBreakdown`, etc.) and `semanticLayoutV2` /
+  `validateLayoutShape` / `measureRowsFromScene` are exported from
+  `netlistdraw`.
+
+See `docs/supply-oriented-layout/` in MMO-CHIP-A for the full benchmark,
+limitations and migration notes.
 
 ## How it works
 

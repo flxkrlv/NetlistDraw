@@ -31,6 +31,8 @@ import {
 } from "../symbols/templates";
 import { computeJunctions, type PlacedEdge } from "./junctions";
 import { semanticLayout } from "./semantic";
+import { semanticLayoutV2 } from "./semanticV2";
+import { analyzeSupplyDomains, type SupplyAnalysis } from "./supply";
 import { railKind, type AnalogStructure } from "./topology";
 import type { LayoutStrategy, LayoutDirection, CompactionLevel } from "../symbols/skin";
 import {
@@ -43,6 +45,7 @@ import {
   type ElectricalLayoutHints,
   type VerticalPlacementOptions,
   type LayoutDiagnostics,
+  type LayoutShape,
   type ResolvedElectricalHints,
 } from "./electrical";
 import { TreeRouter, type Access, type Tree } from "./treeRouter";
@@ -158,6 +161,12 @@ export interface AnalogLayoutOptions {
   electricalHints?: ElectricalLayoutHints;
   /** Placement-stage vertical row budget (optional, independent of hints). */
   verticalPlacement?: VerticalPlacementOptions;
+  /** Supply-oriented placement shape. Omitted keeps the legacy path. */
+  layoutShape?: LayoutShape;
+  /** Locked device top-left positions (same coordinate contract as
+   *  `result.positions`). v2 keeps these devices fixed and counts their
+   *  actual rows when verifying a row limit. */
+  lockedPositions?: Record<string, Point>;
 }
 
 /**
@@ -574,8 +583,17 @@ export async function runInteractiveLayout(
   const electrical = resolveElectricalHints(opts.electricalHints, devices, namedNets);
   const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
   if ((opts.engine ?? (opts.strategy ? "elk" : "auto")) !== "elk") {
+    if (opts.layoutShape !== undefined) {
+      const v2 = semanticLayoutV2(devices, namedNets, table, opts);
+      if (v2) return v2;
+    }
     const layout = semanticLayout(devices, namedNets, table, opts);
-    if (layout) return layout;
+    if (layout) {
+      return annotateFallbackDiagnostics(
+        layout, opts, devices, namedNets, electrical,
+        "supply-oriented v2 declined or was not selected; legacy semantic path used",
+      );
+    }
   }
   const strategy = opts.strategy ?? "BRANDES_KOEPF";
   const direction = opts.direction ?? "DOWN";
@@ -757,6 +775,107 @@ function finalizeNonSemanticLayout(
     ...(strictFailure ? { strictFailure: true } : {}),
   };
   result.diagnostics = diagnostics;
+  return annotateFallbackDiagnostics(
+    result, opts, devices, namedNets, electrical,
+    opts.engine === "elk"
+      ? "explicit ELK backend requested; supply-oriented v2 placement does not run on ELK"
+      : "ELK/grid fallback; supply-oriented v2 placement declined or was not selected",
+  );
+}
+
+/** Mark a legacy/ELK/grid fallback explicitly when a layout shape was
+ * requested. Never reports a verified Strict result when the legacy path
+ * relied on row folding or exceeded the limit. */
+function annotateFallbackDiagnostics(
+  result: InteractiveLayoutResult,
+  opts: AnalogLayoutOptions,
+  devices: AnalogDevice[],
+  namedNets: Map<number, string>,
+  electrical: ResolvedElectricalHints,
+  reason: string,
+): InteractiveLayoutResult {
+  const shape = opts.layoutShape;
+  const d = result.diagnostics;
+  if (shape === undefined || !d) return result;
+  const requestedRows = opts.verticalPlacement?.maxRows;
+  const mode = opts.verticalPlacement?.mode;
+  const strict = mode === "strict" && requestedRows !== undefined;
+  const actualRows = d.actualRows;
+  const within = requestedRows === undefined || actualRows <= requestedRows;
+  const legacyFold = d.rowLimitApplied === true;
+  const satisfied = within && !(strict && legacyFold);
+  const strictFailed = strict && !satisfied;
+  if (strictFailed) {
+    d.strictFailure = true;
+    d.rowLimitSatisfied = false;
+    d.warnings = [
+      ...d.warnings,
+      `Strict row limit ${requestedRows} is not verified in legacy fallback (${reason})`
+        + `${legacyFold ? "; legacy row folding is not accepted as a Strict v2 result" : `; actual ${actualRows}`}.`,
+    ];
+  }
+  let supply: SupplyAnalysis;
+  try {
+    supply = analyzeSupplyDomains(devices, namedNets, opts, electrical);
+  } catch {
+    supply = { rails: [], domains: [], conflicts: [], byNet: new Map(), domainByDevice: new Map() };
+  }
+  d.layoutShape = "legacy";
+  d.placementVersion = "v1";
+  d.search = {
+    shape: "legacy",
+    requestedShape: shape,
+    backendRequested: opts.engine ?? "auto",
+    backendSelected: d.backend,
+    backendFallbackReason: reason,
+    naturalHeight: actualRows,
+    baselineRows: actualRows,
+    selectedHeight: actualRows,
+    logicalRows: actualRows,
+    candidateCount: 1,
+    routedFinalists: 1,
+    selectedCandidate: "legacy-fallback",
+    dominanceFiltered: 0,
+    request: {
+      requestedRows,
+      mode: requestedRows !== undefined ? mode : undefined,
+      binding: requestedRows !== undefined && !within,
+      searchAttempted: false,
+      geometryChanged: false,
+      satisfied,
+    },
+    candidates: [{
+      id: "legacy-fallback",
+      targetRows: actualRows,
+      actualRows,
+      width: result.bbox.width,
+      height: result.bbox.height,
+      accepted: satisfied,
+      reason: strictFailed ? reason : undefined,
+      routed: true,
+    }],
+    supplyRails: supply.rails.map(r => ({
+      netId: r.netId,
+      name: r.name,
+      role: r.role,
+      provenance: r.provenance,
+      connections: r.connections,
+    })),
+    supplyDomains: supply.domains.map(dom => ({
+      id: dom.id,
+      topRails: dom.topRails,
+      bottomRails: dom.bottomRails,
+      referenceRails: dom.referenceRails,
+      devices: dom.devices,
+      provenance: dom.provenance,
+    })),
+    supplyConflicts: supply.conflicts,
+    railMode: opts.rails ?? "auto",
+    railModeEffective: {},
+    opRelations: { accepted: d.opOrderingRelations, rejected: 0, violations: 0 },
+    ...(strictFailed ? { strictFailureReason: `legacy-fallback: ${reason}` } : {}),
+    timings: { analysisMs: 0, candidatesMs: 0, routingMs: d.routingMs, totalMs: d.placementMs + d.routingMs },
+  };
   return result;
 }
 

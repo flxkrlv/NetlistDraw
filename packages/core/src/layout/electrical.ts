@@ -13,6 +13,121 @@ import { railKind, type RailNames } from "./topology";
 
 export type ElectricalInfluence = "low" | "balanced" | "high";
 export type RowLimitMode = "soft" | "strict";
+/** Supply-oriented placement policy. `undefined` keeps the legacy path. */
+export type LayoutShape = "analog" | "compact" | "wide";
+
+export type SupplyRailRole = "top" | "bottom" | "reference";
+export type SupplyProvenanceKind = "explicit" | "name" | "topology" | "op" | "structure";
+
+export interface SupplyProvenanceEntry {
+  kind: SupplyProvenanceKind;
+  confidence: number;
+  detail?: string;
+}
+
+export interface SupplyRailDiagnostic {
+  netId: number;
+  name: string;
+  role: SupplyRailRole;
+  provenance: SupplyProvenanceEntry[];
+  connections: number;
+}
+
+export interface SupplyDomainDiagnostic {
+  id: string;
+  topRails: number[];
+  bottomRails: number[];
+  referenceRails: number[];
+  devices: string[];
+  provenance: Record<string, SupplyProvenanceEntry>;
+}
+
+export interface PlacementRelationDiagnostic {
+  kind: "local-orientation" | "branch-order" | "group-order" | "rail-boundary";
+  devices: string[];
+  nets: number[];
+  domain?: string;
+  expected: string;
+  confidence: number;
+  source: "op" | "structure" | "topology" | "rail";
+  accepted: boolean;
+  satisfied?: boolean;
+  reason?: string;
+}
+
+export interface PlacementCostBreakdown {
+  structuralPenalty: number;
+  voltagePenalty: number;
+  crossings: number;
+  wireLength: number;
+  bends: number;
+  signalDirection: number;
+  heightPreference: number;
+  excessWhitespace: number;
+  softRowExcess: number;
+  total: number;
+}
+
+export interface PlacementCandidateDiagnostic {
+  id: string;
+  targetRows: number;
+  actualRows: number;
+  width: number;
+  height: number;
+  accepted: boolean;
+  reason?: string;
+  cost?: PlacementCostBreakdown;
+  routed: boolean;
+}
+
+export interface PlacementRequestDiagnostic {
+  requestedRows?: number;
+  mode?: RowLimitMode;
+  /** True when the requested limit/constraint is binding on the baseline. */
+  binding: boolean;
+  /** True when a fresh search (rather than baseline passthrough) ran. */
+  searchAttempted: boolean;
+  /** True when selected geometry differs from the unbounded baseline. */
+  geometryChanged: boolean;
+  satisfied: boolean;
+}
+
+export interface PlacementSearchDiagnostic {
+  shape: LayoutShape | "legacy";
+  requestedShape?: LayoutShape;
+  backendRequested: "auto" | "semantic" | "elk";
+  backendSelected: "semantic" | "elk" | "grid";
+  backendFallbackReason?: string;
+  naturalHeight: number;
+  baselineRows: number;
+  selectedHeight?: number;
+  logicalRows: number;
+  candidateCount: number;
+  routedFinalists: number;
+  selectedCandidate?: string;
+  dominanceFiltered: number;
+  cost?: PlacementCostBreakdown;
+  request: PlacementRequestDiagnostic;
+  candidates: PlacementCandidateDiagnostic[];
+  supplyRails: SupplyRailDiagnostic[];
+  supplyDomains: SupplyDomainDiagnostic[];
+  supplyConflicts: string[];
+  railMode: string;
+  railModeEffective: Record<string, string>;
+  opRelations: {
+    accepted: number;
+    rejected: number;
+    violations: number;
+  };
+  lockedRowsVerified?: boolean;
+  strictFailureReason?: string;
+  timings: {
+    analysisMs: number;
+    candidatesMs: number;
+    routingMs: number;
+    totalMs: number;
+  };
+}
 
 export interface ElectricalNodeHint {
   /** DC node voltage in volts. */
@@ -487,6 +602,10 @@ export interface LayoutDiagnostics {
   warnings: string[];
   confidenceWarnings: string[];
   strictFailure?: boolean;
+  /** Supply-oriented v2 placement metadata. Absent on legacy results. */
+  layoutShape?: LayoutShape | "legacy";
+  placementVersion?: "v1" | "v2";
+  search?: PlacementSearchDiagnostic;
 }
 
 export function operatingPointStatus(

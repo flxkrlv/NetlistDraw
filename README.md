@@ -145,6 +145,24 @@ unchanged. NetlistDraw never runs a simulator itself. See the
 [layout guide](docs/ANALOG_LAYOUT.md#optional-electrical-hints-and-vertical-placement)
 for the hint fields, vertical potential ordering and diagnostic behavior.
 
+### Supply-oriented placement v2 (experimental)
+
+Set `layoutShape: "analog" | "compact" | "wide"` on `layoutCircuit`,
+`runInteractiveLayout` or `InteractiveAnalogSchematic` to opt into the new
+supply-oriented placement path with OP relations applied before geometry.
+Omitting `layoutShape` keeps the legacy path unchanged and selectable as the
+A/B control. Options are plain serializable data, validated (`validateLayoutShape`,
+`validateVerticalPlacement`) and never mutated; `verticalPlacement` is omitted
+when no row limit is wanted. Soft limits report documented exceeds, Strict
+limits either fit or return a valid drawing with `strictFailure: true` and a
+reason — never a false success. Unsupported inputs fall back to legacy/ELK/grid
+with diagnostics (`placementVersion: "v1"`, `layoutShape: "legacy"`, reason).
+Diagnostics expose `search` (natural/baseline/selected rows, candidate/cost
+breakdown, request flags, rails by domain, OP relation counts, timings).
+See the
+[layout guide](docs/ANALOG_LAYOUT.md#supply-oriented-placement-v2-experimental-opt-in)
+for the full option priority, fallback, validation and diagnostics reference.
+
 Releases are published from tags (`v*`) by `.github/workflows/release.yml`.
 
 ## Continue editing in Analog Canvas

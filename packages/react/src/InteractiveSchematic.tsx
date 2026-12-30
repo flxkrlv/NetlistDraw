@@ -59,6 +59,7 @@ import {
   buildVoltageOverlay,
   type ElectricalLayoutHints,
   type VerticalPlacementOptions,
+  type LayoutShape,
   type LayoutDiagnostics,
   type SymbolTemplate,
   type AnalogDevice,
@@ -103,6 +104,8 @@ interface Props {
   overlayHints?: ElectricalLayoutHints;
   /** Optional placement-stage vertical row budget (independent of hints). */
   verticalPlacement?: VerticalPlacementOptions;
+  /** Supply-oriented placement shape (v2). Omitted keeps legacy placement. */
+  layoutShape?: LayoutShape;
   /** Receives the real placement/electrical diagnostics after each layout. */
   onDiagnostics?: (diagnostics: LayoutDiagnostics | null) => void;
   /** Optional external legend for inspecting overlapping matches at small scales. */
@@ -228,7 +231,7 @@ export function InteractiveAnalogSchematic({
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
-  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, onDiagnostics, compactToolbar, focusDevice, onDeviceSelect,
+  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, compactToolbar, focusDevice, onDeviceSelect,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -259,10 +262,11 @@ export function InteractiveAnalogSchematic({
       hiddenMosBulkTerminals,
       electricalHints,
       verticalPlacement,
+      layoutShape,
     }),
     [vdd, gnd, ioNetIds, engine, rails, layoutStrategy, layoutDirection, compactionLevel,
       nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, blocks, regionPins,
-      hiddenMosBulkTerminals, electricalHints, verticalPlacement],
+      hiddenMosBulkTerminals, electricalHints, verticalPlacement, layoutShape],
   );
   const table = useMemo(() => parseSymbolSkin(), []);
 
@@ -793,7 +797,8 @@ export function InteractiveAnalogSchematic({
   );
   const hintsSig = useMemo(() => electricalHints ? JSON.stringify(electricalHints) : "", [electricalHints]);
   const rowsSig = verticalPlacement ? `${verticalPlacement.maxRows ?? ""}:${verticalPlacement.mode ?? ""}` : "";
-  const settingsSig = `${engine}|${rails}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}|${hintsSig}|${rowsSig}`;
+  const shapeSig = layoutShape ?? "";
+  const settingsSig = `${engine}|${rails}|${shapeSig}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}|${hintsSig}|${rowsSig}`;
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {
     if (useSceneLayout) return;

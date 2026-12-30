@@ -21,6 +21,7 @@ import { parseSymbolSkin, type SymbolTable } from "./symbols/templates";
 import type { CompactionLevel, LayoutDirection, LayoutStrategy } from "./symbols/skin";
 import type {
   ElectricalLayoutHints,
+  LayoutShape,
   VerticalPlacementOptions,
 } from "./layout/electrical";
 
@@ -47,6 +48,10 @@ export interface LayoutOptions {
   electricalHints?: ElectricalLayoutHints;
   /** Placement-stage vertical row budget (optional, independent of hints). */
   verticalPlacement?: VerticalPlacementOptions;
+  /** Supply-oriented placement shape. Omitted keeps the legacy path. */
+  layoutShape?: LayoutShape;
+  /** Locked device top-left positions (v2 only; see AnalogLayoutOptions). */
+  lockedPositions?: Record<string, { x: number; y: number }>;
 }
 
 export interface LayoutResult extends InteractiveLayoutResult {
@@ -119,6 +124,8 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
     excludeKeys: options.excludeKeys,
     electricalHints: options.electricalHints,
     verticalPlacement: options.verticalPlacement,
+    layoutShape: options.layoutShape,
+    lockedPositions: options.lockedPositions,
   };
 
   const result = await runInteractiveLayout(circuit.devices, circuit.namedNets, table, elkOptions);
