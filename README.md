@@ -145,23 +145,32 @@ unchanged. NetlistDraw never runs a simulator itself. See the
 [layout guide](docs/ANALOG_LAYOUT.md#optional-electrical-hints-and-vertical-placement)
 for the hint fields, vertical potential ordering and diagnostic behavior.
 
-### Supply-oriented placement v2 (experimental)
+### Supply-oriented placement v3 (experimental; frozen v2 comparison)
 
 Set `layoutShape: "analog" | "compact" | "wide"` on `layoutCircuit`,
-`runInteractiveLayout` or `InteractiveAnalogSchematic` to opt into the new
+`runInteractiveLayout` or `InteractiveAnalogSchematic` to use the
 supply-oriented placement path with OP relations applied before geometry.
-Omitting `layoutShape` keeps the legacy path unchanged and selectable as the
-A/B control. Options are plain serializable data, validated (`validateLayoutShape`,
-`validateVerticalPlacement`) and never mutated; `verticalPlacement` is omitted
-when no row limit is wanted. Soft limits report documented exceeds, Strict
-limits either fit or return a valid drawing with `strictFailure: true` and a
-reason — never a false success. Unsupported inputs fall back to legacy/ELK/grid
-with diagnostics (`placementVersion: "v1"`, `layoutShape: "legacy"`, reason).
-Diagnostics expose `search` (natural/baseline/selected rows, candidate/cost
-breakdown, request flags, rails by domain, OP relation counts, timings).
+With `layoutShape` set, the production path is **v3**: group-based 2D packing
+with occupied interval maps, keepouts/rails/locks, multiple candidate orders,
+deterministic refinement and 3–5 routed finalists plus a control (no modulo or
+band folding). Pass `placementVersion: "v2"` explicitly to reproduce the
+frozen v2 solver for A/B comparison. Omitting `layoutShape` keeps the legacy
+path unchanged and selectable as the control. Options are plain serializable
+data, validated (`validateLayoutShape`, `validateVerticalPlacement`) and never
+mutated; `verticalPlacement` is omitted when no row limit is wanted. Soft
+limits report documented exceeds; Strict limits either fit or return a valid
+drawing with `strictFailure: true` and a classified reason — never a false
+success. Unsupported inputs fall back to legacy/ELK/grid with diagnostics
+(`placementVersion: "v1"`, `layoutShape: "legacy"`, reason). Diagnostics
+expose `search` (natural/baseline/selected rows, candidate/cost breakdown,
+request flags, rails by domain, OP relation counts, timings), `measuredRows`
+on the final scene and per-net rail reasons.
 See the
-[layout guide](docs/ANALOG_LAYOUT.md#supply-oriented-placement-v2-experimental-opt-in)
+[layout guide](docs/ANALOG_LAYOUT.md#supply-oriented-placement-v3-experimental-frozen-v2-comparison)
 for the full option priority, fallback, validation and diagnostics reference.
+The MMO-CHIP-A v3 report documents the static gallery and Gate E/F benchmark
+status (P0 met, P1 timing FAIL; v3 remains experimental and the public default
+is unchanged).
 
 Releases are published from tags (`v*`) by `.github/workflows/release.yml`.
 

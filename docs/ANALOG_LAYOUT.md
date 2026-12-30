@@ -88,14 +88,20 @@ The optional voltage overlay is independent of placement and excluded from
 exports unless explicitly requested (`renderSchematicSvg` with
 `showNodeVoltages` and `electricalHints`, or the React canvas prop).
 
-## Supply-oriented placement v2 (experimental, opt-in)
+## Supply-oriented placement v3 (experimental, frozen v2 comparison)
 
 A second placement path is available when `layoutShape` is explicitly set.
 The default public behavior is unchanged: omitting `layoutShape` runs the
-legacy path above, which remains selectable as the A/B control. NetlistDraw
-core, `@netlistdraw/react` (`InteractiveAnalogSchematic` prop `layoutShape`)
-and MMO-CHIP-A share this implementation; no placement logic is duplicated in
-the host.
+legacy path above, which remains selectable as the A/B control. With
+`layoutShape` set, the production path is **v3**: group-based 2D packing with
+occupied interval maps, keepouts/rails/locks, multiple candidate orders,
+deterministic refinement and 3–5 diverse routed finalists plus a control, with
+no modulo or band folding. Pass `placementVersion: "v2"` explicitly to
+reproduce the frozen v2 solver for comparison. NetlistDraw core,
+`@netlistdraw/react` (`InteractiveAnalogSchematic` prop `layoutShape`) and
+MMO-CHIP-A share this implementation; no placement logic is duplicated in the
+host. v3 remains experimental (Gate E verdict: P0 met, P1 fixed Large Analog
+timing FAIL); the public default is not switched.
 
 ```ts
 type LayoutShape = "analog" | "compact" | "wide";
@@ -109,11 +115,12 @@ interface VerticalPlacementOptions {
 // layoutCircuit(circuit, options) / runInteractiveLayout(..., options)
 const options = {
   engine: "semantic",        // or "auto"; "elk" ignores layoutShape
-  layoutShape: "analog" as const, // "analog" | "compact" | "wide"
-  rails: "continuous" as const,   // "auto" | "continuous" | "distributed"
+  layoutShape: "analog" as const, // "analog" | "compact" | "wide" -> v3 production
+  placementVersion: "v3" as const, // optional: "v3" default; "v2" freezes the v2 solver
+  rails: "auto" as const,         // "auto" | "continuous" | "distributed"
   electricalHints: { nodes: { VDD: { voltage: 5 } }, influence: "balanced" as const },
   verticalPlacement: { maxRows: 4, mode: "strict" as const }, // omit for no limit
-  // v2 only: keep devices at fixed top-left coordinates (same origin as positions)
+  // keep devices at fixed top-left coordinates (same origin as positions)
   lockedPositions: { M1: { x: 100, y: 80 } } as Record<string, { x: number; y: number }>,
 };
 ```
@@ -124,20 +131,25 @@ Priority and combinations:
   still validated).
 - `engine: "auto" | "semantic"` with `layoutShape` omitted uses the legacy
   path unchanged (including legacy `verticalPlacement` behavior).
-- `engine: "auto" | "semantic"` with `layoutShape` set tries v2 first. If v2
-  cannot handle the input (hierarchy blocks, non-`DOWN` direction, <2-terminal
+- `engine: "auto" | "semantic"` with `layoutShape` set runs v3 (or frozen v2
+  when `placementVersion: "v2"` is explicit). If the requested version cannot
+  handle the input (hierarchy blocks, non-`DOWN` direction, <2-terminal
   devices, missing/unsupported symbol template, missing locked coordinates,
   extreme gaps, failed scene invariant) it falls back to legacy
   semantic/ELK/grid. Fallback diagnostics record `layoutShape: "legacy"`,
   `placementVersion: "v1"`, `requestedShape`, the reason, and for Strict
   `strictFailure: true` / `satisfied: false` — legacy folding is never reported
-  as a successful Strict v2 result.
+  as a successful Strict result.
 - Shape semantics: `analog` (Auto) derives natural height from structure and
   chooses by quality (supply-oriented); `compact` packs denser; `wide`
   prioritizes horizontal growth/lower height without creating a second shelf
-  from column count. None is an aspect-ratio setting. `rails: "auto"` on v2
-  uses continuous supply rails; continuous emits one connected bus per net
-  outside the device shell; distributed groups local taps.
+  from column count. None is an aspect-ratio setting. `rails: "auto"` in v3
+  picks global continuous buses for a single confirmed domain and
+  local/distributed taps for multi-domain or ambiguous cases, with per-net
+  reasons and explicit priority; Vref/boosted gates are not treated as
+  supplies. `continuous` emits one connected bus per net outside the device
+  shell; `distributed` groups local taps. Explicit `rails: "auto"` on frozen
+  v2 keeps v2's continuous behavior.
 - `electricalHints.influence` is `low` (orientation-only), `balanced`
   (default) or `high`. Constraints and candidate ranking receive OP relations
   before geometry; conflicts/cycles are logged, equal/unusable hints invent no
@@ -163,12 +175,17 @@ Validation and immutability:
 Diagnostics and serialization:
 
 - `layout.diagnostics` keeps legacy fields and adds `layoutShape`,
-  `placementVersion`, and `search`: natural/baseline/selected height,
-  logical rows, candidate count, routed finalists, dominance-filtered count,
-  selected candidate, cost breakdown, request flags (`binding`,
-  `searchAttempted`, `geometryChanged`, `satisfied`), candidate table with
-  reject reasons, supply rails/domains/conflicts, rail mode, OP relation
-  accept/reject/violation counts, timings and `strictFailureReason`.
+  `placementVersion`, `measuredRows` on the final scene, and `search`:
+  natural/baseline/selected height, logical rows, candidate count, routed
+  finalists, dominance-filtered count, selected candidate, cost breakdown,
+  request flags (`binding`, `searchAttempted`, `geometryChanged`,
+  `satisfied`), candidate table with reject reasons, distinct normalized
+  geometries, refinement moves, supply rails/domains/conflicts with per-net
+  reasons, rail mode, OP relation accept/reject/violation counts, timings and
+  `strictFailureReason`. Strict failures use the explicit taxonomy
+  `proven-conflict`, `search-exhausted`, `missing-locked-coords` or
+  unsupported backend; the shared React/MMO guard keeps the last accepted
+  scene, edits, locks and persisted state intact on a failure.
 - All options and diagnostics are plain JSON values; `lockedPositions` is a
   plain record. Public types (`LayoutShape`, `VerticalPlacementOptions`,
   `RowLimitMode`, `PlacementSearchDiagnostic`, `SupplyRailDiagnostic`,
