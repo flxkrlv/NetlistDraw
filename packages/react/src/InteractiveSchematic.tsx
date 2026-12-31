@@ -157,6 +157,12 @@ interface Props {
   focusDevice?: { name: string };
   /** Called when the user clicks or finds one device, without dragging it. */
   onDeviceSelect?: (device: AnalogDevice) => void;
+  /**
+   * Optional host interception for the explicit toolbar Arrange action.
+   * Return true when the host runs the layout itself (e.g. to apply pending
+   * settings atomically and clear unlocked positions after an accepted result).
+   */
+  onArrangeRequest?: () => boolean;
   drawings: WeakMap<SchematicScene, SchematicScene>;
   devices: AnalogDevice[];
   namedNets: Map<number, string>;
@@ -268,7 +274,7 @@ export function InteractiveAnalogSchematic({
   layoutStrategy = "BRANDES_KOEPF", layoutDirection = "DOWN", compactionLevel = 2,
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
-  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, layoutNotice, compactToolbar, focusDevice, onDeviceSelect,
+  store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, layoutNotice, compactToolbar, focusDevice, onDeviceSelect, onArrangeRequest,
   showOperatingRegions, colorByOperatingRegion, operatingRegionPoints, operatingRegionScope,
   operatingRegionStrings, operatingRegionNotice, includeOperatingRegionsInExport,
   separateIndependentGroups, experimentalV4,
@@ -1323,7 +1329,10 @@ export function InteractiveAnalogSchematic({
 
   // ── Toolbar actions (work on the whole selection) ────────────
   const onRelayout = useCallback(() => runLayout(false), [runLayout]);
-  const onAutoArrange = useCallback(() => runLayout(true), [runLayout]);
+  const onAutoArrange = useCallback(() => {
+    if (onArrangeRequest?.()) return;
+    runLayout(true);
+  }, [onArrangeRequest, runLayout]);
 
   /** Lock all selected (or unlock all when every one of them is locked). */
   const onToggleLock = useCallback(() => {
