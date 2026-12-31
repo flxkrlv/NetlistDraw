@@ -54,5 +54,13 @@ describe("independent groups", () => {
     [{ left: 40, right: 100, top: -100, bottom: 100 }]);
     expect(slots.labels.get("a")!.right).toBeLessThan(0);
     expect(slots.badges.get("a")!.bottom).toBeLessThan(slots.labels.get("a")!.top);
+    const occupied = reserveAnnotations([{ key: "a", width: 26, height: 18,
+      body: { left: 0, top: 0, right: 40, bottom: 40 } }], [
+      { left: -100, right: 0, top: -100, bottom: 100 },
+      { left: 40, right: 100, top: -100, bottom: 7 },
+      { left: 40, right: 100, top: 33, bottom: 100 },
+    ], true);
+    expect(occupied.labels.size).toBe(0);
+    expect(occupied.badges.get("a")).toEqual({ left: 46, right: 72, top: 11, bottom: 29 });
   });
 });

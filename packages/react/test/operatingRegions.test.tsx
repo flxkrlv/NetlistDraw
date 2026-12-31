@@ -112,6 +112,15 @@ describe("operating-region presentation", () => {
     expect(html).not.toContain("simulatorRegion");
   });
 
+  it("distinguishes a bipolar base from a MOS bulk and marks estimates", () => {
+    const html = renderToStaticMarkup(<OperatingRegionCard point={point({
+      polarity: "pnp", region: "forwardActive", source: "estimated", contacts: { B: { netId: 2, voltage: 1 } },
+    })} />);
+    expect(html).toContain("Base");
+    expect(html).not.toContain("Bulk");
+    expect(html).toContain("≈1");
+  });
+
   it("shows breakdown warning, cutoff note and estimates", () => {
     const breakdown = renderToStaticMarkup(<OperatingRegionCard point={point({ region: "breakdown", polarity: "npn" })} />);
     expect(breakdown).toContain("data-region-tone=\"breakdown\"");

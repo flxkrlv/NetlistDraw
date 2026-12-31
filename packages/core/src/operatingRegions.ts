@@ -207,7 +207,7 @@ export function placeOperatingRegionBadges(input: OperatingRegionBadgeInput): Ma
     });
   }
   if (!items.length) return new Map();
-  const { badges } = reserveAnnotations(items, obstacles);
+  const { badges } = reserveAnnotations(items, obstacles, true);
   return badges;
 }
 

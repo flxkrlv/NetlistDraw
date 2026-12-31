@@ -570,11 +570,11 @@ export function InteractiveAnalogSchematic({
     [operatingRegionStrings],
   );
   const regionPointMap = useMemo(() => {
-    if (!regionEnabled || !operatingRegionPoints?.length || operatingRegionScope === undefined) {
+    if ((!regionEnabled && !showNodeVoltages) || !operatingRegionPoints?.length || operatingRegionScope === undefined) {
       return new Map<string, DeviceOperatingPoint>();
     }
     return matchRegionPoints(operatingRegionPoints, operatingRegionScope, displayNodes.map((n) => n.key));
-  }, [regionEnabled, operatingRegionPoints, operatingRegionScope, displayNodes]);
+  }, [regionEnabled, showNodeVoltages, operatingRegionPoints, operatingRegionScope, displayNodes]);
   const regionBadges = useMemo(() => {
     if (!showOperatingRegions || operatingRegionScope === undefined || !operatingRegionPoints?.length) {
       return new Map<string, RegionBadgeBox>();
@@ -1111,7 +1111,7 @@ export function InteractiveAnalogSchematic({
   /** Effective drag mode shown in the status bar while a drag is active. */
   const [liveDragMode, setLiveDragMode] = useState<"surgical" | "full" | null>(null);
   const regionActiveKey = regionFocusKey ?? hoverDevice;
-  const regionCardPoint = regionEnabled && regionActiveKey && regionDismissedKey !== regionActiveKey && !liveDragMode
+  const regionCardPoint = (regionEnabled || showNodeVoltages) && regionActiveKey && regionDismissedKey !== regionActiveKey && !liveDragMode
     ? regionPointMap.get(regionActiveKey)
     : undefined;
   const regionActiveRef = useRef<string | null>(null);
@@ -1636,7 +1636,7 @@ export function InteractiveAnalogSchematic({
         x: view.tx + (pos.x + node.size.w / 2) * view.scale,
         y: view.ty + (pos.y + node.size.h / 2) * view.scale,
       };
-      const clamped = clampRegionCardPosition(anchor, viewport, { width: 340, height: 320 });
+      const clamped = clampRegionCardPosition(anchor, viewport, { width: 340, height: 420 });
       regionCardPosition = { left: offsetLeft + clamped.left, top: offsetTop + clamped.top };
     }
   }
@@ -1973,9 +1973,10 @@ export function InteractiveAnalogSchematic({
                 capDensity={capDensity}
                 sheetR={sheetR}
                 regionTone={tone}
-                regionColor={point ? operatingRegionColor(point, theme) : undefined}
+                regionColor={point && colorByOperatingRegion ? operatingRegionColor(point, theme) : undefined}
                 regionOutline={!!colorByOperatingRegion && !!point}
                 regionCode={code}
+                regionEstimated={point?.source === "estimated"}
                 regionBadge={showOperatingRegions && point ? regionBadges.get(n.key) : undefined}
                 regionBadgeLabel={badgeLabel}
                 onRegionFocus={onRegionFocus}
@@ -2160,6 +2161,7 @@ const DeviceNode = memo(function DeviceNode({
   regionOutline,
   regionCode,
   regionBadge,
+  regionEstimated,
   regionBadgeLabel,
   onRegionFocus,
   onRegionBlur,
@@ -2185,6 +2187,7 @@ const DeviceNode = memo(function DeviceNode({
   regionOutline?: boolean;
   regionCode?: string;
   regionBadge?: RegionBadgeBox;
+  regionEstimated?: boolean;
   regionBadgeLabel?: string;
   onRegionFocus?: (key: string) => void;
   onRegionBlur?: (key: string) => void;
@@ -2337,9 +2340,9 @@ const DeviceNode = memo(function DeviceNode({
           onBlur={() => onRegionBlur?.(key)}
         >
           <rect
-            x={3}
+            x={regionEstimated ? 1 : 3}
             y={1}
-            width={20}
+            width={regionEstimated ? 24 : 20}
             height={16}
             rx={5}
             fill={regionColor ?? "var(--card, #1e2430)"}
@@ -2360,7 +2363,7 @@ const DeviceNode = memo(function DeviceNode({
             style={{ paintOrder: "stroke" }}
             pointerEvents="none"
           >
-            {regionCode}
+            {regionEstimated ? `≈${regionCode}` : regionCode}
           </text>
           {regionTone === "breakdown" && (
             <>

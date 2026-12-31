@@ -135,7 +135,7 @@ export const DEFAULT_OPERATING_REGION_STRINGS: OperatingRegionStrings = {
   unitSiemens: " S",
   unitKelvin: " K",
   decimalSeparator: ".",
-  contactNames: { D: "Drain", G: "Gate", S: "Source", B: "Bulk", C: "Collector", E: "Emitter" },
+  contactNames: { D: "Drain", G: "Gate", S: "Source", B: "Bulk", base: "Base", C: "Collector", E: "Emitter" },
   paramNames: {
     id: "Drain current",
     ic: "Collector current",
@@ -255,7 +255,7 @@ export function regionCardModel(
   const info = regionCodeInfo(strings, point);
   const contacts = Object.entries(point.contacts).map(([name, contact]) => ({
     name,
-    label: strings.contactNames[name] ?? name,
+    label: strings.contactNames[family === "bjt" && name === "B" ? "base" : name] ?? name,
     netId: contact.netId,
     voltage: contact.voltage,
   }));
@@ -331,7 +331,7 @@ export function OperatingRegionCard({
         maxWidth: "min(340px, calc(100vw - 16px))",
         maxHeight: "min(420px, 70vh)",
         overflow: "auto",
-        pointerEvents: "none",
+        pointerEvents: slot === "selected" ? "auto" : "none",
         padding: "8px 10px",
         borderRadius: 6,
         background: "var(--card, #1e2430)",
@@ -348,17 +348,24 @@ export function OperatingRegionCard({
           display: "inline-flex", alignItems: "center", justifyContent: "center",
           minWidth: 18, height: 16, padding: "0 3px", borderRadius: 5,
           border: `1px solid ${color}`, color, fontWeight: 700,
-        }}>{model.code}</span>
+        }}>{point.source === "estimated" ? `≈${model.code}` : model.code}</span>
         <strong>{point.deviceKey}</strong>
         <span style={{ color }}>{model.supertype} · {model.info.name}</span>
       </div>
-      <div style={rowStyle}><span>{strings.key}</span><span>{point.deviceKey}</span></div>
       <div style={rowStyle}><span>{strings.path}</span><code>{point.path}</code></div>
-      <div style={rowStyle}><span>{strings.type}</span><span>{model.supertype}</span></div>
       <div style={rowStyle}><span>{strings.model}</span><code>{point.model}</code></div>
-      <div style={rowStyle}><span>{strings.code}</span><span>{model.code} — {model.info.name}</span></div>
       <div style={{ marginTop: 2, color: "var(--ink2, inherit)" }}>{model.info.description}</div>
       <div style={rowStyle}><span>{strings.source}</span><span>{model.sourceLabel} / {model.confidenceLabel}</span></div>
+      <div style={sectionStyle}>
+        <strong>{strings.criterion}</strong>
+        <div>{point.reason || strings.unknownReason}</div>
+        {point.missing.length > 0 && (
+          <div style={{ marginTop: 3 }}>{strings.missing}: {point.missing.join(", ")}</div>
+        )}
+        {point.warnings.length > 0 && (
+          <div style={{ marginTop: 3 }}>{strings.warnings}: {point.warnings.join("; ")}</div>
+        )}
+      </div>
       {model.channelLabel && (
         <div style={rowStyle}><span>{strings.channel}</span><span>{model.channelLabel}</span></div>
       )}
@@ -400,16 +407,6 @@ export function OperatingRegionCard({
         {model.parameters.length === 0 ? <div>{strings.noData}</div> : model.parameters.map((p) => (
           <div key={p.name} style={rowStyle}><span>{p.name} · {p.label}</span><span>{p.text}</span></div>
         ))}
-      </div>
-      <div style={sectionStyle}>
-        <strong>{strings.criterion}</strong>
-        <div>{point.reason || strings.unknownReason}</div>
-        {point.missing.length > 0 && (
-          <div style={{ marginTop: 3 }}>{strings.missing}: {point.missing.join(", ")}</div>
-        )}
-        {point.warnings.length > 0 && (
-          <div style={{ marginTop: 3 }}>{strings.warnings}: {point.warnings.join("; ")}</div>
-        )}
       </div>
     </div>
   );
@@ -472,7 +469,6 @@ export function OperatingRegionLegend({
   return (
     <details
       className="nd-region-legend"
-      open
       data-region-legend="true"
       style={{
         position: "absolute", top: 42, left: 6, zIndex: 4, maxWidth: "min(360px, calc(100% - 12px))",
@@ -481,15 +477,13 @@ export function OperatingRegionLegend({
         border: "1px solid var(--l2, rgba(127,127,127,0.35))", fontSize: 10, lineHeight: 1.35,
       }}
     >
-      <summary style={{ cursor: "pointer", fontWeight: 600 }}>{strings.legendTitle}</summary>
+      <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+        {strings.legendTitle}
+        {matched.length > 0 && ` · ${templateReplace(strings.classified, { count: classified })} · ${templateReplace(strings.unknownCount, { count: unknown })} · ${templateReplace(strings.cutoffCount, { count: cutoff })}`}
+      </summary>
       {notice && <div role="status" style={{ marginTop: 3, color: "var(--warn, #f59e0b)" }}>{notice}</div>}
       {matched.length === 0 ? null : (
         <>
-          <div style={{ marginTop: 3, color: "var(--ink3, inherit)" }}>
-            {templateReplace(strings.classified, { count: classified })} ·{" "}
-            {templateReplace(strings.unknownCount, { count: unknown })} ·{" "}
-            {templateReplace(strings.cutoffCount, { count: cutoff })}
-          </div>
           {(["mos", "bjt"] as const).filter((f) => families.has(f)).map((family) => (
             <div key={family} style={{ marginTop: 4 }} data-region-family={family}>
               <strong>{strings.families[family]}</strong>
