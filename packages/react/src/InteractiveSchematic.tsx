@@ -73,9 +73,27 @@ import {
   type LayoutStrategy,
   type LayoutDirection,
   type CompactionLevel,
+  operatingRegionColor,
+  operatingRegionCode,
+  operatingRegionTone,
+  placeOperatingRegionBadges,
+  type DeviceOperatingPoint,
+  type RegionBadgeBox,
+  type OperatingRegionTone,
 } from "netlistdraw";
 import { SemanticOverlay, semanticFrames } from "./semanticOverlay";
 import { VoltageOverlay } from "./voltageOverlay";
+import {
+  OperatingRegionCard,
+  OperatingRegionLegend,
+  DEFAULT_OPERATING_REGION_STRINGS,
+  mergeOperatingRegionStrings,
+  matchRegionPoints,
+  clampRegionCardPosition,
+  regionCodeInfo,
+  regionCodeForPoint,
+  type OperatingRegionStrings,
+} from "./operatingRegions";
 import {
   useInteractiveSchematic as defaultInteractiveSchematicStore,
   effectivePositions,
@@ -99,6 +117,20 @@ interface Props {
   showNodeVoltages?: boolean;
   /** Precomputed DC operating-point hints supplied by the host. */
   electricalHints?: ElectricalLayoutHints;
+  /** Show numeric operating-region badges on MOS/BJT symbols (default off). */
+  showOperatingRegions?: boolean;
+  /** Tint MOS/BJT symbols by operating region (default off). */
+  colorByOperatingRegion?: boolean;
+  /** Fresh operating-region points for the current scope (host-supplied). */
+  operatingRegionPoints?: readonly DeviceOperatingPoint[];
+  /** Exact scope string stored on the points (freshness guard). */
+  operatingRegionScope?: string;
+  /** Localized card/legend strings; omitted keys use English defaults. */
+  operatingRegionStrings?: Partial<OperatingRegionStrings>;
+  /** Host notice shown in the legend (stale point, missing data, etc.). */
+  operatingRegionNotice?: string | null;
+  /** Explicit opt-in to include region overlays in SVG/PNG export. */
+  includeOperatingRegionsInExport?: boolean;
   /** Precomputed hints for the independent DC voltage overlay. Falls back to
    *  `electricalHints` when omitted; lets the overlay work while OP-guided
    *  placement is disabled. */
@@ -237,6 +269,8 @@ export function InteractiveAnalogSchematic({
   nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, dragMode = "surgical", blocks, cells, buildCells, onOpenBlock, regionPins, onRnlExport,
   showMosBulk: controlledShowMosBulk, onShowMosBulkChange,
   store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, layoutNotice, compactToolbar, focusDevice, onDeviceSelect,
+  showOperatingRegions, colorByOperatingRegion, operatingRegionPoints, operatingRegionScope,
+  operatingRegionStrings, operatingRegionNotice, includeOperatingRegionsInExport,
   separateIndependentGroups, experimentalV4,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
@@ -521,6 +555,40 @@ export function InteractiveAnalogSchematic({
     () => placeSceneLabels(nodes, positions, orientations, wires, { capDensity, sheetR }),
     [nodes, positions, orientations, wires, capDensity, sheetR],
   );
+
+  // Operating-region presentation only — state is classified by the host
+  // pipeline and matched here by exact scope/device key.
+  const regionEnabled = !!showOperatingRegions || !!colorByOperatingRegion;
+  const regionStrings = useMemo(
+    () => mergeOperatingRegionStrings(DEFAULT_OPERATING_REGION_STRINGS, operatingRegionStrings),
+    [operatingRegionStrings],
+  );
+  const regionPointMap = useMemo(() => {
+    if (!regionEnabled || !operatingRegionPoints?.length || operatingRegionScope === undefined) {
+      return new Map<string, DeviceOperatingPoint>();
+    }
+    return matchRegionPoints(operatingRegionPoints, operatingRegionScope, displayNodes.map((n) => n.key));
+  }, [regionEnabled, operatingRegionPoints, operatingRegionScope, displayNodes]);
+  const regionBadges = useMemo(() => {
+    if (!showOperatingRegions || operatingRegionScope === undefined || !operatingRegionPoints?.length) {
+      return new Map<string, RegionBadgeBox>();
+    }
+    return placeOperatingRegionBadges({
+      nodes: displayNodes,
+      positions,
+      orientations,
+      wires,
+      points: operatingRegionPoints,
+      scope: operatingRegionScope,
+      values: { capDensity, sheetR },
+      labelFontSize,
+      valueFontSize,
+    });
+  }, [showOperatingRegions, operatingRegionScope, operatingRegionPoints, displayNodes, positions,
+    orientations, wires, capDensity, sheetR, labelFontSize, valueFontSize]);
+  const regionNotice = regionEnabled
+    ? (operatingRegionNotice ?? (regionPointMap.size === 0 ? regionStrings.noDataNotice : null))
+    : null;
 
   const voltageLabels = useMemo(() => {
     const hints = overlayHints ?? electricalHints;
@@ -1009,16 +1077,39 @@ export function InteractiveAnalogSchematic({
   const [selection, setSelection] = selectionState ?? localSelection;
   const [hoverNet, setHoverNet] = useState<number | null>(null);
   const [hoverDevice, setHoverDevice] = useState<string | null>(null);
+  const [regionFocusKey, setRegionFocusKey] = useState<string | null>(null);
+  const [regionDismissedKey, setRegionDismissedKey] = useState<string | null>(null);
+  const regionContext = `${contextKey}|${operatingRegionScope ?? ""}`;
+  const [prevRegionContext, setPrevRegionContext] = useState(regionContext);
+  if (prevRegionContext !== regionContext) {
+    setPrevRegionContext(regionContext);
+    setRegionFocusKey(null);
+    setRegionDismissedKey(null);
+  }
   const hoverNode = useCallback((key: string | null) => {
     setHoverDevice(key);
+    if (key !== null) setRegionDismissedKey(null);
     onNodeHover?.(key);
   }, [onNodeHover]);
+  const onRegionFocus = useCallback((key: string) => {
+    setRegionFocusKey(key);
+    setRegionDismissedKey(null);
+  }, []);
+  const onRegionBlur = useCallback((key: string) => {
+    setRegionFocusKey((current) => current === key ? null : current);
+  }, []);
   /** Floating tooltip shown while hovering a wire — net name + cursor. */
   const [netTooltip, setNetTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
   /** World-space marquee rect while dragging empty area with Shift. */
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   /** Effective drag mode shown in the status bar while a drag is active. */
   const [liveDragMode, setLiveDragMode] = useState<"surgical" | "full" | null>(null);
+  const regionActiveKey = regionFocusKey ?? hoverDevice;
+  const regionCardPoint = regionEnabled && regionActiveKey && regionDismissedKey !== regionActiveKey && !liveDragMode
+    ? regionPointMap.get(regionActiveKey)
+    : undefined;
+  const regionActiveRef = useRef<string | null>(null);
+  regionActiveRef.current = regionActiveKey ?? null;
 
   /** All selectable render keys (devices only — power/io aren't draggable). */
   const deviceKeys = useMemo(() => devices.map((d) => deviceKey(d)), [devices]);
@@ -1353,9 +1444,22 @@ export function InteractiveAnalogSchematic({
 
   // ── Export SVG/PNG (white background, dark/black elements) ────
   const buildExportSvg = useCallback(() => {
-    const { svg, width, height } = renderSchematicSvg(drawings.get(scene) ?? scene, { labelFontSize, valueFontSize });
+    const withRegions = !!includeOperatingRegionsInExport &&
+      regionEnabled && operatingRegionScope !== undefined && !!operatingRegionPoints?.length;
+    const { svg, width, height } = renderSchematicSvg(drawings.get(scene) ?? scene, {
+      labelFontSize, valueFontSize,
+      ...(withRegions ? {
+        operatingRegions: {
+          points: operatingRegionPoints!,
+          scope: operatingRegionScope!,
+          showCodes: !!showOperatingRegions,
+          color: !!colorByOperatingRegion,
+        },
+      } : {}),
+    });
     return { svgStr: svg, w: width, h: height };
-  }, [drawings, scene, labelFontSize, valueFontSize]);
+  }, [drawings, scene, labelFontSize, valueFontSize, includeOperatingRegionsInExport,
+    regionEnabled, operatingRegionScope, operatingRegionPoints, showOperatingRegions, colorByOperatingRegion]);
 
   /** Download helper — revokes the object URL only after the click has
    *  been given enough time to start (delayed revoke on the a.href). */
@@ -1460,6 +1564,17 @@ export function InteractiveAnalogSchematic({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+        if (regionActiveRef.current) {
+          e.preventDefault();
+          setRegionDismissedKey(regionActiveRef.current);
+          setRegionFocusKey(null);
+          setHoverDevice((cur) => cur === regionActiveRef.current ? null : cur);
+        }
+        return;
+      }
       if (e.key.toLowerCase() === "f" && !(e.ctrlKey || e.metaKey || e.altKey)) {
         const target = e.target as HTMLElement | null;
         if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -1493,6 +1608,28 @@ export function InteractiveAnalogSchematic({
         No analog devices found
       </div>
     );
+  }
+
+  let regionCardPosition: { left: number; top: number } | null = null;
+  if (regionCardPoint && regionActiveKey) {
+    const pos = positions[regionActiveKey];
+    const node = displayNodes.find((n) => n.key === regionActiveKey);
+    if (pos && node) {
+      const svgRect = svgRef.current?.getBoundingClientRect();
+      const hostRect = hostRef.current?.getBoundingClientRect();
+      const offsetLeft = svgRect && hostRect ? svgRect.left - hostRect.left : 0;
+      const offsetTop = svgRect && hostRect ? svgRect.top - hostRect.top : 0;
+      const viewport = {
+        width: svgRect?.width || size.w || 640,
+        height: svgRect?.height || size.h || 480,
+      };
+      const anchor = {
+        x: view.tx + (pos.x + node.size.w / 2) * view.scale,
+        y: view.ty + (pos.y + node.size.h / 2) * view.scale,
+      };
+      const clamped = clampRegionCardPosition(anchor, viewport, { width: 340, height: 320 });
+      regionCardPosition = { left: offsetLeft + clamped.left, top: offsetTop + clamped.top };
+    }
   }
 
   return (
@@ -1749,6 +1886,19 @@ export function InteractiveAnalogSchematic({
         </div>
       )}
 
+      {regionEnabled && elkResult && (regionPointMap.size > 0 || regionNotice) && (
+        <OperatingRegionLegend
+          points={operatingRegionPoints ?? []}
+          keys={[...regionPointMap.keys()]}
+          scope={operatingRegionScope}
+          showCodes={!!showOperatingRegions}
+          color={!!colorByOperatingRegion}
+          theme={theme}
+          strings={regionStrings}
+          notice={regionNotice}
+        />
+      )}
+
       <svg
         ref={svgRef}
         className={`isch theme-${theme}`}
@@ -1792,24 +1942,41 @@ export function InteractiveAnalogSchematic({
             />
           ))}
           {/* Devices */}
-          {displayNodes.map((n) => (
-            <DeviceNode
-              key={n.key}
-              node={n}
-              pos={positions[n.key] ?? { x: 0, y: 0 }}
-              selected={selectionSet.has(n.key)}
-              isLocked={!!locked[n.key]}
-              orient={orientations[n.key]}
-              hovered={hoverDevice === n.key || !!previewKeys?.includes(n.key)}
-              labelFontSize={labelFontSize}
-              valueFontSize={valueFontSize}
-              capDensity={capDensity}
-              sheetR={sheetR}
-              onPointerDown={onDevicePointerDown}
-              onHover={hoverNode}
-              onOpenBlock={onOpenBlock}
-            />
-          ))}
+          {displayNodes.map((n) => {
+            const point = regionPointMap.get(n.key);
+            const tone = point ? operatingRegionTone(point) : undefined;
+            const code = point && showOperatingRegions ? operatingRegionCode(point) : undefined;
+            const info = point ? regionCodeInfo(regionStrings, point) : undefined;
+            const badgeLabel = point && info
+              ? `${point.deviceKey} ${showOperatingRegions ? code ?? regionCodeForPoint(point) : regionCodeForPoint(point)} ${info.name}`
+              : undefined;
+            return (
+              <DeviceNode
+                key={n.key}
+                node={n}
+                pos={positions[n.key] ?? { x: 0, y: 0 }}
+                selected={selectionSet.has(n.key)}
+                isLocked={!!locked[n.key]}
+                orient={orientations[n.key]}
+                hovered={hoverDevice === n.key || !!previewKeys?.includes(n.key)}
+                labelFontSize={labelFontSize}
+                valueFontSize={valueFontSize}
+                capDensity={capDensity}
+                sheetR={sheetR}
+                regionTone={tone}
+                regionColor={point ? operatingRegionColor(point, theme) : undefined}
+                regionOutline={!!colorByOperatingRegion && !!point}
+                regionCode={code}
+                regionBadge={showOperatingRegions && point ? regionBadges.get(n.key) : undefined}
+                regionBadgeLabel={badgeLabel}
+                onRegionFocus={onRegionFocus}
+                onRegionBlur={onRegionBlur}
+                onPointerDown={onDevicePointerDown}
+                onHover={hoverNode}
+                onOpenBlock={onOpenBlock}
+              />
+            );
+          })}
           {/* Independent DC voltage overlay */}
           {voltageLabels.length > 0 && <VoltageOverlay labels={voltageLabels} theme={theme} scale={view.scale} />}
           {/* Marquee select rect (world space, inside the transform) */}
@@ -1871,6 +2038,27 @@ export function InteractiveAnalogSchematic({
           }}
         >
           {netTooltip.text}
+        </div>
+      )}
+
+      {/* Operating-region card (hover/focus; never intercepts pointer events) */}
+      {regionCardPoint && regionCardPosition && (
+        <div
+          style={{
+            position: "absolute",
+            left: regionCardPosition.left,
+            top: regionCardPosition.top,
+            zIndex: 6,
+            pointerEvents: "none",
+          }}
+        >
+          <OperatingRegionCard
+            point={regionCardPoint}
+            strings={regionStrings}
+            namedNets={namedNets}
+            theme={theme}
+            slot={regionActiveKey ?? 0}
+          />
         </div>
       )}
     </div>
@@ -1958,6 +2146,14 @@ const DeviceNode = memo(function DeviceNode({
   valueFontSize,
   capDensity,
   sheetR,
+  regionTone,
+  regionColor,
+  regionOutline,
+  regionCode,
+  regionBadge,
+  regionBadgeLabel,
+  onRegionFocus,
+  onRegionBlur,
 }: {
   node: RenderNode;
   pos: Point;
@@ -1975,6 +2171,14 @@ const DeviceNode = memo(function DeviceNode({
   valueFontSize: number;
   capDensity?: number;
   sheetR?: Record<string, number>;
+  regionTone?: OperatingRegionTone;
+  regionColor?: string;
+  regionOutline?: boolean;
+  regionCode?: string;
+  regionBadge?: RegionBadgeBox;
+  regionBadgeLabel?: string;
+  onRegionFocus?: (key: string) => void;
+  onRegionBlur?: (key: string) => void;
 }) {
   const { key, template, size, kind, device, label, powerKind, blockName, blockPorts } = node;
   // The labels follow the user's technology values: the specific
@@ -2008,6 +2212,24 @@ const DeviceNode = memo(function DeviceNode({
       onMouseLeave={() => onHover(null)}
       style={{ cursor: kind === "block" ? "pointer" : isLocked ? "default" : "move" }}
     >
+      {/* Operating-region color outline (decorative, never intercepts pointers) */}
+      {regionOutline && regionColor && (
+        <rect
+          data-region-outline={key}
+          data-region-tone={regionTone}
+          x={left - 5}
+          y={top - 5}
+          width={os.w + 10}
+          height={os.h + 10}
+          rx={5}
+          fill="none"
+          stroke={regionColor}
+          strokeWidth={1.5}
+          strokeOpacity={0.9}
+          strokeDasharray={regionTone === "unknown" ? "3 2" : undefined}
+          pointerEvents="none"
+        />
+      )}
       {/* Selection / lock indicators — thin outlines, use ORIENTED size so
           the highlight matches the rotated footprint. */}
       {selected && (
@@ -2091,6 +2313,64 @@ const DeviceNode = memo(function DeviceNode({
       )}
       {/* Hit overlay: whole ORIENTED bbox receives pointer events */}
       <rect x={left} y={top} width={os.w} height={os.h} fill="transparent" pointerEvents="all" />
+      {/* Operating-region badge: focusable/hoverable pill, reserved placement */}
+      {regionCode && regionBadge && (
+        <g
+          className="nd-region-badge"
+          data-region-badge={key}
+          data-region-code={regionCode}
+          data-region-tone={regionTone}
+          transform={`translate(${regionBadge.left - pos.x}, ${regionBadge.top - pos.y})`}
+          tabIndex={0}
+          role="img"
+          aria-label={regionBadgeLabel}
+          onFocus={() => onRegionFocus?.(key)}
+          onBlur={() => onRegionBlur?.(key)}
+        >
+          <rect
+            x={3}
+            y={1}
+            width={20}
+            height={16}
+            rx={5}
+            fill={regionColor ?? "var(--card, #1e2430)"}
+            fillOpacity={0.16}
+            stroke={regionColor ?? "var(--ink2)"}
+            strokeWidth={1.2}
+            pointerEvents="all"
+          />
+          <text
+            x={regionTone === "breakdown" ? 11 : 13}
+            y={13}
+            fontSize={11}
+            fontWeight={700}
+            textAnchor="middle"
+            fill={regionColor ?? "var(--ink)"}
+            stroke="var(--canvas-bg, #14161b)"
+            strokeWidth={0.6}
+            style={{ paintOrder: "stroke" }}
+            pointerEvents="none"
+          >
+            {regionCode}
+          </text>
+          {regionTone === "breakdown" && (
+            <>
+              <path d="M15.5 4.5 L20 12.5 L11 12.5 Z" fill={regionColor ?? "var(--warn)"} pointerEvents="none" />
+              <text
+                x={15.5}
+                y={11.7}
+                fontSize={6.5}
+                fontWeight={700}
+                textAnchor="middle"
+                fill="var(--canvas-bg, #14161b)"
+                pointerEvents="none"
+              >
+                !
+              </text>
+            </>
+          )}
+        </g>
+      )}
     </g>
   );
 });

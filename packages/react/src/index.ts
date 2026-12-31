@@ -49,3 +49,25 @@ export type {
 
 export { INTERACTIVE_CANVAS_CSS } from "./styles";
 export { VoltageOverlay } from "./voltageOverlay";
+export {
+  OperatingRegionCard,
+  OperatingRegionLegend,
+  DEFAULT_OPERATING_REGION_STRINGS,
+  mergeOperatingRegionStrings,
+  regionCodeForPoint,
+  regionFamilyOf,
+  regionCodeInfo,
+  templateReplace,
+  formatRegionSI,
+  formatRegionVoltage,
+  regionCardModel,
+  matchRegionPoints,
+  clampRegionCardPosition,
+} from "./operatingRegions";
+export type {
+  OperatingRegionStrings,
+  RegionCode,
+  RegionCodeInfo,
+  RegionInspectProps,
+  RegionLegendProps,
+} from "./operatingRegions";

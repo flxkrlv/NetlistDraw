@@ -48,6 +48,9 @@ export function App() {
   const [showIoPins, setShowIoPins] = usePersistentState("show-io", true);
   const [showHierarchy, setShowHierarchy] = usePersistentState("show-hierarchy", true);
   const [showMosBulk, setShowMosBulk] = usePersistentState("show-mos-bulk", false);
+  const [showOperatingRegions, setShowOperatingRegions] = usePersistentState("show-operating-regions", false);
+  const [colorByOperatingRegion, setColorByOperatingRegion] = usePersistentState("color-by-operating-region", false);
+  const [includeRegionsInExport, setIncludeRegionsInExport] = usePersistentState("include-regions-in-export", false);
   const [labelFontSize, setLabelFontSize] = usePersistentState("label-font-size", 10);
   const [valueFontSize, setValueFontSize] = usePersistentState("value-font-size", 9);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -292,8 +295,25 @@ export function App() {
                       setExportError("");
                     }}
                   />
+                  <CheckSetting
+                    label="Show operating regions"
+                    checked={showOperatingRegions}
+                    onChange={setShowOperatingRegions}
+                  />
+                  <CheckSetting
+                    label="Color by operating region"
+                    checked={colorByOperatingRegion}
+                    onChange={setColorByOperatingRegion}
+                  />
+                  {showOperatingRegions && (
+                    <CheckSetting
+                      label="Include region badges in SVG/PNG export"
+                      checked={includeRegionsInExport}
+                      onChange={setIncludeRegionsInExport}
+                    />
+                  )}
                 </div>
-                <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK.</p>
+                <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK. Operating regions are shown from fresh host-supplied operating-point points; standalone NetlistDraw has no simulation source and shows a no-data notice.</p>
               </section>
               </div>,
               document.body,
@@ -361,6 +381,9 @@ export function App() {
                   cells={exportCells}
                   showMosBulk={showMosBulk}
                   onShowMosBulkChange={setShowMosBulk}
+                  showOperatingRegions={showOperatingRegions}
+                  colorByOperatingRegion={colorByOperatingRegion}
+                  includeOperatingRegionsInExport={includeRegionsInExport}
                   layoutDirection={direction}
                   compactionLevel={compaction}
                   nodeNode={nodeNode}

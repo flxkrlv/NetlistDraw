@@ -67,6 +67,8 @@ export const INTERACTIVE_CANVAS_CSS = `
   white-space: nowrap;
 }
 .nd-export-option input { margin: 0; accent-color: #4f8dff; }
+.nd-region-badge { outline: none; }
+.nd-region-badge:focus-visible rect { stroke-width: 2.4; }
 .nd-btn {
   min-width: 28px;
   min-height: 28px;
