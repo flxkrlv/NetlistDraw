@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "netlistdraw": "0.2.3",
+    "netlistdraw": "0.2.4",
     "sharp": "0.34.2"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "netlistdraw",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Automatic schematic generation from SPICE netlists: parser, ELK layout, SVG/PNG/Analog Canvas/RNL export.",
   "license": "MIT",
   "author": "NetlistDraw contributors",
