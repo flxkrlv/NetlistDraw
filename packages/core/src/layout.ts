@@ -26,6 +26,8 @@ import type {
 } from "./layout/electrical";
 
 export interface LayoutOptions {
+  separateIndependentGroups?: boolean;
+  experimentalV4?: boolean;
   engine?: AnalogLayoutOptions["engine"];
   rails?: AnalogLayoutOptions["rails"];
   vdd?: string;
@@ -128,6 +130,8 @@ export async function layoutCircuit(circuit: CircuitModel, options: LayoutOption
     verticalPlacement: options.verticalPlacement,
     layoutShape: options.layoutShape,
     placementVersion: options.placementVersion,
+    separateIndependentGroups: options.separateIndependentGroups,
+    experimentalV4: options.experimentalV4,
     lockedPositions: options.lockedPositions,
   };
 

@@ -9,6 +9,8 @@
  */
 
 import type { AnalogDevice } from "../model/types";
+import { checkGroups, independentGroups, separateColumns, type ComponentReport } from "./components";
+import { measureTracks } from "./tracks";
 import { pinForTerminal, templateForDevice, type SymbolTable } from "../symbols/templates";
 import {
   blockPorts,
@@ -101,6 +103,7 @@ export function softGuardDecisionV3(
 }
 
 interface SceneBuild {
+  contacts?: number;
   result: InteractiveLayoutResult;
   geometry: PlacementGeometry;
   width: number;
@@ -148,6 +151,14 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
   const startedAt = clock();
   const electrical = resolveElectricalHints(opts.electricalHints, devices, names);
   const supply = analyzeSupplyDomains(devices, names, opts, electrical);
+  const report = opts.separateIndependentGroups ? independentGroups([
+    ...devices.map(d => ({ key: deviceKey(d), nets: d.terminals.map(t => t.netId) })),
+    ...blocks.map(b => ({ key: `blk:${b.regionId}`, nets: blockPorts(b).map(p => p.netId) })),
+  ], supply, names, opts) : undefined;
+  const separate = report && report.groups.length > 1 ? report : undefined;
+  const blockWidths = new Map(blocks.map(b => [`blk:${b.regionId}`, blockSize(b).w] as [string, number]));
+  const lockedKeys = new Set(Object.keys(lockedPositions));
+  const v4 = !!opts.experimentalV4;
   const structures = recognizeAnalogStructures(devices, names, opts);
   const holes = devices.map(d => {
     const key = deviceKey(d);
@@ -187,10 +198,12 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
   }
 
   const solveCache = new Map<string, PlacementGeometryV3 | undefined>();
+  const alternatives: PlacementGeometryV3[] = [];
   const solveFor = (target: number): PlacementGeometryV3 | undefined => {
     const key = String(target);
     if (solveCache.has(key)) return solveCache.get(key);
-    const g = solvePlacementGeometryV3(model, target, shape);
+    const g = solvePlacementGeometryV3(model, target, shape,
+      v4 && target === model.naturalRows ? alternatives : undefined);
     solveCache.set(key, g);
     return g;
   };
@@ -204,7 +217,7 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
     const sig = geometrySignature(candidate.geometry, model);
     if (routeCosts.has(sig)) return routeCosts.get(sig);
     const t0 = clock();
-    const built = assembleSceneV3(model, candidate.geometry, devices, names, table, opts, supply, electrical);
+    const built = assembleSceneV3(model, candidate.geometry, devices, names, table, opts, supply, electrical, report, blockWidths);
     routingMs += clock() - t0;
     routeCosts.set(sig, built);
     return built;
@@ -219,19 +232,17 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
     const out: GeometryCandidate[] = [];
     const seen = new Set<string>(excludeSigs ?? []);
     for (const target of targets) {
-      const geometry = solveFor(target);
-      if (!geometry) continue;
-      const sig = normalizedGeometrySignatureV3(geometry);
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      const preCost = computePlacementCost(model, geometry, shape, context);
-      out.push({
-        id: `t${target}:${out.length}`,
-        targetRows: target,
-        geometry,
-        preCost,
-        sig,
-      });
+      const solved = solveFor(target);
+      if (!solved) continue;
+      for (const original of target === model.naturalRows ? [solved, ...alternatives] : [solved]) {
+        const geometry = separate ? { ...original, centers: new Map(original.centers) } : original;
+        if (separate) separateColumns(separate, geometry.centers, geometry.pitch, blockWidths, lockedKeys);
+        const sig = normalizedGeometrySignatureV3(geometry);
+        if (seen.has(sig)) continue;
+        seen.add(sig);
+        const preCost = computePlacementCost(model, geometry, shape, context);
+        out.push({ id: `t${target}:${out.length}`, targetRows: target, geometry, preCost, sig });
+      }
     }
     candidatesMs += clock() - t0;
     return out;
@@ -259,6 +270,14 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
     return { routed, failed };
   };
 
+  // Apply after feasibility/Soft guards; never drop the only Strict solution.
+  const preferClean = (entries: RoutedCandidate[]) => {
+    const clean = entries.filter(r => !r.build.result.components?.violations.length && !r.build.contacts);
+    if (!clean.length) return entries;
+    for (const entry of entries) if (!clean.includes(entry)) entry.rejectedReason = "component or wire conflict";
+    return clean;
+  };
+
   /** Select a small, diverse set of finalists before expensive routing. */
   const selectFinalists = (
     candidates: GeometryCandidate[],
@@ -275,6 +294,7 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
     };
     const natural = candidates.find(c => c.targetRows === naturalTarget);
     add(natural);
+    if (v4) add(candidates.find(c => c.targetRows === naturalTarget && c !== natural));
     const byCost = [...candidates].sort((a, b) =>
       a.preCost.total - b.preCost.total || naturalCompare(a.id, b.id));
     add(byCost[0]);
@@ -316,8 +336,8 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
     .filter(c => !unboundedShortlist.includes(c));
   const unboundedResult = routeCandidates(unboundedShortlist, {});
   if (!unboundedResult.routed.length) return undefined;
-  const unboundedDominance = dominanceFilter(unboundedResult.routed);
-  const control = pickBest(unboundedDominance.kept);
+  const unboundedDominance = dominanceFilter(preferClean(unboundedResult.routed));
+  const control = pickBest(unboundedDominance.kept, v4);
   const controlRows = control.rows;
   const naturalEntry = unboundedResult.routed.find(r => r.candidate.targetRows === model.naturalRows);
   const naturalBuild = naturalEntry ?? control;
@@ -565,8 +585,8 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
         [`Strict row limit ${maxRows} could not be satisfied (actual ${baselineRowsMeasured}). ${kind}`],
       );
     }
-    const dominance = dominanceFilter(feasible);
-    const selected = pickBest(dominance.kept);
+    const dominance = dominanceFilter(preferClean(feasible));
+    const selected = pickBest(dominance.kept, v4);
     for (const entry of allEntries) {
       if (entry === selected) continue;
       tryAdd(entry);
@@ -639,12 +659,12 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
     }
     guarded.push(entry);
   }
-  const softDominance = dominanceFilter(guarded);
-  let selected = pickBest(softDominance.kept);
+  const softDominance = dominanceFilter(preferClean(guarded));
+  let selected = pickBest(softDominance.kept, v4);
   if (selected.rows > maxRows && selected !== baselineEntry) {
     // A candidate within the limit always wins over an over-limit one.
     const within = softDominance.kept.filter(e => e.rows <= maxRows);
-    if (within.length) selected = pickBest(within);
+    if (within.length) selected = pickBest(within, v4);
   }
   if (selected.rows > maxRows) {
     warningsExtra.push(
@@ -680,7 +700,7 @@ export function semanticLayoutV3(devices: AnalogDevice[], names: Map<number, str
 }
 
 function candidateDiag(entry: {
-  candidate: { id: string; targetRows: number; geometry: PlacementGeometry; sig?: string };
+  candidate: { id: string; targetRows: number; geometry: PlacementGeometry; sig?: string; preCost?: PlacementCostBreakdown };
   build: SceneBuild;
   rows: number;
   cost: PlacementCostBreakdown;
@@ -695,6 +715,7 @@ function candidateDiag(entry: {
     accepted: !entry.rejectedReason,
     reason: entry.rejectedReason,
     cost: entry.cost,
+    ...(entry.build.contacts !== undefined ? { contacts: entry.build.contacts, preCost: entry.candidate.preCost } : {}),
     routed: true,
     geometrySignature: entry.candidate.sig ?? normalizedGeometrySignatureV3(entry.candidate.geometry),
   };
@@ -708,9 +729,9 @@ function candidateDiag(entry: {
  *  in routed crossing units (cost.crossings uses the v2 weight 2.5). */
 const V3_CROSSING_BAND = 6;
 const V3_CROSSING_WEIGHT = 2.5;
-function pickBest<T extends { cost: PlacementCostBreakdown; rows: number; candidate: { id: string } }>(items: T[]): T {
+function pickBest<T extends { cost: PlacementCostBreakdown; rows: number; candidate: { id: string } }>(items: T[], v4: boolean): T {
   const minCross = Math.min(...items.map(i => i.cost.crossings));
-  const band = items.filter(i => i.cost.crossings <= minCross + V3_CROSSING_BAND * V3_CROSSING_WEIGHT + 1e-9);
+  const band = items.filter(i => i.cost.crossings <= minCross + (v4 ? 0 : V3_CROSSING_BAND * V3_CROSSING_WEIGHT) + 1e-9);
   return [...band].sort((a, b) =>
     a.cost.wireLength - b.cost.wireLength
     || a.cost.total - b.cost.total
@@ -778,6 +799,8 @@ function assembleSceneV3(
   opts: AnalogLayoutOptions,
   supply: SupplyAnalysis,
   electrical: ReturnType<typeof resolveElectricalHints>,
+  report: ComponentReport | undefined,
+  blockWidths: Map<string, number>,
 ): SceneBuild | undefined {
   const { centers: baseCenters, orientations, pitch } = geometry;
   const centers = new Map(baseCenters);
@@ -795,6 +818,8 @@ function assembleSceneV3(
       y: locked.y + template.height / 2,
     });
   }
+  const groupedBlocks = report && report.groups.length > 1
+    ? separateColumns(report, centers, pitch, blockWidths, new Set(Object.keys(opts.lockedPositions ?? {}))) : undefined;
   const positions: Record<string, Point> = {};
   const sizes: Record<string, { w: number; h: number }> = {};
   const accesses = new Map<number, Access[]>();
@@ -859,7 +884,7 @@ function assembleSceneV3(
       blockY += rowHeight + 120;
       rowHeight = 0;
     }
-    const x = snap(blockX + column * columnWidth), y = snap(blockY);
+    const x = snap(groupedBlocks?.get(`blk:${block.regionId}`) ?? blockX + column * columnWidth), y = snap(blockY);
     const size = blockSize(block);
     const key = `blk:${block.regionId}`;
     positions[key] = { x, y };
@@ -1097,7 +1122,8 @@ function assembleSceneV3(
     if (pins >= 2 && !wires.has(net)) return undefined;
   }
 
-  const measurements = measureWireGeometry(wires);
+  const tracks = opts.experimentalV4 ? measureTracks(wires) : undefined;
+  const measurements = tracks ?? measureWireGeometry(wires);
   // Host-supplied locked positions use the final result coordinate contract,
   // so when any device is locked the scene is not translated (otherwise the
   // locked device would drift by the scene padding). Unlocked layouts keep the
@@ -1127,12 +1153,14 @@ function assembleSceneV3(
     usedFallback: false,
     diagnostics,
   };
+  if (report) result.components = checkGroups(report, result);
   return {
     result,
     geometry,
     width: bbox.width,
     height: bbox.height,
     wireLength: measurements.wireLength,
+    contacts: tracks?.contacts,
     crossings: measurements.crossings,
     bends: measurements.bends,
     railModeEffective,
@@ -1239,7 +1267,10 @@ function finishResult(args: {
     && maxRows !== undefined && (strictFailureReason !== undefined || measuredRows > maxRows)
     && !!args.strictFailed;
   const warnings = [...electrical.warnings, ...supply.conflicts, ...warningsExtra];
+  if (built.result.components) warnings.push(...built.result.components.violations);
+  if (built.contacts) warnings.push(`Routed wire contacts: ${built.contacts}`);
   const diagnostics: LayoutDiagnostics = {
+    ...(built.result.components ? { components: built.result.components } : {}),
     strategy: electrical.active ? `Semantic v3 (${shape}) + OP` : `Semantic v3 (${shape})`,
     operatingPoint: operatingPointStatus(opts.electricalHints, electrical),
     backend: "semantic",

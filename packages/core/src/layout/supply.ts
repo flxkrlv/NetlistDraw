@@ -68,6 +68,14 @@ function nameKind(name: string): NameKind | undefined {
   return undefined;
 }
 
+/** Name/override evidence shared by the graph view and independent-group analysis. */
+export function confirmedRailKind(name: string, vdd?: string, gnd?: string): "vdd" | "gnd" | null {
+  if (vdd && name.toLowerCase() === vdd.toLowerCase()) return "vdd";
+  if (gnd && name.toLowerCase() === gnd.toLowerCase()) return "gnd";
+  const kind = nameKind(name);
+  return kind === "pos" ? "vdd" : kind ? "gnd" : null;
+}
+
 function domainKey(name: string): string {
   const folded = name.trim().toLowerCase();
   const head = folded.split(/[_:.\-]/)[0] ?? folded;

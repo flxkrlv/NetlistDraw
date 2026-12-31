@@ -50,6 +50,32 @@ export function nodeLabels(node: SceneNode, orient?: DeviceOrientationLike, valu
 
 type Box = { left: number; top: number; right: number; bottom: number };
 
+/** Scene coordinates. Pass symbol, pin and wire bounds (including stubs) as obstacles.
+ * Reserve badges after all permanent text, even with overlays off. Missing = hover only. */
+export function reserveAnnotations(items: readonly { key: string; body: Box; width: number; height: number }[],
+  obstacles: readonly Box[]) {
+  const taken = [...obstacles, ...items.map(i => i.body)];
+  const labels = new Map<string, Box>(), badges = new Map<string, Box>();
+  const sorted = [...items].sort((a, b) => b.width - a.width);
+  for (const target of [labels, badges]) for (const item of sorted) {
+    const w = target === labels ? item.width : 26, h = target === labels ? item.height : 18;
+    const { body, key } = item;
+    const mid = (body.top + body.bottom - h) / 2;
+    search: for (const shift of [0, -h - 5, h + 5, -2 * h - 10, 2 * h + 10]) {
+      for (const left of [body.right + 6, body.left - w - 6]) {
+        const top = mid + shift;
+        const b = { left, top, right: left + w, bottom: top + h };
+        if (taken.some(o => o.left <= b.right + 3 && o.right >= left - 3 &&
+          o.top <= b.bottom + 3 && o.bottom >= top - 3)) continue;
+        taken.push(b);
+        target.set(key, b);
+        break search;
+      }
+    }
+  }
+  return { labels, badges };
+}
+
 /**
  * Mirror Analog Canvas' instance-label placer: MOS/BJT references default to
  * the symbol's right side (the MOS bulk side), with a four-unit ink gap.

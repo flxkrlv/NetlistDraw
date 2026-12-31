@@ -909,6 +909,7 @@ export function solvePlacementGeometryV3(
   model: PlacementModel,
   targetRows: number | undefined,
   shape: LayoutShape = "analog",
+  alternatives?: PlacementGeometryV3[],
 ): PlacementGeometryV3 | undefined {
   const T = targetRows ?? model.naturalRows;
   if (!Number.isFinite(T) || T < 1 || T < model.structuralMinRows) return undefined;
@@ -935,6 +936,7 @@ export function solvePlacementGeometryV3(
   const seen = new Set<string>();
   let best: PlacementGeometryV3 | undefined;
   let bestCost = Infinity;
+  const runners: { geometry: PlacementGeometryV3; cost: number }[] = [];
   for (const order of orders) {
     const placed = packOrder(model, T, order);
     if (!placed) continue;
@@ -944,6 +946,7 @@ export function solvePlacementGeometryV3(
     if (seen.has(sig)) continue;
     seen.add(sig);
     const cost = computePlacementCost(model, geometry, shape).total;
+    if (alternatives) runners.push({ geometry, cost });
     if (!best || cost < bestCost - 1e-9
       || (Math.abs(cost - bestCost) <= 1e-9 && normalizedGeometrySignatureV3(geometry) < normalizedGeometrySignatureV3(best))) {
       best = geometry;
@@ -953,6 +956,8 @@ export function solvePlacementGeometryV3(
   if (!best) return undefined;
   // Deterministic refinement bounded by group count, never wall-clock time.
   const budget = Math.max(32, Math.min(240, best.groups.length * 18));
+  const second = runners.sort((a, b) => a.cost - b.cost).find(r => r.geometry !== best);
+  if (second && alternatives) alternatives.push(refineGeometry(model, second.geometry, shape, budget));
   best = refineGeometry(model, best, shape, budget);
   return best;
 }

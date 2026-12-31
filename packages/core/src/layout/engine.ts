@@ -95,6 +95,7 @@ export interface AnchorInfo {
 }
 
 export interface InteractiveLayoutResult {
+  components?: import("./components").ComponentReport;
   engine?: "semantic" | "elk" | "grid";
   orientations?: Record<string, DeviceOrientationLike>;
   structures?: AnalogStructure[];
@@ -118,6 +119,8 @@ export interface InteractiveLayoutResult {
 }
 
 export interface AnalogLayoutOptions {
+  separateIndependentGroups?: boolean;
+  experimentalV4?: boolean;
   engine?: "auto" | "semantic" | "elk";
   rails?: "auto" | "continuous" | "distributed";
   vdd?: string;

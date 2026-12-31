@@ -69,6 +69,9 @@ export interface PlacementCostBreakdown {
 }
 
 export interface PlacementCandidateDiagnostic {
+  /** Weighted pre-route proxy; compare against cost after routing. */
+  preCost?: PlacementCostBreakdown;
+  contacts?: number;
   id: string;
   targetRows: number;
   actualRows: number;
@@ -622,6 +625,7 @@ export function deviceElectricalHint(
 }
 
 export interface LayoutDiagnostics {
+  components?: import("./components").ComponentReport;
   strategy: string;
   operatingPoint: "off" | "valid" | "partial" | "unavailable";
   backend: "semantic" | "elk" | "grid";

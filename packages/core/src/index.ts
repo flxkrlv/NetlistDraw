@@ -203,7 +203,11 @@ export type {
   IgnoredElectricalHint,
   LayoutDiagnostics,
 } from "./layout/electrical";
-export { analyzeSupplyDomains } from "./layout/supply";
+export { analyzeSupplyDomains, confirmedRailKind } from "./layout/supply";
+export * from "./operatingRegions";
+export { independentGroups } from "./layout/components";
+export { measureTracks } from "./layout/tracks";
+export type { ComponentMember, ComponentGroup, ComponentReport } from "./layout/components";
 export type { SupplyAnalysis, SupplyRailInfo, SupplyDomainInfo } from "./layout/supply";
 export { semanticLayoutV2, validateLayoutShape, measureRowsFromScene } from "./layout/semanticV2";
 export { semanticLayoutV3, softGuardDecisionV3 } from "./layout/semanticV3";
@@ -219,7 +223,7 @@ export type { PlacementGeometryV3, RefinementDiagnosticsV3 } from "./layout/plac
 export { buildScene } from "./scene";
 export type { SchematicScene, SceneNode, SceneOptions, SceneValues, SceneBlockPort, CellScene } from "./scene";
 export { renderSchematicSvg } from "./render/svg";
-export { nodeLabels, placeSceneLabels, artTransform } from "./render/labels";
+export { nodeLabels, placeSceneLabels, reserveAnnotations, artTransform } from "./render/labels";
 export type { RenderOptions, RenderResult, SvgTheme } from "./render/svg";
 
 // Export
