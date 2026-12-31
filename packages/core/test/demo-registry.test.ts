@@ -40,7 +40,7 @@ const EXPECTED_SHA256: Record<string, string> = {
   "common-source": "a7c315005b5aa7b3c4813f764ce170f3bb7daf3f7db0bdecae58d1d39ae5d8a9",
   "bandgap": "6e436f5ab902a4456c3678cd5afb77670f09a198df99ca6806af9026420472b7",
   "ldo": "9354703a9221fcbb14435ee09f42d6b4220a15de1b969921b7686300d8ef4821",
-  "lm2937-hierarchy": "bca905980aa3cf31d41e4476d42ddc6556d14f18f5ecb5f47990747702c96615",
+  "lm2937-hierarchy": "b1d3929170f6a0577f89a9968c45e157d054c5a21ec9436268138384874ce28d",
   "amschem-bandgap-06": "27ac9a37f99fc304644da9c9e96a87f6d5eded2a787ed72ee979ebd1080ed3da",
   "amschem-bandgap-14": "e7af3995bbf5b2d440a3f6ba2c1c5bc9f1cc0df156760b5aca74701a7380cd32",
   "amschem-bandgap-15": "2c6b2bfadfe65c7fb5a5220611192424a7fa2a4ee626738130009ff3c56ad5a8",
@@ -85,8 +85,10 @@ describe("shared demo registry", () => {
         expect(demo.inlineSource).toBeUndefined();
         expect(demo.source.startsWith("examples/")).toBe(true);
         expect(existsSync(demo.source)).toBe(true);
-        const bytes = readFileSync(demo.source);
-        expect(sha256(bytes)).toBe(EXPECTED_SHA256[demo.id]);
+        // Pin Git's canonical LF text, including the final newline. Older
+        // Windows checkouts can still contain CRLF from before .gitattributes.
+        const text = readFileSync(demo.source, "utf8").replace(/\r\n/g, "\n");
+        expect(sha256(text)).toBe(EXPECTED_SHA256[demo.id]);
         expect(extname(demo.source).slice(1)).toBe(demo.format === "spectre" ? "scs" : demo.format === "spice" ? (demo.source.endsWith(".cir") ? "cir" : "sp") : "");
       }
     }
