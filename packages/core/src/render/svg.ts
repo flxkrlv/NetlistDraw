@@ -15,6 +15,14 @@ import { artTransform, nodeLabels } from "./labels";
 import { orientedSize } from "../layout/engine";
 import type { ElectricalLayoutHints } from "../layout/electrical";
 import { buildVoltageOverlay, voltageOverlayColor } from "./voltageOverlay";
+import {
+  instancePoint,
+  operatingRegionCode,
+  operatingRegionColor,
+  operatingRegionTone,
+  placeOperatingRegionBadges,
+  type DeviceOperatingPoint,
+} from "../operatingRegions";
 
 export type SvgTheme = "light" | "dark";
 
@@ -35,6 +43,13 @@ export interface RenderOptions {
   /** Optional opt-in DC voltage overlay (never emitted by default). */
   showNodeVoltages?: boolean;
   electricalHints?: ElectricalLayoutHints;
+  /** Optional opt-in QA operating-region overlay (never emitted by default). */
+  operatingRegions?: {
+    points: readonly DeviceOperatingPoint[];
+    scope: string;
+    showCodes?: boolean;
+    color?: boolean;
+  };
 }
 
 export interface RenderResult {
@@ -129,6 +144,11 @@ export function renderSchematicSvg(scene: SchematicDrawing, options: RenderOptio
     );
   }
 
+  if (options.operatingRegions) {
+    const regionLayer = renderOperatingRegionLayer(scene, options.operatingRegions, theme, colors.background, fontFamily);
+    if (regionLayer) content.push(regionLayer);
+  }
+
   if (options.showNodeVoltages && options.electricalHints) {
     const overlay = buildVoltageOverlay(scene, options.electricalHints, { fontSize: 9 });
     if (overlay.length) {
@@ -199,6 +219,24 @@ function measureScene(scene: SchematicDrawing, padding: number, options: RenderO
       include(left + width, label.y + 2);
     }
   }
+  const regionOptions = options.operatingRegions;
+  if (regionOptions && regionOptions.showCodes !== false) {
+    const badges = placeOperatingRegionBadges({
+      nodes: scene.nodes,
+      positions: scene.positions,
+      orientations: scene.orientations,
+      wires: scene.wires,
+      points: regionOptions.points,
+      scope: regionOptions.scope,
+      values: scene.values,
+      labelFontSize: options.labelFontSize ?? 10,
+      valueFontSize: options.valueFontSize ?? 9,
+    });
+    for (const box of badges.values()) {
+      include(box.left - 2, box.top - 2);
+      include(box.right + 2, box.bottom + 2);
+    }
+  }
 
   if (!Number.isFinite(minX)) return { x: 0, y: 0, width: 100, height: 100 };
   return {
@@ -207,6 +245,73 @@ function measureScene(scene: SchematicDrawing, padding: number, options: RenderO
     width: maxX - minX + 2 * padding,
     height: maxY - minY + 2 * padding,
   };
+}
+
+/** QA-only static overlay: numeric badges and optional color outlines, no tooltips. */
+function renderOperatingRegionLayer(
+  scene: SchematicDrawing,
+  options: NonNullable<RenderOptions["operatingRegions"]>,
+  theme: SvgTheme,
+  background: string,
+  fontFamily: string,
+): string {
+  const showCodes = options.showCodes !== false;
+  const color = options.color === true;
+  if (!showCodes && !color) return "";
+  const badges = showCodes
+    ? placeOperatingRegionBadges({
+        nodes: scene.nodes,
+        positions: scene.positions,
+        orientations: scene.orientations,
+        wires: scene.wires,
+        points: options.points,
+        scope: options.scope,
+        values: scene.values,
+      })
+    : new Map();
+  const parts: string[] = [];
+  for (const node of scene.nodes) {
+    const position = scene.positions[node.key];
+    if (!position || node.kind !== "device" || !node.device) continue;
+    const point = instancePoint(options.points, options.scope, node.key);
+    if (!point) continue;
+    const kind = node.device.kind;
+    const isMosDevice = kind === "mos";
+    const isBjtDevice = kind === "bjt_npn" || kind === "bjt_pnp";
+    const isMosPoint = point.polarity === "nmos" || point.polarity === "pmos";
+    if ((!isMosDevice && !isBjtDevice) || isMosDevice !== isMosPoint) continue;
+    const tone = operatingRegionTone(point);
+    const toneColor = operatingRegionColor(point, theme);
+    const code = operatingRegionCode(point);
+    if (color) {
+      const swapped = scene.orientations[node.key]?.rot === 90 ||
+        scene.orientations[node.key]?.rot === 270;
+      const w = swapped ? node.size.h : node.size.w;
+      const h = swapped ? node.size.w : node.size.h;
+      const cx = position.x + node.size.w / 2;
+      const cy = position.y + node.size.h / 2;
+      parts.push(
+        `<rect data-region-outline="${escapeXml(node.key)}" data-region-tone="${tone}" x="${fmt(cx - w / 2 - 2)}" y="${fmt(cy - h / 2 - 2)}" width="${fmt(w + 4)}" height="${fmt(h + 4)}" rx="4" fill="none" stroke="${toneColor}" stroke-width="1.5" stroke-opacity="0.9"${tone === "unknown" ? ` stroke-dasharray="3 2"` : ""}/>`,
+      );
+    }
+    const box = badges.get(node.key);
+    if (showCodes && box) {
+      const cx = (box.left + box.right) / 2;
+      // Keep the reserved 26x18 slot; the visible pill is compact.
+      const left = cx - 10;
+      const top = box.top + 1;
+      const warn = tone === "breakdown";
+      parts.push(
+        `<g data-region-badge="${escapeXml(node.key)}" data-region-code="${escapeXml(code)}" data-region-tone="${tone}">` +
+        `<rect x="${fmt(left)}" y="${fmt(top)}" width="20" height="16" rx="5" fill="${toneColor}" fill-opacity="0.14" stroke="${toneColor}" stroke-width="1.2"/>` +
+        `<text x="${fmt(warn ? left + 8 : cx)}" y="${fmt(top + 12)}" font-size="11" font-weight="700" text-anchor="middle" fill="${toneColor}" font-family="${escapeXml(fontFamily)}" stroke="${background}" stroke-width="0.6" paint-order="stroke">${escapeXml(code)}</text>` +
+        (warn ? `<path d="M${fmt(left + 12.5)} ${fmt(top + 4)} L${fmt(left + 17)} ${fmt(top + 12)} L${fmt(left + 8)} ${fmt(top + 12)} Z" fill="${toneColor}"/><text x="${fmt(left + 12.5)}" y="${fmt(top + 11)}" font-size="6.5" font-weight="700" text-anchor="middle" fill="${background}" font-family="${escapeXml(fontFamily)}">!</text>` : "") +
+        `</g>`,
+      );
+    }
+  }
+  if (!parts.length) return "";
+  return `<g class="nd-operating-region-overlay" aria-hidden="true">${parts.join("")}</g>`;
 }
 
 // ── Node rendering ──────────────────────────────────────────────
