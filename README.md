@@ -12,6 +12,8 @@ It recognizes analog structures from device and terminal connectivity, uses
 them to guide placement and wiring, and falls back to ELK when the semantic
 layout doesn't apply. Export to SVG, PNG, Analog Canvas, or RNL. The browser
 app processes netlists locally.
+For a detailed explanation of the algorithms, design decisions and
+limitations, see the [technical article on Habr (in Russian)](https://habr.com/ru/articles/1126046/).
 
 ![Side by side in Analog Canvas: native netlist import and NetlistDraw auto-layout for AMSchem Bandgap 14, DISO easy 01, LDO medium 02, and a bipolar OTA](docs/images/analog-canvas-layout-examples.gif)
 
