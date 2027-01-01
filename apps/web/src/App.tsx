@@ -33,6 +33,7 @@ export function App() {
   const [source, setSource] = useState(STARTER_DEMO_SOURCE);
   const [example, setExample] = useState("CMOS inverter");
   const [generatedSource, setGeneratedSource] = useState("");
+  const [exampleRequest, setExampleRequest] = useState(0);
   const [structures, setStructures] = useState(false);
   const [legendHost, setLegendHost] = useState<HTMLDivElement | null>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -81,6 +82,7 @@ export function App() {
   const [scopeKey, setScopeKey] = useState("");
   const activeCell = activeCellId ? result?.cells?.find((cell) => cell.id === activeCellId) : undefined;
   const canvasCircuit = activeCell?.scene.circuit ?? result?.circuit;
+  const drawingExample = useMemo(() => Object.values(DEMO_SOURCES).includes(generatedSource), [generatedSource]);
   const dirty = source !== generatedSource;
   const index = useMemo(() => sourceIndex(source, dirty ? undefined : canvasCircuit), [source, dirty, canvasCircuit]);
   const warnings = result?.diagnostics.filter(d => d.severity === "warning") ?? [];
@@ -126,7 +128,7 @@ export function App() {
     };
   }, [settingsOpen]);
 
-  async function generate(sourceText = source, showHierarchyOverride = showHierarchy) {
+  async function generate(sourceText = source, showHierarchyOverride = showHierarchy, openingExample = false) {
     const id = ++request.current;
     setBusy(true);
     setError("");
@@ -158,6 +160,7 @@ export function App() {
       setResult(generated);
       setScopeKey(`netlist-v2:${hash(sourceText)}`);
       setActiveCellId(null);
+      if (openingExample) setExampleRequest(id);
       if (!generated.ok) setError(generated.diagnostics.filter(d => d.severity === "error")
         .map(d => `${d.line ? `L${d.line} · ` : ""}${d.message}`).join("\n"));
     } catch (reason) {
@@ -228,7 +231,7 @@ export function App() {
               const preset = DEMO_SOURCES[name];
               if (preset !== undefined) {
                 setSource(preset);
-                void generate(preset);
+                 void generate(preset, showHierarchy, true);
               }
             }}><option value="custom">Custom</option>{DEMO_EXAMPLES.map((demo) => <option key={demo.id} value={demo.displayName}>{demo.displayName}</option>)}</select></label>
         <button className="primary" title="Generate schematic (Ctrl+Enter)" onClick={() => void generate()} disabled={busy}>
@@ -373,7 +376,8 @@ export function App() {
         <section className="canvas-area">
           {!result ? <div className="empty-state">{busy ? "Generating…" : "No drawing"}</div> : (
                 canvasCircuit && <InteractiveAnalogSchematic
-                  key={`${scopeKey}:${activeCellId ?? "top"}`}
+                   key={`${scopeKey}:${activeCellId ?? "top"}:${exampleRequest}`}
+                   arrangeOnLoad={drawingExample}
                   renderExportTools={actions => exportHost && createPortal(<>
                     <select aria-label="Export format" value={format} onChange={event => setFormat(event.target.value as ExportFormat)}>
                       <option value="svg">SVG</option>

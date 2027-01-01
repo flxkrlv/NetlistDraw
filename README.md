@@ -34,7 +34,9 @@ Under **Canvas settings → Layout → Analog placement version**, choose **v1**
 (experimental independent groups and routed placement comparison). The
 setting is saved in the browser. It applies to top-to-bottom layouts with the
 Automatic or Analog engine. The footer shows the actual layout used, including
-fallbacks.
+fallbacks. Opening a built-in example lays out unlocked devices and routes
+wires with the current settings, just like **Arrange**. Locked positions and
+manual orientations are retained.
 
 The demo is published with GitHub Pages from `.github/workflows/deploy-pages.yml`.
 Each push to `main` deploys the static app.

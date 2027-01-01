@@ -111,6 +111,9 @@ interface Props {
   scene: SchematicScene;
   /** Use the supplied scene layout as the automatic placement and routing. */
   useSceneLayout?: boolean;
+  /** For interactive layout, arrange unlocked devices when opening a scope
+   * instead of restoring their stored positions. Uses the same path as Arrange. */
+  arrangeOnLoad?: boolean;
   /** Draw labelled frames around the recognized analog structures. */
   showSemanticOverlay?: boolean;
   /** Show DC node voltages from precomputed electrical hints (independent of OP placement). */
@@ -278,7 +281,7 @@ export function InteractiveAnalogSchematic({
   store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, layoutNotice, compactToolbar, focusDevice, onDeviceSelect, onArrangeRequest,
   showOperatingRegions, colorByOperatingRegion, operatingRegionPoints, operatingRegionScope,
   operatingRegionStrings, operatingRegionNotice, includeOperatingRegionsInExport,
-  placementVersion, separateIndependentGroups, experimentalV4,
+  placementVersion, separateIndependentGroups, experimentalV4, arrangeOnLoad,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -948,7 +951,7 @@ export function InteractiveAnalogSchematic({
   const rowsSig = verticalPlacement ? `${verticalPlacement.maxRows ?? ""}:${verticalPlacement.mode ?? ""}` : "";
   const shapeSig = `${layoutShape ?? ""}:${placementVersion ?? ""}${separateIndependentGroups ? ":groups" : ""}${experimentalV4 ? ":v4" : ""}`;
   const settingsSig = `${engine}|${rails}|${shapeSig}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}|${hintsSig}|${rowsSig}`;
-  const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
+  const prevSigRef = useRef<{ data: string; settings: string; scope: string } | null>(null);
   useEffect(() => {
     if (useSceneLayout) return;
     const prev = prevSigRef.current;
@@ -958,13 +961,14 @@ export function InteractiveAnalogSchematic({
     // block sizes change and a stored position can overlap its new neighbours.
     // Re-run the FULL ELK arrangement (ignoreStored) in that case.
     const dataChanged = prev != null && prev.data !== dataSig;
-    prevSigRef.current = { data: dataSig, settings: settingsSig };
-    runLayout(settingsChanged || dataChanged);
+    const arrangeNewScope = arrangeOnLoad === true && prev?.scope !== scopeKey;
+    prevSigRef.current = { data: dataSig, settings: settingsSig, scope: scopeKey };
+    runLayout(settingsChanged || dataChanged || arrangeNewScope);
     return () => {
       layoutSeq.current++; // cancel in-flight layout on dataset switch
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataSig, settingsSig, scopeKey, useSceneLayout]);
+  }, [dataSig, settingsSig, scopeKey, useSceneLayout, arrangeOnLoad]);
 
   useEffect(() => {
     if (!useSceneLayout) return;
