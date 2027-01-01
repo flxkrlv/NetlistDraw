@@ -7,7 +7,9 @@ import {
   generateSchematic,
   renderSchematicSvg,
   type GenerateResult,
+  type LayoutDiagnostics,
   type LayoutDirection,
+  type LayoutOptions,
   type LayoutStrategy,
   type SchematicScene,
   type CompactionLevel,
@@ -18,6 +20,14 @@ import { DEMO_SOURCES } from "./demoSources";
 
 type ExportFormat = "svg" | "svg-light" | "png" | "analog-canvas";
 type Theme = "light" | "dark";
+
+const analogPlacements = {
+  v1: {},
+  v2: { layoutShape: "analog", placementVersion: "v2" },
+  v3: { layoutShape: "analog", placementVersion: "v3" },
+  v4: { layoutShape: "analog", placementVersion: "v3", separateIndependentGroups: true, experimentalV4: true },
+} satisfies Record<string, LayoutOptions>;
+type AnalogPlacement = keyof typeof analogPlacements;
 
 export function App() {
   const [source, setSource] = useState(STARTER_DEMO_SOURCE);
@@ -33,6 +43,7 @@ export function App() {
   const request = useRef(0);
   const [strategy, setStrategy] = usePersistentState<LayoutStrategy>("strategy", "BRANDES_KOEPF");
   const [engine, setEngine] = usePersistentState<"auto" | "semantic" | "elk">("engine", "auto");
+  const [analogPlacement, setAnalogPlacement] = usePersistentState<AnalogPlacement>("analog-placement", "v1");
   const [rails, setRails] = usePersistentState<"auto" | "continuous" | "distributed">("rails", "auto");
   // Keep the most recent drawing of each visited child when returning to
   // the top level. Regeneration produces new scene identities.
@@ -56,6 +67,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [result, setResult] = useState<GenerateResult | null>(null);
+  const [layoutDiagnostics, setLayoutDiagnostics] = useState<LayoutDiagnostics | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
@@ -72,6 +84,9 @@ export function App() {
   const dirty = source !== generatedSource;
   const index = useMemo(() => sourceIndex(source, dirty ? undefined : canvasCircuit), [source, dirty, canvasCircuit]);
   const warnings = result?.diagnostics.filter(d => d.severity === "warning") ?? [];
+  const actualPlacement = layoutDiagnostics?.backend === "semantic"
+    ? (layoutDiagnostics.components ? "Analog v4 (experimental)" : `Analog ${layoutDiagnostics.placementVersion ?? "v1"}`)
+    : layoutDiagnostics?.backend === "elk" ? "ELK" : layoutDiagnostics?.backend === "grid" ? "Grid fallback" : null;
   useEffect(() => {
     setSelection([]);
     setHover(null);
@@ -121,6 +136,7 @@ export function App() {
         flatten: !showHierarchyOverride,
         layout: {
           engine, rails,
+          ...analogPlacements[analogPlacement],
           strategy,
           direction,
           compaction,
@@ -254,6 +270,15 @@ export function App() {
                     <label>Layout engine<select value={engine} onChange={event => setEngine(event.target.value as typeof engine)}><option value="auto">Automatic</option><option value="semantic">Analog</option><option value="elk">ELK</option></select></label>
                     <label>Analog rails<select disabled={engine === "elk" || direction !== "DOWN"} value={rails} onChange={event => setRails(event.target.value as typeof rails)}><option value="auto">Automatic</option><option value="continuous">Continuous</option><option value="distributed">Distributed</option></select></label>
                   </div>
+                  <label>Analog placement version
+                    <select value={analogPlacement} disabled={engine === "elk" || direction !== "DOWN"}
+                      onChange={event => setAnalogPlacement(event.target.value as AnalogPlacement)}>
+                      <option value="v1">v1 · Legacy</option>
+                      <option value="v2">v2 · Supply-oriented</option>
+                      <option value="v3">v3 · Supply domains</option>
+                      <option value="v4">v4 · Experimental groups and placement</option>
+                    </select>
+                  </label>
                   <label>ELK strategy<select value={strategy} onChange={(event) => setStrategy(event.target.value as LayoutStrategy)}><option value="BRANDES_KOEPF">Brandes–Köpf</option><option value="INTERACTIVE">Interactive</option><option value="SIMPLE">Simple</option></select></label>
                   <div className="settings-row">
                     <label>Flow direction<select value={direction} onChange={(event) => setDirection(event.target.value as LayoutDirection)}><option value="DOWN">Top to bottom</option><option value="RIGHT">Left to right</option><option value="LEFT">Right to left</option><option value="UP">Bottom to top</option></select></label>
@@ -313,7 +338,7 @@ export function App() {
                     />
                   )}
                 </div>
-                <p className="settings-note">Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK. Operating regions are shown from fresh host-supplied operating-point points; standalone NetlistDraw has no simulation source and shows a no-data notice.</p>
+                 <p className="settings-note">Analog placement versions apply to top-to-bottom layouts using Automatic or Analog. Unsupported circuits may fall back to Legacy or ELK. Analog rails affect supplies only. Continuous keeps one wired tree per supply; distributed groups nearby taps. Wire spacing and compaction apply to ELK. Operating regions are shown from fresh host-supplied operating-point points; standalone NetlistDraw has no simulation source and shows a no-data notice.</p>
               </section>
               </div>,
               document.body,
@@ -375,7 +400,9 @@ export function App() {
                   gnd={canvasCircuit.power.gnd}
                   layoutStrategy={strategy}
                   engine={engine}
-                  rails={rails}
+                   rails={rails}
+                   {...analogPlacements[analogPlacement]}
+                   onDiagnostics={setLayoutDiagnostics}
                   scene={activeCell?.scene ?? result.scene}
                   drawings={drawings}
                   cells={exportCells}
@@ -405,6 +432,7 @@ export function App() {
         <span role="status">{busy ? "Generating…" : dirty && result ? "Regenerate to sync" : activeCell?.name ?? result?.title ?? "Idle"}</span>
         {activeCell && <button onClick={() => setActiveCellId(null)}>← Top level</button>}
         {canvasCircuit && <span>{count(canvasCircuit.devices.length, "device")} · {count(canvasCircuit.nets.length, "net")} · {count(canvasCircuit.blocks.length, "block")}</span>}
+        {result && actualPlacement && <span title="Actual layout used">{actualPlacement}</span>}
         {(error || exportError || warnings.length > 0) && <details className="diagnostics" open={!!(error || exportError)}>
           <summary>{error ? "Generation error" : exportError ? "Export incomplete" : count(warnings.length, "warning")}</summary>
           <div>{error || exportError}{warnings.map((d, i) => <p key={i}>{d.line && `L${d.line} · `}{d.message}</p>)}</div>

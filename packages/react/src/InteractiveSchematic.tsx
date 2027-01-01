@@ -139,6 +139,7 @@ interface Props {
   verticalPlacement?: VerticalPlacementOptions;
   /** Supply-oriented placement shape (v2). Omitted keeps legacy placement. */
   layoutShape?: LayoutShape;
+  placementVersion?: LayoutOptions["placementVersion"];
   separateIndependentGroups?: boolean;
   experimentalV4?: boolean;
   /** Receives the real placement/electrical diagnostics after each layout. */
@@ -277,7 +278,7 @@ export function InteractiveAnalogSchematic({
   store, capDensity, sheetR, className, useSceneLayout, showSemanticOverlay, showNodeVoltages, electricalHints, overlayHints, verticalPlacement, layoutShape, onDiagnostics, layoutNotice, compactToolbar, focusDevice, onDeviceSelect, onArrangeRequest,
   showOperatingRegions, colorByOperatingRegion, operatingRegionPoints, operatingRegionScope,
   operatingRegionStrings, operatingRegionNotice, includeOperatingRegionsInExport,
-  separateIndependentGroups, experimentalV4,
+  placementVersion, separateIndependentGroups, experimentalV4,
   selectionState, previewKeys, onNodeHover, renderExportTools, semanticLegendHost,
 }: Props) {
   const activeStore = store ?? defaultInteractiveSchematicStore;
@@ -308,12 +309,12 @@ export function InteractiveAnalogSchematic({
       hiddenMosBulkTerminals,
       electricalHints,
       verticalPlacement,
-      layoutShape,
+      layoutShape, placementVersion,
       separateIndependentGroups, experimentalV4,
     }),
     [vdd, gnd, ioNetIds, engine, rails, layoutStrategy, layoutDirection, compactionLevel,
       nodeNode, betweenLayers, edgeEdge, edgeNode, favorStraightEdges, blocks, regionPins,
-      hiddenMosBulkTerminals, electricalHints, verticalPlacement, layoutShape, separateIndependentGroups, experimentalV4],
+      hiddenMosBulkTerminals, electricalHints, verticalPlacement, layoutShape, placementVersion, separateIndependentGroups, experimentalV4],
   );
   const table = useMemo(() => parseSymbolSkin(), []);
 
@@ -945,7 +946,7 @@ export function InteractiveAnalogSchematic({
   // everything except locked devices.
   const hintsSig = useMemo(() => electricalHints ? JSON.stringify(electricalHints) : "", [electricalHints]);
   const rowsSig = verticalPlacement ? `${verticalPlacement.maxRows ?? ""}:${verticalPlacement.mode ?? ""}` : "";
-  const shapeSig = (layoutShape ?? "") + (separateIndependentGroups ? ":groups" : "") + (experimentalV4 ? ":v4" : "");
+  const shapeSig = `${layoutShape ?? ""}:${placementVersion ?? ""}${separateIndependentGroups ? ":groups" : ""}${experimentalV4 ? ":v4" : ""}`;
   const settingsSig = `${engine}|${rails}|${shapeSig}|${!!ioNetIds}|${layoutStrategy}|${layoutDirection}|${compactionLevel}|${nodeNode}|${betweenLayers}|${edgeEdge}|${edgeNode}|${favorStraightEdges}|${showMosBulk}|${hintsSig}|${rowsSig}`;
   const prevSigRef = useRef<{ data: string; settings: string } | null>(null);
   useEffect(() => {

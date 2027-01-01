@@ -29,6 +29,13 @@ Open the [NetlistDraw live demo](https://flxkrlv.github.io/NetlistDraw/). Choose
 a built-in example or paste a netlist, adjust layout and spacing from the gear
 menu, then generate and export the schematic. Presets generate automatically.
 
+Under **Canvas settings → Layout → Analog placement version**, choose **v1**
+(legacy, default), **v2** (supply-oriented), **v3** (supply domains), or **v4**
+(experimental independent groups and routed placement comparison). The
+setting is saved in the browser. It applies to top-to-bottom layouts with the
+Automatic or Analog engine. The footer shows the actual layout used, including
+fallbacks.
+
 The demo is published with GitHub Pages from `.github/workflows/deploy-pages.yml`.
 Each push to `main` deploys the static app.
 
@@ -77,8 +84,8 @@ The engine is published as three npm packages:
 
 | Package | Current version | Contents |
 |---|---|---|
-| [`netlistdraw`](https://www.npmjs.com/package/netlistdraw) | `0.2.3` | parser, semantic/ELK layout, scene, SVG/PNG/Analog Canvas/RNL export (headless) |
-| [`@netlistdraw/react`](https://www.npmjs.com/package/@netlistdraw/react) | `0.2.5` | interactive React canvas: pan/zoom, drag, rotate, flip, lock, find, exports |
+| [`netlistdraw`](https://www.npmjs.com/package/netlistdraw) | `0.2.4` | parser, semantic/ELK layout, scene, SVG/PNG/Analog Canvas/RNL export (headless) |
+| [`@netlistdraw/react`](https://www.npmjs.com/package/@netlistdraw/react) | `0.2.6` | interactive React canvas: pan/zoom, drag, rotate, flip, lock, find, exports |
 | [`@netlistdraw/cli`](https://www.npmjs.com/package/@netlistdraw/cli) | `0.2.2` | the `netlistdraw` command for scripts and CI |
 
 Current GitHub release: [NetlistDraw v0.2.3](https://github.com/flxkrlv/NetlistDraw/releases/tag/v0.2.3).

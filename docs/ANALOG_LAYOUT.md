@@ -12,6 +12,22 @@ fit; neither was manually rearranged.
 
 ## Choosing a layout
 
+The browser demo exposes the four maintained analog configurations in
+**Canvas settings → Layout → Analog placement version**:
+
+| Setting | Core layout options (with `engine: "auto"` or `"semantic"`) |
+| --- | --- |
+| v1 (default) | Omit `layoutShape` to use legacy semantic placement. |
+| v2 | `layoutShape: "analog"`, `placementVersion: "v2"` |
+| v3 | `layoutShape: "analog"`, `placementVersion: "v3"` |
+| v4 (experimental) | v3 with `experimentalV4: true` and `separateIndependentGroups: true` |
+
+v4 compares an additional routed placement candidate and separates groups
+that share confirmed supply rails but have no signal connection. This is a v3
+configuration, not a new `placementVersion` API value. The selector is
+disabled for ELK and non-top-to-bottom flow; the footer reports the actual
+mode if a circuit needs a fallback.
+
 | Canvas settings | CLI / `layout` API value | Behavior |
 |---|---|---|
 | Layout engine → Automatic | `--engine auto` | Try analog placement for top-to-bottom MOS/BJT drawings. Choose independently for each child cell. |
