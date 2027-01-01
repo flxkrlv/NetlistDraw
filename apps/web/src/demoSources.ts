@@ -1,11 +1,16 @@
-import { DEMO_EXAMPLES, type DemoDefinition } from "netlistdraw";
+import { DEMO_EXAMPLES as REGISTERED_DEMOS, type DemoDefinition } from "netlistdraw";
 
 /**
  * Vite-only bridge between the shared demo registry and the raw netlist files.
- * The registry (packages/core/src/demoRegistry.ts) owns the ordered list, labels
- * and exact repo-relative paths; this module only resolves those paths to text.
+ * The shared registry owns names, ordering and paths. LM2937 is kept in the
+ * benchmark suite and left out of the interactive demo.
  */
-const RAW_SOURCES = import.meta.glob("../../../examples/**/*.{sp,scs,cir}", {
+export const DEMO_EXAMPLES = REGISTERED_DEMOS.filter(demo => demo.id !== "lm2937-hierarchy");
+
+const RAW_SOURCES = import.meta.glob([
+  "../../../examples/**/*.{sp,scs,cir}",
+  "!../../../examples/lm2937-bandgap.cir",
+], {
   query: "?raw",
   import: "default",
   eager: true,
