@@ -57,6 +57,8 @@ export interface CircuitOptions {
   ports?: PortsMode;
   /** Flatten every subcircuit into one drawing instead of blocks. */
   flatten?: boolean;
+  /** Set to false to keep the original terminal count of three-node MOS devices. */
+  inferMosBulk?: boolean;
   /** Extra parameters visible to `{…}` expressions. */
   params?: Record<string, number>;
 }
@@ -534,9 +536,11 @@ export function buildCircuitModel(document: NetlistDocument, options: CircuitOpt
     ports,
     power: { vdd, gnd },
   });
-  attachInferredMosBulk(devices, bulkNets, (netId, device) => {
-    allocator.connect(netId, device.instanceName ?? device.id, "B");
-  });
+  if (options.inferMosBulk !== false) {
+    attachInferredMosBulk(devices, bulkNets, (netId, device) => {
+      allocator.connect(netId, device.instanceName ?? device.id, "B");
+    });
+  }
 
   // Duplicate device names would collide as layout keys.
   uniquifyDevices(devices, bag);

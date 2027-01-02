@@ -14,7 +14,8 @@
  *
  *   await generateSchematic(text, { output: { format: "svg" } })
  *
- * PNG and RNL live in `netlistdraw/node` because they need Node built-ins.
+ * Native RNL 0.4 export works in browsers and Node. PNG and the optional
+ * Analog Canvas companion require `netlistdraw/node`.
  */
 
 // Parsing
@@ -264,6 +265,7 @@ export {
 export type { DemoDefinition, DemoFormat, DemoOrigin } from "./demoRegistry";
 
 // One-call pipeline
+export type { NativeRnlOptions, RnlContent } from "./export/rnl04";
 export { generateSchematic, buildCellScenes } from "./generate";
 export type {
   GenerateOptions,

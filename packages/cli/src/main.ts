@@ -27,10 +27,11 @@ import {
   type CompactionLevel,
   type NetlistFormat,
   type PortsMode,
+  type RnlContent,
 } from "netlistdraw";
 import {
   generateSchematicNode,
-  exportRnl,
+  type RnlBackend,
   RnlUnavailableError,
   type NodeGenerateOptions,
   type NodeGenerateResult,
@@ -69,6 +70,8 @@ interface CliOptions {
   showMosBulk: boolean;
   name?: string;
   dialect?: "spice" | "spectre";
+  rnlBackend?: RnlBackend;
+  rnlContent?: RnlContent;
   analogCanvasHome?: string;
   rnlMcp?: string;
   rnlHeadless?: string;
@@ -111,7 +114,9 @@ Output:
   --no-routes                Analog Canvas topology only
   -bulk, --show-mos-bulk     force MOS bulk leads visible
   --name <text>              project/document name
-  --dialect <spice|spectre>  RNL dialect (default: spice)
+  --rnl-content <layout|semantics|both>  native RNL content (default: layout)
+  --rnl-backend <native|analog-canvas>    RNL exporter (default: native)
+  --dialect <spice|spectre>  native: match input; companion: output dialect (default spice)
 
 Layout:
   --engine <auto|semantic|elk>    Placement engine (default auto)
@@ -122,7 +127,7 @@ Layout:
   --node-node <n> --between-layers <n> --edge-edge <n> --edge-node <n>
   --favor-straight-edges / --no-favor-straight-edges
 
-RNL companion (AGPL, separate process):
+RNL companion (AGPL, separate process; an explicit path selects this backend):
   --analog-canvas-home <dir>  analog-canvas checkout
   --rnl-mcp <file>            analog-canvas-mcp entry
   --rnl-headless <file>       analog-canvas-headless.mjs
@@ -313,6 +318,12 @@ function parseArgs(argv: string[]): CliOptions {
         options.name = value(i, arg);
         i++;
         break;
+      case "--rnl-backend":
+        options.rnlBackend = value(i++, arg) as RnlBackend;
+        break;
+      case "--rnl-content":
+        options.rnlContent = value(i++, arg) as RnlContent;
+        break;
       case "--dialect":
         options.dialect = value(i, arg) as "spice" | "spectre";
         i++;
@@ -486,11 +497,12 @@ function generateOptions(options: CliOptions): NodeGenerateOptions {
         showMosBulk: options.showMosBulk,
       },
       rnl: {
+        backend: options.rnlBackend,
+        content: options.rnlContent,
         format: options.dialect,
         mcpPath: options.rnlMcp,
         headlessPath: options.rnlHeadless,
         timeoutMs: options.timeout,
-        discover: options.analogCanvasHome ? false : undefined,
       },
     },
   };
@@ -549,7 +561,7 @@ async function run(options: CliOptions): Promise<number> {
   const format = options.format ?? inferFormat(input, options.out);
   const outputPath = options.out ?? (format === "json" && !options.out ? undefined : defaultOutput(input === "-" ? "schematic" : input, format));
 
-  if (options.analogCanvasHome) process.env.ANALOG_CANVAS_HOME = options.analogCanvasHome;
+  if (format === "rnl" && options.analogCanvasHome) process.env.ANALOG_CANVAS_HOME = options.analogCanvasHome;
 
   const generate = generateOptions(options);
   generate.output = { ...generate.output, format };
@@ -557,10 +569,7 @@ async function run(options: CliOptions): Promise<number> {
   const started = Date.now();
   let result: NodeGenerateResult;
   try {
-    result = await generateSchematicNode(text, {
-      ...generate,
-      output: { ...generate.output, rnl: { ...generate.output?.rnl, format: options.dialect } },
-    });
+    result = await generateSchematicNode(text, generate);
   } catch (error) {
     if (error instanceof RnlUnavailableError) {
       emitReport({ ok: false, error: { code: "rnl/unavailable", message: error.message } }, options);
@@ -655,6 +664,22 @@ async function main(): Promise<void> {
   let options: CliOptions;
   try {
     options = applyConfig(parseArgs(process.argv.slice(2)));
+    if (options.rnlBackend !== undefined && !["native", "analog-canvas"].includes(options.rnlBackend)) {
+      throw new UsageError("--rnl-backend must be native or analog-canvas");
+    }
+    if (options.rnlContent !== undefined && !["layout", "semantics", "both"].includes(options.rnlContent)) {
+      throw new UsageError("--rnl-content must be layout, semantics or both");
+    }
+    if (options.dialect !== undefined && !["spice", "spectre"].includes(options.dialect)) {
+      throw new UsageError("--dialect must be spice or spectre");
+    }
+    if (options.analogCanvasHome || options.rnlMcp || options.rnlHeadless) {
+      if (options.rnlBackend === "native") throw new UsageError("Companion paths conflict with --rnl-backend native");
+      options.rnlBackend = "analog-canvas";
+    }
+    if (options.rnlBackend === "analog-canvas" && options.rnlContent) {
+      throw new UsageError("--rnl-content requires the native backend");
+    }
   } catch (error) {
     if (error instanceof UsageError) {
       process.stderr.write(`netlistdraw: ${error.message}\n\n${USAGE}\n`);

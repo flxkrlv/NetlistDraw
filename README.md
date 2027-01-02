@@ -114,6 +114,33 @@ Or run it once without a global install:
 npx @netlistdraw/cli ./circuit.sp --engine auto --out ./circuit.svg
 ```
 
+### Native RNL 0.4
+
+The CLI and `generateSchematic` can add a drawing to the comments of a
+single SPICE/CDL or Spectre circuit. The netlist supplies the connections.
+The default exporter runs in process and needs no editor or RNL installation.
+
+```sh
+netlistdraw examples/diff-pair.sp -o pair.rnl
+netlistdraw examples/diff-pair.sp --format rnl --rnl-content semantics -o pair-intent.sp
+netlistdraw examples/diff-pair.sp --format rnl --rnl-content both -o pair-checked.sp
+```
+
+Choose `layout` (default) for a drawing, `semantics` for the detector's
+matches without placement or wires, or `both` to review those matches on
+the drawing. With the optional [RNL CLI](https://github.com/rich-netlist/rnl),
+try `rnl render pair.rnl --png -o drawings`, `rnl solve pair-intent.sp -o solved`
+or `rnl check pair-checked.sp`. The `semantics` and `both` modes preserve the
+detector's matches, so an incomplete match such as a differential pair
+without a `tail` can cause `rnl check` or `rnl solve` to report an error and exit nonzero.
+
+Native export expects an unannotated deck in the input dialect. Keep a
+title line in SPICE. Existing RNL, hierarchy, includes, protected sections,
+mixed dialects and uncertain device mappings produce diagnostics. The
+previous Node companion remains available with `--rnl-backend analog-canvas`
+or an explicit companion path. See the [CLI options](packages/cli/README.md)
+and [API](packages/core/README.md#native-rnl).
+
 To embed the interactive canvas in a React application:
 
 ```sh
