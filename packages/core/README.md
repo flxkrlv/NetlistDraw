@@ -55,6 +55,22 @@ const scene = buildScene(circuit, layout, { title: "top" });
 renderer (`renderSchematicSvg`), or the exporters (`exportAnalogCanvas`,
 `sceneToLayoutDocument`).
 
+## Subcircuit devices
+
+Local subcircuit definitions take precedence, including empty interfaces.
+The circuit builder recognizes the following unresolved X calls in both
+hierarchical and flattened drawings.
+
+- Four MOS terminals (D, G, S, B) for `sky130_fd_pr__` and `gf180mcu_fd_pr__`
+  models starting with `nfet_` or `pfet_` after the library prefix, and for
+  `sg13_lv_nmos`, `sg13_lv_pmos`, `sg13_hv_nmos` and `sg13_hv_pmos`.
+- Three or four bipolar terminals for `sky130_fd_pr__npn_05v5_` and
+  `sky130_fd_pr__pnp_05v5_` models. As with Q devices, the drawing uses
+  C, B and E. The parsed document retains the optional substrate node.
+
+The parsed instance keeps its X prefix, name, model and parameters.
+Unknown calls and unexpected node counts still produce `parse/unknown-subckt`.
+
 ## Layout options
 
 - `engine`: `"auto"` (semantic, default), `"semantic"`, `"elk"`
