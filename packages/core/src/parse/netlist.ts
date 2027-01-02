@@ -46,6 +46,8 @@ export interface ParsedInstance {
 
 export interface CircuitModule {
   name: string;
+  /** Holds loose top-level instances and cannot be called as a subcircuit. */
+  implicit?: boolean;
   ports: string[];
   instances: ParsedInstance[];
   /** `.param` values visible inside the module. */
@@ -299,11 +301,16 @@ function parseStatement(line: SourceLine, format: NetlistFormat): Statement {
     }
     model = positional.join(" ");
   } else if (prefix === "X") {
-    // X name n1 … nN subckt [k=v]
-    const allNodes = [...nodes, ...bare];
-    if (allNodes.length >= 1) {
-      model = allNodes[allNodes.length - 1];
-      nodes = allNodes.slice(0, -1);
+    // SPICE/CDL: Xname n1 … nN [/] subckt [PARAMS:] [k=v]
+    const args = [...nodes, ...bare];
+    if (format !== "spectre" && args.at(-1)?.toLowerCase() === "params:") args.pop();
+    const slash = format === "spectre" ? -1 : args.indexOf("/");
+    if (slash >= 0) {
+      nodes = args.slice(0, slash);
+      model = args[slash + 1];
+    } else {
+      model = args.pop();
+      nodes = args;
     }
     positional = [];
   } else {
@@ -432,25 +439,21 @@ export function parseNetlist(text: string, options: ParseOptions = {}): NetlistD
     bag.warn("parse/unclosed-subckt", `Subcircuit "${state.current?.name ?? "?"}" is not closed by .ends.`, { line: state.current?.line });
   }
 
-  // A netlist without subcircuits is one flat module.
+  // Keep loose statements separate even if a subcircuit has the default name.
   if (loose.length > 0) {
-    const name = options.name ?? "top";
-    const existing = modules.find((m) => m.name === name);
-    if (existing) {
-      existing.instances.push(...loose);
-    } else {
-      // Keep source order: loose instances come before subcircuits.
-      modules.unshift({
-        name,
-        ports: [],
-        instances: loose,
-        params: { ...globalParams },
-        line: loose[0]?.line ?? 1,
-      });
-    }
+    let name = options.name ?? "top";
+    while (modules.some(m => m.name === name)) name += "_";
+    modules.unshift({
+      name,
+      implicit: true,
+      ports: [],
+      instances: loose,
+      params: { ...globalParams },
+      line: loose[0].line,
+    });
   }
 
-  const topModule = chooseTop(modules, options.module, bag);
+  const topModule = chooseTop(modules, options.module, bag, format);
   if (!topModule) {
     bag.error("parse/no-module", "No circuit module could be created from the netlist.");
   }
@@ -489,22 +492,22 @@ function resolveParams(
   return out;
 }
 
-function chooseTop(modules: CircuitModule[], requested: string | undefined, bag: DiagnosticBag): string | undefined {
+function chooseTop(modules: CircuitModule[], requested: string | undefined, bag: DiagnosticBag, format: NetlistFormat): string | undefined {
   if (requested) {
     if (modules.some((m) => m.name === requested)) return requested;
     bag.error("parse/module", `Module "${requested}" is not defined in the netlist.`);
     return modules[modules.length - 1]?.name;
   }
   if (modules.length === 0) return undefined;
+  const key = (name: string) => format === "spectre" ? name : name.toLowerCase();
   const instantiated = new Set<string>();
   for (const m of modules) {
     for (const i of m.instances) {
-      if (i.prefix === "X" && i.model) instantiated.add(i.model);
+      if (i.prefix === "X" && i.model) instantiated.add(key(i.model));
     }
   }
-  const roots = modules.filter((m) => !instantiated.has(m.name));
-  // Flat circuits are named "top" and win; otherwise the last root is the
-  // usual CDL convention (the top module closes the file).
+  const roots = modules.filter((m) => m.implicit || !instantiated.has(key(m.name)));
+  // The last root is the usual CDL convention (the top module closes the file).
   return (roots.length > 0 ? roots[roots.length - 1] : modules[modules.length - 1]).name;
 }
 

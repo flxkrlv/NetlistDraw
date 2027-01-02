@@ -337,6 +337,37 @@ function findModule(document: NetlistDocument, name: string | undefined) {
   return document.modules.find((m) => m.name === name);
 }
 
+// Resolve calls before building devices so hierarchy and flattening agree. Keep
+// the original X statement in the document for consumers that need the source.
+function resolveInstance(document: NetlistDocument, instance: ParsedInstance, bag: DiagnosticBag) {
+  if (instance.prefix !== "X") return { instance };
+  // A truncated name can leave its suffix in the node list.
+  const token = instance.text.split(/[\s(]/, 1)[0];
+  if (token !== instance.name) {
+    bag.warn("parse/unknown-subckt", `Cannot preserve subcircuit instance name "${token}" — dropped.`,
+      { line: instance.line, subject: token });
+    return;
+  }
+  const model = instance.model ?? "";
+  const child = document.modules.find(m => !m.implicit && m.name === model)
+    ?? (document.format === "spectre" ? undefined
+      : document.modules.find(m => !m.implicit && m.name.toLowerCase() === model.toLowerCase()));
+  if (child) return { instance, child };
+
+  const count = instance.nodes.length;
+  if (count === 4 && /^(?:(?:sky130|gf180mcu)_fd_pr__[np]fet_[a-z0-9_]+|sg13_(?:lv|hv)_[np]mos)$/i.test(model)) {
+    return { instance: { ...instance, prefix: "M" } };
+  }
+  if ((count === 3 || count === 4) && /^sky130_fd_pr__(?:pnp|npn)_05v5_[a-z0-9_]+$/i.test(model)) {
+    return { instance: { ...instance, prefix: "Q" } };
+  }
+  bag.warn(
+    "parse/unknown-subckt",
+    `Instance "${instance.name}" references undefined subcircuit "${instance.model ?? "?"}" — dropped.`,
+    { line: instance.line, subject: instance.name },
+  );
+}
+
 /**
  * Build the devices of one module, inlining any nested subcircuit instances.
  * `netMap` binds the module's port names to nets already allocated in the
@@ -370,17 +401,11 @@ function flattenModule(
     return prefix ? `${prefix}${raw}` : raw;
   };
 
-  for (const instance of module.instances) {
-    if (instance.prefix === "X") {
-      const child = findModule(document, instance.model);
-      if (!child) {
-        bag.warn(
-          "parse/unknown-subckt",
-          `Instance "${instance.name}" references undefined subcircuit "${instance.model ?? "?"}" — dropped.`,
-          { line: instance.line, subject: instance.name },
-        );
-        continue;
-      }
+  for (const raw of module.instances) {
+    const resolved = resolveInstance(document, raw, bag);
+    if (!resolved) continue;
+    const { instance, child } = resolved;
+    if (child) {
       const childMap = new Map<string, string>();
       child.ports.forEach((port, index) => {
         const parentNet = instance.nodes[index];
@@ -489,17 +514,11 @@ export function buildCircuitModel(document: NetlistDocument, options: CircuitOpt
     flattenModule(document, module.name, null, "", allocator, devices, bag);
   } else {
     const ctx: DeviceBuildContext = { params: { ...module.params }, bag, moduleName: module.name };
-    for (const instance of module.instances) {
-      if (instance.prefix === "X") {
-        const child = findModule(document, instance.model);
-        if (!child) {
-          bag.warn(
-            "parse/unknown-subckt",
-            `Instance "${instance.name}" references undefined subcircuit "${instance.model ?? "?"}" — dropped.`,
-            { line: instance.line, subject: instance.name },
-          );
-          continue;
-        }
+    for (const raw of module.instances) {
+      const resolved = resolveInstance(document, raw, bag);
+      if (!resolved) continue;
+      const { instance, child } = resolved;
+      if (child) {
         const bindings = blockNets(instance, child, allocator, bag);
         const nets = bindings.filter((net) => !isPowerNet(net.name, vdd, gnd));
         const supplyNets = bindings.filter((net) => isPowerNet(net.name, vdd, gnd));
