@@ -5,16 +5,17 @@
  * The same function backs the GUI's "Generate" button, the headless CLI and
  * the programmatic API, so all three produce identical drawings.
  *
- * PNG and RNL need Node built-ins and live in `node.ts`.
+ * PNG and the optional RNL companion need Node built-ins and live in `node.ts`.
  */
 
+import { exportRnl04, sourceDialect, type NativeRnlOptions } from "./export/rnl04";
 import type { Diagnostic } from "./diagnostics";
-import { loadCircuit, buildCircuitModel, type CircuitModel, type CircuitOptions } from "./circuit";
+import { buildCircuitModel, type CircuitModel, type CircuitOptions } from "./circuit";
 import { layoutCircuit, type LayoutResult, type LayoutOptions } from "./layout";
 import { buildScene, type CellScene, type SceneValues, type SchematicScene, type SceneOptions } from "./scene";
 import { renderSchematicSvg, type RenderOptions, type RenderResult } from "./render/svg";
 import { exportAnalogCanvas, type AnalogCanvasOptions } from "./export/analogCanvas";
-import type { NetlistFormat } from "./parse/netlist";
+import { parseNetlist, type NetlistFormat } from "./parse/netlist";
 
 export type OutputFormat = "svg" | "png" | "analog-canvas" | "rnl" | "json";
 
@@ -29,8 +30,8 @@ export interface GenerateOutput {
   png?: { scale?: number; width?: number; background?: string };
   /** Analog Canvas converter options. */
   canvas?: Omit<AnalogCanvasOptions, "cells" | "values">;
-  /** RNL dialect (Node + analog-canvas companion only). */
-  rnl?: { format?: "spice" | "spectre" };
+  /** Source-preserving RNL 0.4 export. */
+  rnl?: NativeRnlOptions;
 }
 
 export interface GenerateOptions extends CircuitOptions {
@@ -68,6 +69,7 @@ export interface GenerateResult {
   scene: SchematicScene;
   cells?: CellScene[];
   svg?: string;
+  rnl?: string;
   render?: RenderResult;
   project?: Record<string, unknown>;
   warnings: string[];
@@ -111,29 +113,55 @@ export async function buildCellScenes(circuit: CircuitModel, options: GenerateOp
 }
 
 export async function generateSchematic(text: string, options: GenerateOptions = {}): Promise<GenerateResult> {
-  const circuit = loadCircuit(text, {
-    format: options.format,
+  const outputFormat = options.output?.format;
+  const native = outputFormat === "rnl";
+  const auto = !options.format || options.format === "auto";
+  const format = native && auto ? sourceDialect(text) : options.format;
+  // Mask the SPICE title and ngspice commands only for parsing, keeping line breaks intact.
+  let inControl = false;
+  const source = native && format !== "spectre" ? text.replace(/[^\r\n]+/g, (line, offset) => {
+    if (offset === 0) return "*";
+    if (/^\s*\.control\b/i.test(line)) inControl = true;
+    if (!inControl) return line;
+    if (/^\s*\.endc\b/i.test(line)) inControl = false;
+    return "*";
+  }) : text;
+  const document = parseNetlist(source, { format, module: options.module, name: options.name });
+  let ports = options.ports;
+  if (native && document.format !== "spectre" && document.modules.length === 1) {
+    // Bind ports before allocation so "A" and a device's "a" share an I/O node.
+    // Leave device spellings intact so the writer can reject split nets.
+    const module = document.modules[0];
+    const names = new Map(module.instances.flatMap(i => i.nodes).map(n => [n.toLowerCase(), n]));
+    const spelling = (p: string) => names.get(p.toLowerCase()) ?? p;
+    module.ports = module.ports.map(spelling);
+    if (Array.isArray(ports)) ports = ports.map(spelling);
+  }
+  const circuit = buildCircuitModel(document, {
+    inferMosBulk: native ? false : options.inferMosBulk,
     module: options.module,
-    name: options.name,
     vdd: options.vdd,
     gnd: options.gnd,
-    ports: options.ports,
-    flatten: options.flatten,
+    ports,
+    flatten: native ? false : options.flatten,
     params: options.params,
   });
 
-  const layout = await layoutCircuit(circuit, options.layout ?? {});
+  const hideStandardMosBulk = native
+    ? options.scene?.hideStandardMosBulk ?? options.layout?.hideStandardMosBulk ?? !(options.output?.showMosBulk ?? options.output?.canvas?.showMosBulk)
+    : options.layout?.hideStandardMosBulk;
+  // The semantic router also gives passive-only decks explicit branch points.
+  const requested = options.layout?.engine;
+  const engine = native && (!requested || requested === "auto") ? "semantic" : requested;
+  const layout = await layoutCircuit(circuit, { ...options.layout, engine, hideStandardMosBulk });
   const scene = buildScene(circuit, layout, {
     title: options.name ?? circuit.moduleName,
     values: options.values,
-    hideStandardMosBulk: options.layout?.hideStandardMosBulk,
+    hideStandardMosBulk,
     ...(options.scene ?? {}),
   });
 
-  const outputFormat = options.output?.format;
-  const wantsCells =
-    options.cells === true ||
-    (options.cells !== false && (outputFormat === "analog-canvas" || outputFormat === "rnl"));
+  const wantsCells = !native && (options.cells ?? (outputFormat === "analog-canvas"));
   const cells = wantsCells ? await buildCellScenes(circuit, options) : undefined;
 
   const diagnostics = collectDiagnostics(circuit, layout, cells);
@@ -164,6 +192,17 @@ export async function generateSchematic(text: string, options: GenerateOptions =
     const rendered = renderSchematicSvg(scene, options.output?.render ?? {});
     result.render = rendered;
     result.svg = rendered.svg;
+  }
+
+  if (native) {
+    const exported = exportRnl04(text, scene, options.output?.rnl);
+    if (exported.error) {
+      result.diagnostics.unshift(exported.error);
+      result.stats.errors++;
+      result.ok = false;
+    } else if (result.ok) {
+      result.rnl = exported.text;
+    }
   }
 
   if (outputFormat === "analog-canvas") {

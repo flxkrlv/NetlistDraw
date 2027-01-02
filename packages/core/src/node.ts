@@ -11,22 +11,31 @@ import { exportAnalogCanvas } from "./export/analogCanvas";
 import { svgToPng, type PngOptions } from "./export/png";
 import { exportRnl, type RnlOptions } from "./export/rnl";
 
+export type RnlBackend = "native" | "analog-canvas";
+
 export interface NodeGenerateOptions extends GenerateOptions {
   output?: Omit<GenerateOutput, "png" | "rnl"> & {
     png?: PngOptions;
-    rnl?: RnlOptions & { format?: "spice" | "spectre" };
+    rnl?: RnlOptions & GenerateOutput["rnl"] & { backend?: RnlBackend };
   };
 }
 
 export interface NodeGenerateResult extends GenerateResult {
   png?: Buffer;
   pngSize?: { width: number; height: number };
-  rnl?: string;
 }
 
 export async function generateSchematicNode(text: string, options: NodeGenerateOptions = {}): Promise<NodeGenerateResult> {
-  const result: NodeGenerateResult = await generateSchematic(text, options);
   const format = options.output?.format;
+  const rnl = options.output?.rnl;
+  const paths = rnl?.mcpPath !== undefined || rnl?.headlessPath !== undefined;
+  const companion = format === "rnl" && (rnl?.backend === "analog-canvas" || paths);
+  if (companion && rnl?.backend === "native") throw new Error("Companion paths require the analog-canvas backend.");
+  if (companion && rnl?.content) throw new Error("RNL content selection requires the native backend.");
+  // Preserve the original project-based pipeline, including child cells, for companion calls.
+  const result: NodeGenerateResult = await generateSchematic(text, companion
+    ? { ...options, cells: options.cells ?? true, output: { ...options.output, format: undefined } }
+    : options);
 
   if (format === "png") {
     const rendered = result.render ?? renderSchematicSvg(result.scene, options.output?.render ?? {});
@@ -35,7 +44,7 @@ export async function generateSchematicNode(text: string, options: NodeGenerateO
     result.pngSize = { width: png.width, height: png.height };
   }
 
-  if (format === "rnl") {
+  if (companion) {
     const project =
       result.project ??
       (exportAnalogCanvas(result.scene, {

@@ -42,7 +42,8 @@ See `THIRD_PARTY.md`. In particular:
 - **ELK / elkjs** — EPL-2.0, used unmodified as an npm dependency.
 - **netlist2svg** — MIT, not bundled in NetlistDraw.
 - **analog-canvas** — AGPL-3.0-only. NetlistDraw never links or copies its code.
-  RNL export invokes an analog-canvas checkout as a separate local process over
-  a temporary project file, exactly as the upstream project does. The generated
+  The optional Node companion invokes a checkout as a separate local process
+  over a temporary project file. Native RNL 0.4 export is implemented
+  independently in NetlistDraw and does not call that process. The generated
   `.icproj.json` names only the editor's built-in library symbols
   (interoperability data), not its artwork.

@@ -359,4 +359,7 @@ about missing S pins; do not use that project as a lossless four-terminal
 BJT netlist. A hierarchy block with no resolvable signal pins (LMV341 X2)
 also produces a warning. Hierarchy uses the existing implicit supply
 convention; use `--flatten` to inspect actual subcircuit supply bindings.
-RNL uses the separate Analog Canvas companion and shares its symbol limits.
+Native RNL 0.4 preserves the original netlist and draws a single level.
+It uses standard three-pin bipolar symbols and keeps any substrate node
+in the source. The optional Analog Canvas backend shares the project
+converter's symbol limits.
